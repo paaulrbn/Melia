@@ -10,6 +10,24 @@ import {
   type ConnectionState,
 } from './SettingsGroup';
 import { RootFolderPicker, type RootFolderUnavailable } from './RootFolderPicker';
+import {
+  GROUP,
+  ROW,
+  ROW_ACTIONS,
+  ROW_DETAIL,
+  ROW_INPUT,
+  ROW_LABEL,
+  ROW_LABEL_FIELD,
+  ROW_PATH,
+  ROW_TEXT,
+  ROW_VALUE,
+} from './settingsClasses';
+
+const SUBGROUP = 'flex flex-col gap-2';
+const SERVERS = 'flex flex-col gap-6';
+const FORM_FOOTER = 'flex justify-end';
+const FOOTNOTE_ERROR =
+  'm-0 px-4 text-sm leading-[1.45] text-pretty wrap-break-word text-danger';
 
 interface SettingsViewProps {
   readonly downloadDir: string;
@@ -197,19 +215,19 @@ export function SettingsView({
     const errorId = `settings-${group.id}-error`;
 
     return (
-      <div key={group.id} className="settings-subgroup" role="group" aria-labelledby={titleId}>
+      <div key={group.id} className={SUBGROUP} role="group" aria-labelledby={titleId}>
         <SettingsGroupHead
           id={titleId}
           title={group.title}
           trailing={status ? <ConnectionStatus state={status} /> : undefined}
         />
         {isEditingConfig ? (
-          <div className="settings-group">
+          <div className={GROUP}>
             {group.fields.map(field => {
               const inputId = `config-input-${field.key}`;
               return (
-                <div key={field.key} className="settings-row settings-row--field">
-                  <label htmlFor={inputId} className="settings-row-label">
+                <div key={field.key} className={ROW.field}>
+                  <label htmlFor={inputId} className={ROW_LABEL_FIELD}>
                     {SHORT_LABELS[field.key] ?? field.label}
                     <span className="sr-only"> {group.context}</span>
                   </label>
@@ -234,7 +252,7 @@ export function SettingsView({
                       id={inputId}
                       type={isSecretField(field) ? 'password' : 'text'}
                       inputSize="sm"
-                      containerClassName="settings-row-input"
+                      containerClassName={ROW_INPUT}
                       autoComplete="off"
                       autoCapitalize="off"
                       spellCheck={false}
@@ -250,18 +268,18 @@ export function SettingsView({
             })}
           </div>
         ) : (
-          <dl className="settings-group" aria-describedby={error ? errorId : undefined}>
+          <dl className={GROUP} aria-describedby={error ? errorId : undefined}>
             {group.fields.map(field => {
               const value = config[field.key];
               const secret = isSecretField(field) && Boolean(value);
               return (
-                <div key={field.key} className="settings-row">
-                  <dt className="settings-row-label">
+                <div key={field.key} className={ROW.plain}>
+                  <dt className={ROW_LABEL}>
                     {SHORT_LABELS[field.key] ?? field.label}
                     <span className="sr-only"> {group.context}</span>
                   </dt>
                   <dd
-                    className="settings-row-value"
+                    className={ROW_VALUE}
                     data-empty={value ? undefined : ''}
                     title={configValueTitle(field, value)}
                   >
@@ -285,7 +303,7 @@ export function SettingsView({
           </dl>
         )}
         {error && !isEditingConfig && (
-          <p className="settings-footnote settings-footnote--error" id={errorId}>
+          <p className={FOOTNOTE_ERROR} id={errorId}>
             {`Connexion impossible : ${error}. Vérifiez l’adresse et la clé API.`}
           </p>
         )}
@@ -294,19 +312,19 @@ export function SettingsView({
   });
 
   return (
-    <div className="settings-view">
+    <div className="mx-auto flex max-w-[680px] flex-col gap-8">
       <SettingsSection id="settings-storage" title="Stockage">
-        <div className="settings-group">
-          <div className="settings-row settings-row--wrap">
-            <div className="settings-row-text">
-              <span className="settings-row-label" id="settings-folder-label">
+        <div className={GROUP}>
+          <div className={ROW.wrap}>
+            <div className={ROW_TEXT}>
+              <span className={ROW_LABEL} id="settings-folder-label">
                 Dossier de téléchargement
               </span>
-              <span className="settings-row-detail settings-path" title={currentDownloadDir}>
+              <span className={`${ROW_DETAIL} ${ROW_PATH}`} title={currentDownloadDir}>
                 {currentDownloadDir}
               </span>
             </div>
-            <div className="settings-row-actions">
+            <div className={ROW_ACTIONS}>
               {isCustomFolder && (
                 <Button
                   variant="ghost"
@@ -344,10 +362,10 @@ export function SettingsView({
         description="Radarr gère les films, Sonarr les séries, et le serveur de streaming sert à la lecture et aux téléchargements."
       >
         {isEditingConfig ? (
-          <form className="settings-servers" onSubmit={handleSubmit} noValidate>
+          <form className={SERVERS} onSubmit={handleSubmit} noValidate>
             {serverGroups}
-            <div className="settings-form-footer">
-              <div className="settings-row-actions">
+            <div className={FORM_FOOTER}>
+              <div className={ROW_ACTIONS}>
                 <Button type="button" variant="secondary" size="sm" onClick={onCancelEditing}>
                   Annuler
                 </Button>
@@ -358,14 +376,17 @@ export function SettingsView({
             </div>
           </form>
         ) : (
-          <div className="settings-servers">
+          <div className={SERVERS}>
             {serverGroups}
-            <div className="settings-form-footer">
-              <div className="settings-row-actions">
-                <span className="settings-saved" role="status">
+            <div className={FORM_FOOTER}>
+              <div className={ROW_ACTIONS}>
+                <span
+                  className="inline-flex items-center gap-1 text-sm text-fg-secondary motion-safe:not-empty:animate-[fadeIn_var(--duration-fast)_var(--ease-out)]"
+                  role="status"
+                >
                   {configSaved && (
                     <>
-                      <Check size={16} aria-hidden="true" />
+                      <Check className="text-icon-secondary" size={16} aria-hidden="true" />
                       Enregistré
                     </>
                   )}
@@ -380,14 +401,14 @@ export function SettingsView({
       </SettingsSection>
 
       <SettingsSection id="settings-app" title="Application">
-        <div className="settings-group">
-          <div className="settings-row settings-row--wrap">
-            <div className="settings-row-text">
-              <span className="settings-row-label" id="settings-version-label">
+        <div className={GROUP}>
+          <div className={ROW.wrap}>
+            <div className={ROW_TEXT}>
+              <span className={ROW_LABEL} id="settings-version-label">
                 Version {version}
               </span>
               <span
-                className="settings-row-detail"
+                className={ROW_DETAIL}
                 data-tone={isUpdateError ? 'error' : undefined}
                 role="status"
               >
@@ -396,7 +417,7 @@ export function SettingsView({
                   : updateStatusText}
               </span>
             </div>
-            <div className="settings-row-actions">
+            <div className={ROW_ACTIONS}>
               <Button
                 variant="secondary"
                 size="sm"
@@ -421,11 +442,11 @@ export function SettingsView({
           </div>
 
           {onShowChangelog && (
-            <div className="settings-row">
-              <span className="settings-row-label" id="settings-changelog-label">
+            <div className={ROW.plain}>
+              <span className={ROW_LABEL} id="settings-changelog-label">
                 Nouveautés de cette version
               </span>
-              <div className="settings-row-actions">
+              <div className={ROW_ACTIONS}>
                 <Button
                   variant="secondary"
                   size="sm"

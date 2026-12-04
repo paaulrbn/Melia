@@ -5,6 +5,20 @@ import { fetchRadarrRootFolders } from '../../services/radarr';
 import { fetchSonarrRootFolders } from '../../services/sonarr';
 import { defaultRootFolder, rootFolderOptions } from '../../utils/rootFolders';
 import { Input } from '../ui';
+import { ROW_INPUT, ROW_NOTE } from './settingsClasses';
+
+// Glass capsule with a transparent native select over it, which takes clicks and keyboard
+const PICKER =
+  'relative box-border flex h-9 items-center gap-2 rounded-pill bg-glass ps-3 pe-2.5 text-sm text-fg ' +
+  '[box-shadow:inset_0_0_0_1px_var(--glass-edge),var(--glass-highlight)] ' +
+  'transition-[background-color] duration-(--duration-quick) ease-out ' +
+  'not-data-disabled:hover:bg-glass-hover not-data-disabled:hover:duration-(--duration-micro) ' +
+  'has-focus-visible:[outline:var(--focus-ring)] has-focus-visible:outline-offset-(--focus-ring-offset) ' +
+  'data-disabled:text-fg-tertiary';
+const PICKER_VALUE = 'min-w-0 flex-1 overflow-hidden font-medium text-ellipsis whitespace-nowrap';
+const PICKER_SELECT =
+  'absolute inset-0 m-0 size-full cursor-pointer rounded-[inherit] border-none border-current bg-transparent p-0 ' +
+  'text-transparent opacity-0 [-webkit-appearance:none] [font:inherit] appearance-none disabled:cursor-default';
 
 type Server = 'radarr' | 'sonarr';
 
@@ -95,7 +109,7 @@ export function RootFolderPicker({
           id={inputId}
           type="text"
           inputSize="sm"
-          containerClassName="settings-row-input"
+          containerClassName={ROW_INPUT}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -104,7 +118,7 @@ export function RootFolderPicker({
           aria-describedby={noteId}
           onChange={e => onChange(e.target.value)}
         />
-        <p className="settings-row-note" id={noteId}>
+        <p className={ROW_NOTE} id={noteId}>
           {note}
         </p>
       </>
@@ -121,15 +135,15 @@ export function RootFolderPicker({
   if (isLoading) shown = 'Chargement…';
 
   return (
-    <div className="settings-row-input">
-      <div className="settings-picker" data-disabled={isLoading ? '' : undefined}>
-        <span className="settings-picker-value" aria-hidden="true">
+    <div className={ROW_INPUT}>
+      <div className={PICKER} data-disabled={isLoading ? '' : undefined}>
+        <span className={PICKER_VALUE} aria-hidden="true">
           {shown}
         </span>
-        <ChevronsUpDown className="settings-picker-chevron" size={16} aria-hidden="true" />
+        <ChevronsUpDown className="flex-none text-icon-secondary" size={16} aria-hidden="true" />
         <select
           id={inputId}
-          className="settings-picker-select"
+          className={PICKER_SELECT}
           value={isLoading ? '' : selected}
           disabled={isLoading}
           aria-busy={isLoading || undefined}

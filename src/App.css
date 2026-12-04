@@ -26,7 +26,6 @@
 @import './styles/modals.css' layer(legacy);
 @import './styles/downloads.css' layer(legacy);
 @import './styles/series.css' layer(legacy);
-@import './styles/settings.css' layer(legacy);
 @import './styles/status.css' layer(legacy);
 @import './styles/update.css' layer(legacy);
 @import './styles/changelog.css' layer(legacy);
@@ -79,7 +78,7 @@
 
 /* Colours, read from the design tokens (variables.css) so platform overrides still apply */
 @theme inline {
-  --color-base: var(--bg-base);
+  --color-page: var(--bg-base);
   --color-sheet: var(--bg-surface-solid);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);

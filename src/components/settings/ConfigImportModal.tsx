@@ -24,20 +24,15 @@ export function ConfigImportModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      contentStyle={{
-        padding: '30px',
-        maxWidth: '400px',
-        margin: 'auto',
-        marginTop: '100px',
-      }}
+      contentClassName="modal-content m-auto mt-[100px] max-w-100 p-[30px]"
       showCloseButton={false}
     >
       <h2>Import de configuration</h2>
-      <p style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
+      <p className="mb-5 text-fg-secondary">
         Veuillez entrer le mot de passe pour charger votre configuration Melia.
       </p>
 
-      <div style={{ marginBottom: '20px' }}>
+      <div className="mb-5">
         <Input
           type="password"
           inputSize="md"
@@ -53,7 +48,7 @@ export function ConfigImportModal({
         />
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+      <div className="flex justify-end gap-3">
         <Button variant="ghost" size="sm" onClick={onClose}>
           Annuler
         </Button>
