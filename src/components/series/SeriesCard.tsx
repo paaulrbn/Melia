@@ -5,6 +5,16 @@ import { preloadImage } from '../../utils/preloadImages';
 import { formatSeasonCount } from '../../utils/series';
 import { Play, Plus } from 'lucide-react';
 import { Poster, ProgressBar } from '../ui';
+import {
+  MEDIA_ADD_HINT,
+  MEDIA_CARD,
+  MEDIA_OVERLAY,
+  MEDIA_OVERLAY_TITLE,
+  MEDIA_POSTER,
+  MEDIA_STATUS,
+  MEDIA_YEAR,
+  MEDIA_YEAR_NEXT,
+} from '../media/mediaListClasses';
 
 interface SeriesCardProps {
   readonly series: Series | LookupSeries;
@@ -50,28 +60,28 @@ export function SeriesCard({
   return (
     <button
       type="button"
-      className="movie-card"
+      className={MEDIA_CARD}
       // Library poster: found again to take back the focus when its detail page closes
       data-series-id={'id' in series ? series.id : undefined}
       onClick={onClick}
       onPointerEnter={prepareDetail}
       onFocus={prepareDetail}
     >
-      {posterUrl && <Poster src={posterUrl} alt={series.title} />}
-      <div className="movie-overlay">
-        <h3>{series.title}</h3>
-        <span className="year">{series.year}</span>
-        {seasonCount > 0 && <span className="year">{formatSeasonCount(seasonCount)}</span>}
+      {posterUrl && <Poster src={posterUrl} alt={series.title} className={MEDIA_POSTER} />}
+      <div className={MEDIA_OVERLAY}>
+        <h3 className={MEDIA_OVERLAY_TITLE}>{series.title}</h3>
+        <span className={MEDIA_YEAR}>{series.year}</span>
+        {seasonCount > 0 && <span className={MEDIA_YEAR_NEXT}>{formatSeasonCount(seasonCount)}</span>}
 
         {isAddHint && (
-          <div className="mini-status add-hint">
+          <div className={MEDIA_ADD_HINT}>
             <Plus size={13} />
             <span>Ajouter</span>
           </div>
         )}
 
         {localEpisodeCount > 0 && (
-          <div className="mini-status">
+          <div className={MEDIA_STATUS}>
             <Play size={12} fill="currentColor" />
             <span>{localEpisodeCount}&nbsp;épisode{localEpisodeCount > 1 ? 's' : ''} en local</span>
           </div>
@@ -85,7 +95,7 @@ export function SeriesCard({
               size="xs"
               style={{ marginTop: '8px' }}
             />
-            <div className="mini-status">
+            <div className={MEDIA_STATUS}>
               En cours : {serverProgress}{' '}%
             </div>
           </>
