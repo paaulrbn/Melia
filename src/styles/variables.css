@@ -38,19 +38,7 @@
   --status-server: #3b82f6;
   --status-unavailable: #6b7280;
 
-  /* Typography: the system font (SF Pro on macOS). WebKit picks the Text or Display cut
-     and its optical tracking by size; other platforms fall back to their UI font. */
-  --font-heading: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI', Roboto, sans-serif;
-
-  /* Corner radii: rounder controls, capsules for toolbar items and buttons */
-  --radius-xs: 4px;     /* Checkboxes, key hints */
-  --radius-sm: 8px;     /* Small fields, small icon buttons */
-  --radius-md: 10px;    /* Fields, pop-up buttons */
-  --radius-lg: 14px;    /* Cards inside a sheet */
-  --radius-sheet: 26px; /* Modals and confirmations */
-  --radius-pill: 999px; /* Push buttons, search field, toolbar buttons */
+  /* Fonts, font sizes, corner radii and curves are Tailwind theme values (App.css) */
 
   /* Glass: light translucent fills, a hairline edge and a soft highlight on top */
   --glass-fill: rgb(255 255 255 / 0.07);
@@ -79,17 +67,6 @@
   --sidebar-text-active: var(--text-primary);
   --sidebar-selected-fill: rgb(255 255 255 / 0.1); /* Selected row */
 
-  /* Modular Scale (Major Third 1.250) */
-  --text-2xs: 0.75rem;    /* 12px - badges, micro labels */
-  --text-xs: 0.8125rem;   /* 13px */
-  --text-sm: 0.875rem;    /* 14px */
-  --text-base: 1rem;      /* 16px */
-  --text-md: 1.125rem;    /* 18px */
-  --text-lg: 1.25rem;     /* 20px - h3/subtitles */
-  --text-xl: 1.5625rem;   /* 25px - h2/section headings */
-  --text-2xl: 1.953rem;   /* 31px - h1/main views */
-  --text-3xl: 2.441rem;   /* 39px - hero/modal title */
-
   /* Harmonic Spacing Grid (4/8 Base Scale) */
   --space-micro: 4px;     /* Micro */
   --space-xs: 8px;        /* XS */
@@ -103,16 +80,12 @@
   --duration-fast: 200ms;   /* Colour, opacity */
   --duration-base: 400ms;   /* Hover, small moves */
   --duration-slow: 400ms;   /* Larger moves, panels */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --transition-smooth: all var(--duration-base) var(--ease-out);
 
   /* Motion tokens, used by the sidebar and its toggle */
   --duration-micro: 80ms;    /* Hover in */
   --duration-quick: 150ms;   /* Hover out, colour of a navigation row, reduced-motion fade */
   --duration-medium: 350ms;  /* Panel close */
-  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1); /* Panels: open, close, slide */
-  --ease-in-out: ease-in-out; /* Icon swap */
-  --blur-small: 2px;
   /* Multiplies the durations and delays of the sidebar toggle (layout.css and useSidebar):
      raise it to watch the motion slowed down */
   --motion-scale: 1;
