@@ -157,6 +157,18 @@
   }
 }
 
+/* A download row growing in (DL_SLOT) */
+@keyframes dl-slot-enter {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
 @keyframes ui-transfer-sweep {
   from {
     translate: -100% 0;

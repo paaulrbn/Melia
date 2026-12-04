@@ -1,4 +1,5 @@
 import { useLayoutEffect, useReducer, useRef, type ReactNode } from 'react';
+import { DL_SLOT, DL_SLOT_INNER } from './downloadClasses';
 
 export interface PresenceItem {
   readonly key: string;
@@ -12,10 +13,12 @@ interface Slot extends PresenceItem {
 interface PresenceListProps {
   readonly items: readonly PresenceItem[];
   readonly className?: string;
+  /** Classes of each row's slot (its hairline and its entrance and exit motion) */
+  readonly slotClassName?: string;
   readonly 'aria-label'?: string;
 }
 
-/** Same as --dl-row-exit in downloads.css */
+/** Same as the duration of the leaving transition in DL_SLOT (duration-quick, 150ms) */
 const EXIT_MS = 150;
 
 function prefersReducedMotion(): boolean {
@@ -43,7 +46,12 @@ function mergeSlots(previous: readonly Slot[], items: readonly PresenceItem[], g
  * popping. Rows present on the first render show at once (no entrance on page load).
  * A leaving row stays a moment, inert, with its last content.
  */
-export function PresenceList({ items, className, 'aria-label': ariaLabel }: Readonly<PresenceListProps>) {
+export function PresenceList({
+  items,
+  className,
+  slotClassName = DL_SLOT,
+  'aria-label': ariaLabel,
+}: Readonly<PresenceListProps>) {
   const [, forceRender] = useReducer((n: number) => n + 1, 0);
   const lastRef = useRef<Slot[]>([]);
   const goneRef = useRef<Set<string>>(new Set());
@@ -111,13 +119,13 @@ export function PresenceList({ items, className, 'aria-label': ariaLabel }: Read
       {slots.map(slot => (
         <li
           key={slot.key}
-          className="dl-slot"
+          className={slotClassName}
           data-presence={slot.leaving ? 'leaving' : undefined}
           data-enter={enteringRef.current.has(slot.key) ? '' : undefined}
           inert={slot.leaving}
           aria-hidden={slot.leaving || undefined}
         >
-          <div className="dl-slot-inner">{slot.node}</div>
+          <div className={DL_SLOT_INNER}>{slot.node}</div>
         </li>
       ))}
     </ul>

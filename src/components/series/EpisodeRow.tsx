@@ -4,6 +4,7 @@ import type { DownloadInfo, Episode, Series, UnifiedQueueItem } from '../../type
 import { getEpisodeDownloadRelativePath } from '../../services/downloads';
 import { formatDuration, formatSize } from '../../utils/formatters';
 import { describeEpisodeAbsence, getEpisodeAbsence } from '../../utils/series';
+import { DL_STATUS_ICON } from '../downloads/downloadClasses';
 import { DownloadAction, DownloadRow } from '../downloads/DownloadRow';
 import { describeLocalDownload, describeServerItem, type TransferView } from '../downloads/transferDetails';
 
@@ -79,7 +80,7 @@ export function EpisodeRow({
   if (!transfer) {
     if (isLocal) {
       status = 'Sur cet ordinateur';
-      statusIcon = <HardDrive className="dl-row-status-icon" size={14} aria-hidden="true" />;
+      statusIcon = <HardDrive className={DL_STATUS_ICON} size={14} aria-hidden="true" />;
     } else if (absence) {
       status = describeEpisodeAbsence(absence, episode.airDateUtc);
     }

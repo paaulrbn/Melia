@@ -1,10 +1,14 @@
 /* ==========================================================================
    Series page: seasons and episodes
    Under the summary, over the whole width of the page content. The episodes are rows of
-   the downloads page (.dl-row, geometry variables in downloads.css under .episodes-panel):
-   the number takes the place of the poster, so the titles start on the same edge.
+   the downloads page (DownloadRow): the number takes the place of the poster, so the
+   titles start on the same edge. The row hooks used below (.dl-row, .is-clickable,
+   .is-dimmed, .dl-row-text, .dl-row-hit, .dl-row-actions) are set in downloadClasses.ts.
    ========================================================================== */
 .episodes-panel {
+  /* Width of the poster column of a row */
+  --dl-thumb-width: 40px;
+
   display: flex;
   flex-direction: column;
   gap: var(--space-md);

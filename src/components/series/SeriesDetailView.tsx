@@ -11,6 +11,7 @@ import {
   sortEpisodes,
 } from '../../utils/series';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DL_LIST, DL_SLOT, DL_SLOT_INNER } from '../downloads/downloadClasses';
 import { MediaDetailLayout } from '../media/MediaDetailLayout';
 import { EpisodeRow, type ServerEpisodeDeleteTarget } from './EpisodeRow';
 import { SeasonTabs, seasonTabId } from './SeasonTabs';
@@ -277,7 +278,7 @@ export function SeriesDetailView({
       const season = series.seasons?.find(s => s.seasonNumber === activeSeason);
       const count = season?.statistics?.totalEpisodeCount ?? 0;
       return (
-        <ul className="dl-list episodes-list episodes-list--pending" aria-hidden="true">
+        <ul className={`${DL_LIST} episodes-list episodes-list--pending`} aria-hidden="true">
           {Array.from({ length: count }, (_, index) => (
             <li key={index} className="episodes-placeholder" />
           ))}
@@ -288,10 +289,10 @@ export function SeriesDetailView({
       return <p className="episodes-empty">Aucun épisode répertorié pour cette saison.</p>;
     }
     return (
-      <ul className="dl-list episodes-list" key={activeSeason}>
+      <ul className={`${DL_LIST} episodes-list`} key={activeSeason}>
         {seasonEpisodes.map(episode => (
-          <li key={episode.id} className="dl-slot">
-            <div className="dl-slot-inner">
+          <li key={episode.id} className={DL_SLOT}>
+            <div className={DL_SLOT_INNER}>
               <EpisodeRow
                 episode={episode}
                 series={series}

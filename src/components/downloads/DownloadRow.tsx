@@ -1,6 +1,24 @@
 import { useId, type ReactNode } from 'react';
 import { Film, Tv } from 'lucide-react';
 import { Poster, TransferBar, type TransferState } from '../ui';
+import {
+  DL_ACTION,
+  DL_ACTION_DESTRUCTIVE,
+  DL_ACTIONS,
+  DL_BAR,
+  DL_DESCRIPTION,
+  DL_DETAIL,
+  DL_STATUS,
+  DL_STATUS_ERROR,
+  DL_SUBTITLE,
+  DL_TEXT,
+  DL_THUMB,
+  DL_THUMB_ICON,
+  DL_THUMB_IMG,
+  DL_TITLE_TEXT,
+  rowClasses,
+  titleClasses,
+} from './downloadClasses';
 
 interface DownloadThumbProps {
   readonly src: string | null;
@@ -11,9 +29,9 @@ interface DownloadThumbProps {
 export function DownloadThumb({ src, kind }: Readonly<DownloadThumbProps>) {
   const Icon = kind === 'series' ? Tv : Film;
   return (
-    <span className="dl-thumb" aria-hidden="true">
-      <Icon className="dl-thumb-icon" size={18} />
-      {src && <Poster className="dl-thumb-img" src={src} />}
+    <span className={DL_THUMB} aria-hidden="true">
+      <Icon className={DL_THUMB_ICON} size={18} />
+      {src && <Poster className={DL_THUMB_IMG} src={src} />}
     </span>
   );
 }
@@ -39,7 +57,7 @@ export function DownloadAction({
   return (
     <button
       type="button"
-      className={`dl-action${destructive ? ' dl-action--destructive' : ''}`}
+      className={destructive ? DL_ACTION_DESTRUCTIVE : DL_ACTION}
       onClick={onClick}
       title={label}
       aria-label={label}
@@ -109,9 +127,10 @@ export function DownloadRow({
   const titleId = useId();
   const subtitleId = useId();
   const detailId = useId();
+  const isEpisode = variant === 'episode';
   const visibleDetails = [
     status ? (
-      <span className="dl-row-status" key="status">
+      <span className={state === 'error' ? `${DL_STATUS} ${DL_STATUS_ERROR}` : DL_STATUS} key="status">
         {statusIcon}
         {status}
       </span>
@@ -123,16 +142,13 @@ export function DownloadRow({
     .join(' ');
 
   return (
-    <div
-      className={`dl-row dl-row--${variant}${onOpen ? ' is-clickable' : ''}${dimmed ? ' is-dimmed' : ''}`}
-      data-state={state}
-    >
+    <div className={rowClasses(Boolean(onOpen), isEpisode, dimmed)} data-state={state}>
       {leading}
-      <div className="dl-row-text">
+      <div className={DL_TEXT}>
         {onOpen ? (
           <button
             type="button"
-            className="dl-row-title dl-row-hit"
+            className={titleClasses(isEpisode, dimmed, true)}
             id={titleId}
             onClick={event => onOpen(event.currentTarget)}
             data-movie-id={movieId}
@@ -141,31 +157,31 @@ export function DownloadRow({
             title={openLabel}
             aria-label={openAccessibleName}
           >
-            <span className="dl-row-title-text">{title}</span>
+            <span className={DL_TITLE_TEXT}>{title}</span>
           </button>
         ) : (
-          <p className="dl-row-title" id={titleId}>
-            <span className="dl-row-title-text">{title}</span>
+          <p className={titleClasses(isEpisode, dimmed, false)} id={titleId}>
+            <span className={DL_TITLE_TEXT}>{title}</span>
           </p>
         )}
         {subtitle && (
-          <p className="dl-row-subtitle" id={subtitleId}>
+          <p className={DL_SUBTITLE} id={subtitleId}>
             {subtitle}
           </p>
         )}
-        {description && <p className="dl-row-description">{description}</p>}
+        {description && <p className={DL_DESCRIPTION}>{description}</p>}
         {visibleDetails.length > 0 && (
-          <p className="dl-row-detail" id={detailId}>
+          <p className={DL_DETAIL} id={detailId}>
             {visibleDetails.map((detail, index) =>
               typeof detail === 'string' ? <span key={index}>{detail}</span> : detail
             )}
           </p>
         )}
         {progress !== undefined && (
-          <TransferBar className="dl-row-bar" value={progress} state={state} labelledBy={titleId} />
+          <TransferBar className={DL_BAR} value={progress} state={state} labelledBy={titleId} />
         )}
       </div>
-      {actions && <div className="dl-row-actions">{actions}</div>}
+      {actions && <div className={DL_ACTIONS}>{actions}</div>}
     </div>
   );
 }

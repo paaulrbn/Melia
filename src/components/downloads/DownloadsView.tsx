@@ -5,6 +5,7 @@ import { getImageUrl } from '../../utils/media';
 import { Button, type TransferState } from '../ui';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DownloadItem } from './DownloadItem';
+import { DL_LIST } from './downloadClasses';
 import { DownloadAction, DownloadRow, DownloadThumb } from './DownloadRow';
 import { PresenceList, type PresenceItem } from './PresenceList';
 import { SeriesGroup } from './SeriesGroup';
@@ -102,6 +103,8 @@ function serverGroupProgress(episodes: UnifiedQueueItem[]): number | null {
   return size > 0 && received > 0 ? (received / size) * 100 : null;
 }
 
+const SECTION = 'flex min-w-0 flex-col gap-3';
+
 interface SectionHeadingProps {
   readonly id: string;
   readonly title: string;
@@ -111,13 +114,13 @@ interface SectionHeadingProps {
 function SectionHeading({ id, title, count }: Readonly<SectionHeadingProps>) {
   return (
     <h3
-      className="downloads-section-title"
+      className="m-0 flex items-baseline gap-2 font-heading text-lg leading-[1.25] font-semibold tracking-[-0.2px] text-fg-secondary"
       id={id}
       aria-label={count > 0 ? `${title}, ${count} téléchargement${count > 1 ? 's' : ''}` : undefined}
     >
       <span>{title}</span>
       {count > 0 && (
-        <span className="downloads-section-count" aria-hidden="true">
+        <span className="font-medium tracking-[0] text-fg-tertiary tabular-nums" aria-hidden="true">
           {count}
         </span>
       )}
@@ -511,30 +514,30 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
   ];
 
   return (
-    <div className="downloads-view">
+    <div className="mx-auto flex max-w-(--view-narrow-width) flex-col gap-8">
       {isEmpty ? (
-        <div className="downloads-empty">
-          <p className="downloads-empty-title">Aucun téléchargement</p>
-          <p className="downloads-empty-detail">
+        <div className="mx-auto mt-24 flex max-w-[28rem] flex-col items-center gap-1 text-center">
+          <p className="m-0 text-base leading-[1.375] font-semibold text-fg">Aucun téléchargement</p>
+          <p className="m-0 text-sm leading-[1.5] text-balance text-fg-secondary">
             Les films et les épisodes que vous téléchargez apparaissent ici, avec ceux que le serveur
             est en train de récupérer.
           </p>
         </div>
       ) : (
         <>
-          <section className="downloads-section" aria-labelledby="downloads-local-title">
+          <section className={SECTION} aria-labelledby="downloads-local-title">
             <SectionHeading id="downloads-local-title" title="Sur cet ordinateur" count={localDownloadList.length} />
             {localItems.length === 0 ? (
-              <p className="downloads-section-empty">Rien n’est encore téléchargé sur cet ordinateur.</p>
+              <p className="m-0 text-sm leading-[1.5] text-fg-secondary">Rien n’est encore téléchargé sur cet ordinateur.</p>
             ) : (
-              <PresenceList items={localItems} className="dl-list" />
+              <PresenceList items={localItems} className={DL_LIST} />
             )}
           </section>
 
           {serverItems.length > 0 && (
-            <section className="downloads-section" aria-labelledby="downloads-server-title">
+            <section className={SECTION} aria-labelledby="downloads-server-title">
               <SectionHeading id="downloads-server-title" title="Sur le serveur" count={serverQueueList.length} />
-              <PresenceList items={serverItems} className="dl-list" />
+              <PresenceList items={serverItems} className={DL_LIST} />
             </section>
           )}
         </>

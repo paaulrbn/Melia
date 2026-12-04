@@ -24,7 +24,6 @@
 @import './styles/media.css' layer(legacy);
 @import './styles/movies.css' layer(legacy);
 @import './styles/modals.css' layer(legacy);
-@import './styles/downloads.css' layer(legacy);
 @import './styles/series.css' layer(legacy);
 @import './styles/status.css' layer(legacy);
 @import './styles/update.css' layer(legacy);
