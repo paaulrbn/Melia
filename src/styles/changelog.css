@@ -145,15 +145,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.changelog-header button.changelog-close.ui-icon-btn {
-  width: var(--changelog-btn-size);
-  height: var(--changelog-btn-size);
-  min-width: var(--changelog-btn-size);
-  min-height: var(--changelog-btn-size);
-  border-radius: var(--changelog-btn-radius);
-  color: var(--icon-secondary);
-}
-
 /* Body: the only part that scrolls */
 .changelog-body {
   flex: 1 1 auto;
@@ -335,12 +326,6 @@
   justify-content: flex-end;
   /* Bottom and right: the button sits --changelog-inset from the edges (concentric) */
   padding: var(--space-md) var(--changelog-inset) var(--changelog-inset) var(--changelog-pad);
-}
-
-.changelog-footer .ui-btn {
-  min-width: 132px;
-  height: var(--changelog-btn-size);
-  border-radius: var(--changelog-btn-radius);
 }
 
 /* Reduced motion: a plain fade, no scaling */

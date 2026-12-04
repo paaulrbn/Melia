@@ -84,7 +84,7 @@ export function AddMovieView({
             onChange={e => setAutoDownload(e.target.checked)}
             disabled={isAdding}
             label="Télécharger sur cet ordinateur dès qu’il est disponible sur le serveur"
-            containerClassName="media-detail-option"
+            containerClassName="media-detail-option items-start!"
           />
 
           {/* Always in the DOM so progress and errors are announced when they appear */}

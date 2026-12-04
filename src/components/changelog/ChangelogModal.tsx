@@ -220,7 +220,7 @@ export function ChangelogModal({
             icon={<X size={16} strokeWidth={2} aria-hidden="true" />}
             onClick={onClose}
             aria-label="Fermer"
-            className="changelog-close"
+            className="changelog-close size-(--changelog-btn-size)! min-w-(--changelog-btn-size)! min-h-(--changelog-btn-size)! rounded-(--changelog-btn-radius)! text-icon-secondary!"
             shape="circle"
             size="sm"
           />
@@ -258,7 +258,14 @@ export function ChangelogModal({
         </div>
 
         <footer className="changelog-footer" data-scrolled={!scrollEdges.bottom}>
-          <Button ref={primaryRef} type="button" variant="primary" size="sm" onClick={handleContinue}>
+          <Button
+            ref={primaryRef}
+            type="button"
+            variant="primary"
+            size="sm"
+            className="min-w-[132px] h-(--changelog-btn-size)! rounded-(--changelog-btn-radius)!"
+            onClick={handleContinue}
+          >
             Continuer
           </Button>
         </footer>

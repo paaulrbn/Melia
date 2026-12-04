@@ -28,6 +28,7 @@ export function UpdateBanner({
         onClick={onDismiss}
         aria-label="Ignorer la mise à jour"
         size="sm"
+        shape="circle"
         variant="ghost"
         className="update-dismiss"
       />

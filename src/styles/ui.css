@@ -1,42 +1,17 @@
 /* ==========================================================================
-   UI Primitives & Design System Components
+   UI Primitives
+   The components in components/ui carry their styles as utility classes. What stays here
+   is what other stylesheets override per use (their rules and these share a layer, so
+   the usual specificity decides), plus the keyframes the utilities refer to.
    ========================================================================== */
 
-/* Button (.ui-btn): capsules; secondary ones are light glass */
+/* Button (.ui-btn): kept as a rule so a flex row can set its own flex (modal actions) */
 .ui-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-family: var(--font-body), sans-serif;
-  font-weight: 600;
-  border-radius: var(--radius-pill);
-  border: 1px solid transparent;
-  transition:
-    background-color var(--duration-quick) var(--ease-out),
-    border-color var(--duration-quick) var(--ease-out),
-    color var(--duration-quick) var(--ease-out),
-    opacity var(--duration-quick) var(--ease-out),
-    scale var(--duration-quick) var(--ease-out);
-  text-decoration: none;
-  user-select: none;
-  white-space: nowrap;
-  box-sizing: border-box;
-  outline: none;
   flex-shrink: 0;
-}
-
-.ui-btn:hover:not(:disabled) {
-  transition-duration: var(--duration-micro);
 }
 
 .ui-btn:active:not(:disabled) {
   scale: 0.96;
-}
-
-.ui-btn:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -45,99 +20,8 @@
   }
 }
 
-.ui-btn:disabled,
-.ui-btn--loading {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-.ui-btn--sm {
-  height: 32px;
-  padding: 0 14px;
-  font-size: var(--text-xs);
-}
-
-.ui-btn--md {
-  height: 40px;
-  padding: 0 18px;
-  font-size: var(--text-sm);
-}
-
-.ui-btn--lg {
-  height: 48px;
-  padding: 0 26px;
-  font-size: var(--text-base);
-}
-
-.ui-btn--primary {
-  background-color: var(--fill-primary);
-  color: #000000;
-  border-color: var(--fill-primary);
-}
-
-.ui-btn--primary:hover:not(:disabled) {
-  background-color: var(--fill-primary-hover);
-  border-color: var(--fill-primary-hover);
-}
-
-.ui-btn--secondary {
-  background-color: var(--glass-fill);
-  color: var(--text-primary);
-  border-color: var(--glass-edge);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
-}
-
-.ui-btn--secondary:hover:not(:disabled) {
-  background-color: var(--glass-fill-hover);
-  color: #ffffff;
-  border-color: rgb(255 255 255 / 0.18);
-}
-
-.ui-btn--ghost {
-  background-color: transparent;
-  color: var(--text-secondary);
-  border-color: transparent;
-}
-
-.ui-btn--ghost:hover:not(:disabled) {
-  background-color: var(--glass-fill-hover);
-  color: #ffffff;
-}
-
-.ui-btn--danger {
-  background-color: #2c1214;
-  color: var(--danger);
-  border-color: rgba(229, 9, 20, 0.25);
-}
-
-.ui-btn--danger:hover:not(:disabled) {
-  background-color: rgba(229, 9, 20, 0.22);
-  color: #ffffff;
-  border-color: rgba(229, 9, 20, 0.45);
-}
-
-.ui-btn--full {
-  width: 100%;
-}
-
-.ui-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.ui-btn-spinner {
-  animation: spin 1s linear infinite;
-  flex-shrink: 0;
-}
-
-/* IconButton (.ui-icon-btn) */
+/* IconButton (.ui-icon-btn): resting colours and transition */
 .ui-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   background: var(--glass-fill);
   border: 1px solid var(--glass-edge);
   color: var(--icon-secondary);
@@ -148,65 +32,11 @@
     box-shadow var(--duration-quick) var(--ease-out),
     opacity var(--duration-quick) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
-  box-sizing: border-box;
-  padding: 0;
-  outline: none;
-  flex-shrink: 0;
 }
 
 .ui-icon-btn:hover:not(:disabled) {
   transition-duration: var(--duration-micro), var(--duration-micro), var(--duration-micro),
     var(--duration-micro), var(--duration-micro), var(--duration-base);
-}
-
-.ui-icon-btn:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.ui-icon-btn--circle {
-  border-radius: 50%;
-}
-
-.ui-icon-btn--rounded {
-  border-radius: var(--radius-sm);
-}
-
-.ui-icon-btn--sm {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: var(--radius-sm);
-}
-
-.ui-icon-btn--md {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  border-radius: var(--radius-md);
-}
-
-.ui-icon-btn--lg {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
-  min-height: 48px;
-  border-radius: var(--radius-lg);
-}
-
-.ui-icon-btn--circle.ui-icon-btn--sm,
-.ui-icon-btn--circle.ui-icon-btn--md,
-.ui-icon-btn--circle.ui-icon-btn--lg {
-  border-radius: 50%;
-}
-
-.ui-icon-btn--default:hover:not(:disabled),
-.ui-icon-btn--secondary:hover:not(:disabled) {
-  background: var(--glass-fill-hover);
-  color: #ffffff;
-  border-color: rgb(255 255 255 / 0.18);
 }
 
 .ui-icon-btn--primary {
@@ -215,19 +45,9 @@
   border-color: var(--fill-primary);
 }
 
-.ui-icon-btn--primary:hover:not(:disabled) {
-  background: var(--fill-primary-hover);
-  border-color: var(--fill-primary-hover);
-}
-
 .ui-icon-btn--ghost {
   background: transparent;
   border-color: transparent;
-}
-
-.ui-icon-btn--ghost:hover:not(:disabled) {
-  background: var(--glass-fill-hover);
-  color: #ffffff;
 }
 
 .ui-icon-btn--danger {
@@ -236,47 +56,9 @@
   border-color: transparent;
 }
 
-.ui-icon-btn--danger:hover:not(:disabled) {
-  background: #361518;
-  color: var(--danger);
-  border-color: rgba(229, 9, 20, 0.25);
-}
-
-/* Disabled: an opaque grey, not opacity (it would darken the overlapping strokes) */
-.ui-icon-btn:disabled {
-  color: var(--icon-disabled);
-  cursor: not-allowed;
-}
-
-.ui-icon-btn--primary:disabled {
-  background: var(--icon-disabled);
-  border-color: var(--icon-disabled);
-  color: var(--bg-base);
-}
-
-/* Input (.ui-input-*) */
-.ui-input-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ui-input-wrapper--full {
-  width: 100%;
-}
-
-.ui-input-label {
-  font-size: var(--text-xs);
-  color: var(--text-tertiary);
-  font-weight: 500;
-  letter-spacing: -0.1px;
-  line-height: 1.2;
-}
-
+/* Input (.ui-input-*): the field box, the field's padding and the offsets of the icon and
+   trailing slot */
 .ui-input-container {
-  position: relative;
-  display: flex;
-  align-items: center;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -284,8 +66,6 @@
   transition-property: background-color, border-color, box-shadow, outline-color;
   transition-duration: var(--duration-fast);
   transition-timing-function: var(--ease-out);
-  box-sizing: border-box;
-  width: 100%;
 }
 
 /* Focused field: the macOS focus ring around it (fields show it on click too) */
@@ -301,49 +81,27 @@
 }
 
 .ui-input-container--sm {
-  height: 36px;
-  min-height: 36px;
   border-radius: var(--radius-sm);
 }
 
 .ui-input-container--md {
-  height: 42px;
-  min-height: 42px;
   border-radius: var(--radius-md);
 }
 
 .ui-input-container--lg {
-  height: 48px;
-  min-height: 48px;
   border-radius: var(--radius-lg);
-}
-
-.ui-input-field {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text-primary);
-  font-family: var(--font-body), sans-serif;
-  font-weight: 500;
-  box-sizing: border-box;
-  margin: 0;
 }
 
 .ui-input-container--sm .ui-input-field {
   padding: 0 12px;
-  font-size: var(--text-sm);
 }
 
 .ui-input-container--md .ui-input-field {
   padding: 0 14px;
-  font-size: 0.9rem;
 }
 
 .ui-input-container--lg .ui-input-field {
   padding: 0 var(--space-md);
-  font-size: 0.95rem;
 }
 
 .ui-input-container--has-left-icon .ui-input-field {
@@ -354,27 +112,13 @@
   padding-right: 44px;
 }
 
-.ui-input-field::placeholder {
-  color: var(--text-placeholder);
-  opacity: 1;
-}
-
 .ui-input-icon--left {
-  position: absolute;
   left: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   color: var(--text-secondary);
-  pointer-events: none;
 }
 
 .ui-input-element--right {
-  position: absolute;
   right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* Small field (toolbar search): 16px icon and 24px trailing button, 10px and 6px from the edges */
@@ -394,109 +138,16 @@
   padding-inline-end: 36px;
 }
 
-.ui-input-error {
-  font-size: 0.82rem;
-  color: var(--danger);
-  margin-top: 2px;
-}
-
-.ui-input-helper {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  margin-top: 2px;
-}
-
-/* Checkbox (.ui-checkbox-*) */
-.ui-checkbox-container {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.ui-checkbox-container--disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.ui-checkbox-box-wrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ui-checkbox-input {
-  position: absolute;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  z-index: 1;
-}
-
+/* Checkbox (.ui-checkbox-*): unchecked fill of the box and the label's size */
 .ui-checkbox-custom {
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius-xs);
   background-color: var(--surface-2);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: var(--transition-smooth);
-  box-sizing: border-box;
-}
-
-.ui-checkbox-icon {
-  color: white;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: var(--transition-smooth);
-}
-
-.ui-checkbox-container:hover .ui-checkbox-custom {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.ui-checkbox-input:checked + .ui-checkbox-custom {
-  background-color: var(--accent-primary);
-  border-color: var(--accent-primary);
-}
-
-.ui-checkbox-input:checked + .ui-checkbox-custom .ui-checkbox-icon {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.ui-checkbox-input:focus-visible + .ui-checkbox-custom {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
 }
 
 .ui-checkbox-label {
   font-size: 0.9rem;
-  color: var(--text-secondary);
-  font-weight: 400;
-  transition: color 0.2s ease;
 }
 
-.ui-checkbox-container:hover .ui-checkbox-label {
-  color: var(--text-primary);
-}
-
-/* Poster (.ui-poster): hidden until loaded, then a short fade over the parent's
-   background. Cached images skip the fade (data-status="shown"). A keyframe fade, so the
-   element's own transitions (hover filter on the cards) stay untouched. */
-.ui-poster[data-status='pending'] {
-  opacity: 0;
-}
-
-.ui-poster[data-status='faded-in'] {
-  animation: ui-fade-in var(--duration-fast) var(--ease-in-out) both;
-}
-
+/* Keyframes used by the utilities in Poster, TransferBar and ProgressBar */
 @keyframes ui-fade-in {
   from {
     opacity: 0;
@@ -504,49 +155,6 @@
   to {
     opacity: 1;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-poster[data-status='faded-in'] {
-    animation: none;
-  }
-}
-
-/* TransferBar (.ui-transfer-*): thin download bar of the movie page and the downloads
-   page. White on a grey track, grey when paused, red only on an error: the bar is the
-   one moving element, colour is kept for an interruption. */
-.ui-transfer-track {
-  position: relative;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background-color: rgb(255 255 255 / 0.16);
-}
-
-/* Updates arrive every 1 to 3 s: a long ease-out glides from one to the next */
-.ui-transfer-fill {
-  height: 100%;
-  min-width: 4px;
-  border-radius: inherit;
-  background-color: var(--text-primary);
-  transition:
-    width 900ms var(--ease-out),
-    background-color var(--duration-quick) var(--ease-out);
-}
-
-.ui-transfer-track[data-state='paused'] .ui-transfer-fill {
-  background-color: var(--text-tertiary);
-}
-
-.ui-transfer-track[data-state='error'] .ui-transfer-fill {
-  background-color: var(--danger);
-}
-
-/* Waiting: a short soft segment sweeps the track */
-.ui-transfer-track[data-indeterminate] .ui-transfer-fill {
-  width: 30%;
-  background-color: rgb(255 255 255 / 0.55);
-  animation: ui-transfer-sweep 1.6s ease-in-out infinite;
 }
 
 @keyframes ui-transfer-sweep {
@@ -558,79 +166,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-transfer-fill {
-    transition: none;
-  }
-
-  /* Still track, the "En attente" text says it */
-  .ui-transfer-track[data-indeterminate] .ui-transfer-fill {
-    animation: none;
-    visibility: hidden;
-  }
-}
-
-/* ProgressBar (.ui-progress-*) */
-.ui-progress-container {
-  width: 100%;
-  background-color: rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.ui-progress-container--xs {
-  height: 3px;
-  border-radius: 2px;
-}
-
-.ui-progress-container--sm {
-  height: 4px;
-}
-
-.ui-progress-container--md {
-  height: 6px;
-}
-
-.ui-progress-bar {
-  height: 100%;
-  border-radius: inherit;
-  transition: width 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.ui-progress-bar--accent {
-  background-color: var(--accent-primary);
-}
-
-.ui-progress-bar--server {
-  background-color: var(--status-server);
-}
-
-.ui-progress-bar--success {
-  background-color: var(--status-local);
-}
-
-.ui-progress-bar--accent:not(.ui-progress-bar--paused)::after,
-.ui-progress-bar--server:not(.ui-progress-bar--paused)::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  right: 0;
-  background-image: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.22) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  background-size: 160px 100%;
-  animation: progressGlow 2s linear infinite;
-  pointer-events: none;
-}
-
 @keyframes progressGlow {
   0% {
     background-position: 0 0;
@@ -638,17 +173,6 @@
   100% {
     background-position: 160px 0;
   }
-}
-
-.ui-progress-bar--paused {
-  background-color: #555555 !important;
-  box-shadow: none !important;
-}
-
-.ui-progress-bar--indeterminate {
-  width: 100% !important;
-  animation: indeterminate 1.5s infinite linear;
-  background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
 }
 
 @keyframes indeterminate {

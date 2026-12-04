@@ -25,6 +25,7 @@ export function WindowBar({ isSidebarCollapsed, sidebarId, onToggleSidebar }: Re
         className="window-bar-toggle"
         variant="ghost"
         size="sm"
+        shape="pill"
         // Same icon in both states (macOS): the label and aria-expanded carry the state
         icon={<PanelLeft size={18} aria-hidden="true" />}
         aria-label={label}

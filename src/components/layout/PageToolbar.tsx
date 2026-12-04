@@ -126,7 +126,7 @@ function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
         type="text"
         inputSize="sm"
         fullWidth
-        className={search.query ? undefined : 'has-shortcut-hint'}
+        className={search.query ? 'font-normal!' : 'font-normal! has-shortcut-hint'}
         aria-label={search.label}
         aria-keyshortcuts={SHORTCUT_ARIA}
         placeholder={search.placeholder}
@@ -142,7 +142,7 @@ function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
               size="sm"
               shape="circle"
               variant="ghost"
-              className="search-clear"
+              className="search-clear size-(--search-item-height)! min-w-(--search-item-height)! min-h-(--search-item-height)!"
             />
           ) : (
             <kbd className="search-shortcut" aria-hidden="true">

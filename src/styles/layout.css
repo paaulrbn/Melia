@@ -188,10 +188,6 @@
 
 /* Toolbar button: a borderless capsule that only fills on hover.
    Colour only, not the generic `all` of .ui-icon-btn: quick hover in, softer hover out */
-.window-bar-toggle.ui-icon-btn {
-  border-radius: var(--radius-pill);
-}
-
 .window-bar-toggle.ui-icon-btn--ghost:hover:not(:disabled) {
   background: var(--glass-fill-hover);
 }
@@ -437,10 +433,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.page-toolbar-search .ui-input-container .ui-input-field {
-  font-weight: 400;
-}
-
 /* Less transparency asked for: an opaque raised field */
 @media (prefers-reduced-transparency: reduce) {
   .page-toolbar-search .ui-input-container,
@@ -502,10 +494,6 @@
 /* Clear button: same 24px box and place as the hint it replaces, 32px hit area */
 .page-toolbar-search .search-clear {
   position: relative;
-  width: var(--search-item-height);
-  height: var(--search-item-height);
-  min-width: var(--search-item-height);
-  min-height: var(--search-item-height);
   color: var(--icon-tertiary);
   transition:
     background-color var(--duration-fast) var(--ease-out),

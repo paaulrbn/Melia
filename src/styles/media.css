@@ -492,11 +492,8 @@
   font-size: var(--text-base);
 }
 
-/* Option of the Add row: starts on the row's leading edge, box centred on its line */
-.media-detail-option {
-  align-items: flex-start;
-}
-
+/* Option of the Add row: starts on the row's leading edge (items-start on the element),
+   box centred on its line */
 .media-detail-option .ui-checkbox-box-wrapper {
   /* 18px box on the 20px first line */
   margin-block-start: 1px;
@@ -697,4 +694,4 @@
   gap: var(--space-xs);
 }
 
-/* The bar itself: .ui-transfer-* in ui.css (shared with the downloads page) */
+/* The bar itself: the TransferBar component (shared with the downloads page) */

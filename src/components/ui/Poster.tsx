@@ -2,6 +2,13 @@ import { useLayoutEffect, useRef, useState, type ImgHTMLAttributes } from 'react
 
 type PosterStatus = 'pending' | 'shown' | 'faded-in' | 'error';
 
+// Hidden until loaded, then a keyframe fade over the parent's background (the element's
+// own transitions, like the hover filter on the cards, stay untouched). A cached image
+// ('shown') skips the fade.
+const POSTER_CLASSES =
+  'data-[status=pending]:opacity-0 ' +
+  'data-[status=faded-in]:motion-safe:animate-[ui-fade-in_var(--duration-fast)_var(--ease-in-out)_both]';
+
 export interface PosterProps
   extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onLoad' | 'onError'> {
   readonly src: string;
@@ -39,7 +46,7 @@ export function Poster({ src, className = '', alt = '', ...props }: Readonly<Pos
       src={src}
       alt={alt}
       decoding="async"
-      className={['ui-poster', className].filter(Boolean).join(' ')}
+      className={[POSTER_CLASSES, className].filter(Boolean).join(' ')}
       data-status={status}
       onLoad={() => setStatus(current => (current === 'pending' ? 'faded-in' : current))}
       onError={() => setStatus('error')}
