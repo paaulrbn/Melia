@@ -55,6 +55,7 @@ pub fn run() {
             get_app_info,
             select_folder,
             open_folder,
+            open_letterboxd,
             check_file_exists,
             delete_file,
             get_file_size,

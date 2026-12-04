@@ -18,6 +18,11 @@ export async function openFolder(path: string): Promise<void> {
   await invokeSynced('open_folder', { path });
 }
 
+/** Opens the movie's Letterboxd page in the default browser. */
+export async function openLetterboxd(tmdbId: number): Promise<void> {
+  await invoke('open_letterboxd', { tmdbId });
+}
+
 export async function checkUpdate(): Promise<UpdateCheckResult> {
   return invoke<UpdateCheckResult>('check_update');
 }

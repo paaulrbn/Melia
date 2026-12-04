@@ -17,9 +17,9 @@ import { formatNameList } from '../../utils/credits';
 import { formatDuration, formatSize } from '../../utils/formatters';
 import { getImageUrl, getStreamUrl } from '../../utils/media';
 import { describeUpcomingRelease, isMovieUpcoming } from '../../utils/release';
-import { formatTimeLeft, parseLocalTimeLeft, parseQueueTimeLeft } from '../../utils/transfer';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { MediaDetailLayout, QualityPicker, TransferStatus } from '../media/MediaDetailLayout';
+import { LetterboxdLink } from './LetterboxdLink';
 
 interface MovieDetailViewProps {
   readonly movie: Movie;
@@ -129,12 +129,7 @@ export function MovieDetailView({
     const downloaded = Math.max(0, item.size - item.sizeleft);
     // Nothing received yet: "En attente" and a sober moving bar, not an empty one
     const hasStarted = item.size > 0 && downloaded > 0;
-    const details = hasStarted
-      ? [
-          `${formatSize(downloaded)} sur ${formatSize(item.size)}`,
-          formatTimeLeft(parseQueueTimeLeft(item.timeleft)),
-        ].filter(Boolean)
-      : ['En attente'];
+    const details = hasStarted ? [`${formatSize(downloaded)} sur ${formatSize(item.size)}`] : ['En attente'];
 
     return (
       <TransferStatus
@@ -256,11 +251,7 @@ export function MovieDetailView({
     if (isStarting) {
       details = ['Démarrage'];
     } else if (isDownloading) {
-      details = [
-        sizes,
-        info.speed ?? '',
-        formatTimeLeft(parseLocalTimeLeft(info.timeRemaining)),
-      ].filter(Boolean);
+      details = [sizes, info.speed ?? ''].filter(Boolean);
     } else {
       details = sizes ? [sizes] : [];
     }
@@ -339,6 +330,7 @@ export function MovieDetailView({
           {movie.year > 0 && <li>{movie.year}</li>}
           {movie.runtime ? <li>{formatDuration(movie.runtime)}</li> : null}
           {movie.movieFile && <li>{formatSize(movie.movieFile.size)}</li>}
+          <LetterboxdLink tmdbId={movie.tmdbId} />
         </>
       }
       primary={renderPrimary()}

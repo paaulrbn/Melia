@@ -5,6 +5,7 @@ import { formatDuration } from '../../utils/formatters';
 import { getImageUrl } from '../../utils/media';
 import { Checkbox } from '../ui';
 import { MediaDetailLayout, QualityPicker } from '../media/MediaDetailLayout';
+import { LetterboxdLink } from './LetterboxdLink';
 
 interface AddMovieViewProps {
   readonly movie: LookupMovie;
@@ -47,6 +48,7 @@ export function AddMovieView({
         <>
           {movie.year > 0 && <li>{movie.year}</li>}
           {movie.runtime ? <li>{formatDuration(movie.runtime)}</li> : null}
+          <LetterboxdLink tmdbId={movie.tmdbId} />
         </>
       }
       primary={
