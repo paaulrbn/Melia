@@ -791,6 +791,46 @@
   visibility: hidden;
 }
 
+/* Resize handle along the trailing edge: a thin strip over the hairline. Under the pointer
+   or the keyboard focus, and while dragged, the hairline brightens. */
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: transparent;
+  transition: background-color var(--duration-quick) var(--ease-out);
+}
+
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after,
+.is-resizing-sidebar .sidebar-resizer::after {
+  background-color: var(--border-strong);
+}
+
+.sidebar-resizer:focus-visible {
+  outline: none;
+}
+
+/* While dragging: the resize cursor everywhere, no text selection on the way */
+.melia-app.is-resizing-sidebar {
+  cursor: col-resize;
+  user-select: none;
+}
+
 /* Panel reveal. The slide is not a CSS transition: useSidebar writes the docked width every
    frame, with --panel-open-dur / --panel-close-dur and --panel-ease. Only visibility is
    timed here: it flips once the slide out is over. */
@@ -849,19 +889,15 @@
   gap: 2px;
 }
 
-/* No gap between the groups: the rows touch, so moving from one to the next never
-   passes over a dead strip where the label dims while the grey hook stays put */
 .sidebar-sublist {
-  gap: 0;
+  gap: 2px;
 }
 
-/* One hover rule for every row of the sidebar, main entries and groups alike:
-   - no fill, ever: the "Hook Sidebar" style is text only;
+/* One rule for every row of the sidebar, main entries and groups alike:
    - under the pointer or the keyboard focus, the label (and its icon or count, which
-     follow currentColor) brightens to the same grey, with the same transition
-     (quick in, softer out);
-   - the row on screen stays white, above any hover;
-   - only the groups add a cue of their own: the grey hook of the rail. */
+     follow currentColor) brightens, quick in, softer out;
+   - the selected row is white on a rounded grey fill: the group on screen, or the main
+     entry when none of its groups is selected. */
 
 /* Main entries: 32px rows, 16px icon, 13px label. The whole row (the button) is the
    click target, not just the icon and label. */
@@ -883,7 +919,9 @@
   font-weight: 500;
   line-height: 1.25;
   text-align: start;
-  transition: color var(--duration-quick) var(--ease-out);
+  transition:
+    color var(--duration-quick) var(--ease-out),
+    background-color var(--duration-quick) var(--ease-out);
 }
 
 /* Opaque icon colours (the row's text colour has alpha, see --icon-*) */
@@ -912,22 +950,19 @@
   min-width: 0;
 }
 
-/* Active entry: white label and icon, heavier icon stroke; no fill, same weight as the
-   other rows. Colour set with the shared hover rule below the groups. */
+/* Active entry: white label and icon, heavier icon stroke, same weight as the other
+   rows. Colour and fill set with the shared rule below the groups. */
 
 .sidebar-link.is-active .sidebar-link-icon svg {
   stroke-width: 2;
 }
 
-/* Library groups under "Films", hanging from a dotted rail drawn under the "Films" icon.
-   The rows and the rails share this box, which the rails are measured against. */
+/* Library groups under "Films" or "Séries" */
 .sidebar-tree {
-  position: relative;
   margin-block: 2px var(--space-xs);
 }
 
-/* Full-width rows, text only; the label is aligned with the parent label (row padding +
-   icon + icon gap), which leaves room for the hook between the rail and the text */
+/* Full-width rows; the label is aligned with the parent label (row padding + icon + gap) */
 .sidebar-sublink {
   display: flex;
   align-items: center;
@@ -946,7 +981,9 @@
   font-weight: 400;
   line-height: 1.25;
   text-align: start;
-  transition: color var(--duration-quick) var(--ease-out);
+  transition:
+    color var(--duration-quick) var(--ease-out),
+    background-color var(--duration-quick) var(--ease-out);
 }
 
 /* Shared hover rule (see above). Keyboard focus brightens the row like the pointer;
@@ -959,10 +996,16 @@
   transition-duration: var(--duration-micro);
 }
 
-/* Row on screen: white, whatever the pointer does. The white hook points at the group. */
+/* Selected row: white, whatever the pointer does */
 .sidebar-link.is-active,
 .sidebar-sublink.is-current {
   color: var(--sidebar-text-active);
+}
+
+/* Its fill: on the group on screen, or on the main entry when none of its groups is */
+.sidebar-sublink.is-current,
+li:not(:has(.sidebar-sublink.is-current)) > .sidebar-link.is-active {
+  background-color: var(--sidebar-selected-fill);
 }
 
 .sidebar-sublink-label {
@@ -978,84 +1021,6 @@
   /* Main entries are medium weight: the number stays regular, like the group counts */
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-}
-
-/* Rails: one grey layer that follows the pointer, one white layer on the group on
-   screen, on top. Each is a 1px dotted line from just under the "Films" icon (centred
-   on it) down to its row, then a quarter-circle hook pointing at the label. They never
-   catch the pointer. */
-.sidebar-rails {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.sidebar-rail {
-  /* Column of the 1px line, under the middle of the "Films" icon */
-  --rail-x: calc(var(--sidebar-row-padding) + var(--sidebar-icon-size) / 2 - 1px);
-  /* The hook's horizontal stroke sits 6px below its top (radius of the curve) */
-  --hook-top: calc(var(--rail-y) - 6px);
-
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-
-.sidebar-rail[data-visible='true'] {
-  opacity: 1;
-}
-
-.sidebar-rail--hover {
-  color: var(--sidebar-rail-hover);
-}
-
-.sidebar-rail--active {
-  color: var(--sidebar-rail-active);
-}
-
-/* 2px dash, 2px gap, counted from the bottom so the line always ends on a gap and the
-   hook starts on a dash */
-.sidebar-rail-line {
-  position: absolute;
-  top: var(--rail-start);
-  left: var(--rail-x);
-  width: 1px;
-  height: max(0px, calc(var(--hook-top) - var(--rail-start)));
-  background: repeating-linear-gradient(to top, transparent 0 2px, currentColor 2px 4px);
-}
-
-.sidebar-rail-hook {
-  position: absolute;
-  top: 0;
-  left: var(--rail-x);
-  display: block;
-  overflow: visible;
-  transform: translateY(var(--hook-top));
-}
-
-/* The hook glides along the rail when the group on screen or under the pointer changes.
-   Not when the layout itself moved (first render, font, resize, groups: .is-jumping),
-   nor when a layer reappears (data-instant): it shows in place. */
-@media (prefers-reduced-motion: no-preference) {
-  .sidebar-rail {
-    transition: opacity var(--duration-quick) var(--ease-out);
-  }
-
-  .sidebar-rail-line {
-    transition: height var(--sidebar-rail-dur) var(--sidebar-rail-ease);
-  }
-
-  .sidebar-rail-hook {
-    transition: transform var(--sidebar-rail-dur) var(--sidebar-rail-ease);
-  }
-
-  .sidebar-tree.is-jumping .sidebar-rail,
-  .sidebar-tree.is-jumping .sidebar-rail-line,
-  .sidebar-tree.is-jumping .sidebar-rail-hook,
-  .sidebar-rail[data-instant] .sidebar-rail-line,
-  .sidebar-rail[data-instant] .sidebar-rail-hook {
-    transition: none;
-  }
 }
 
 /* Inside the clipped sidebar: the ring is drawn just inside the row */

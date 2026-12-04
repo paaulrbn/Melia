@@ -2,31 +2,30 @@
    Design Tokens & CSS Variables
    ========================================================================== */
 :root {
-  /* Colors & Surfaces: macOS dark grouped scale, neutral greys, each step clearly apart.
-     OKLCH lightness: base 0.235, cards 0.293 (+5.8), sheets 0.317, fields 0.341
-     (+4.8 over a card), hover 0.379, strong hover 0.417. */
-  --bg-base: #1e1e1e;     /* Window content */
-  --bg-base-rgb: 30 30 30; /* Same colour as channels, for scrims and translucent bars */
+  /* Colors & Surfaces: dark enough for the posters to stand out, neutral greys, each step
+     clearly apart */
+  --bg-base: #141414;     /* Window content */
+  --bg-base-rgb: 20 20 20; /* Same colour as channels, for scrims and translucent bars */
   --bg-surface: rgb(var(--bg-base-rgb) / 0.7);
-  --bg-surface-solid: #323232; /* Modals: lighter than the cards they cover */
-  --surface-1: #2c2c2c;   /* Cards, grouped sections (settings, downloads) */
-  --surface-2: #383838;   /* Fields, lists, nested rows */
-  --surface-3: #424242;   /* Hover */
-  --surface-4: #4c4c4c;   /* Strong hover */
-  --border-strong: #757575; /* Field outlines, 3:1 on a card (--surface-1), 3.6:1 on the background */
-  --border-default: rgba(255, 255, 255, 0.14); /* Quiet outline of a control at rest */
-  --border-subtle: rgba(255, 255, 255, 0.09);  /* Separators: card edges, rows inside a card, sidebar edge */
+  --bg-surface-solid: #262626; /* Modals: lighter than the cards they cover */
+  --surface-1: #1e1e1e;   /* Cards, grouped sections (settings, downloads) */
+  --surface-2: #2a2a2a;   /* Fields, lists, nested rows */
+  --surface-3: #343434;   /* Hover */
+  --surface-4: #3e3e3e;   /* Strong hover */
+  --border-strong: #6c6c6c; /* Field outlines, 3.2:1 on a card (--surface-1), 3.5:1 on the background */
+  --border-default: rgba(255, 255, 255, 0.12); /* Quiet outline of a control at rest */
+  --border-subtle: rgba(255, 255, 255, 0.08);  /* Separators: card edges, rows inside a card, sidebar edge */
   /* Text and icon greys are opaque: icons take the text colour, and a translucent stroke
      gets darker where two of its lines cross */
-  --text-primary: #f4f4f4;
-  --text-secondary: #bcbcbc;    /* 5.9:1 on --surface-3 */
-  --text-tertiary: #a1a1a1;     /* 5.1:1 on --surface-2, 4.6:1 on --surface-3 */
-  --text-placeholder: #a5a5a5;  /* Placeholders and key hints, 5.4:1 on --surface-2 */
-  --icon-primary: #f4f4f4;   /* = --text-primary (0.95) */
-  --icon-hover: #d2d2d2;     /* = --sidebar-text-hover (0.8) */
-  --icon-secondary: #bcbcbc; /* = --text-secondary (0.7) */
-  --icon-tertiary: #a0a0a0;  /* = --text-tertiary (0.58) */
-  --icon-disabled: #5d5d5d;  /* = --text-secondary at 0.4 */
+  --text-primary: #f3f3f3;
+  --text-secondary: #b9b9b9;    /* 6.4:1 on --surface-3 */
+  --text-tertiary: #9e9e9e;     /* 5.4:1 on --surface-2, 4.6:1 on --surface-3 */
+  --text-placeholder: #a2a2a2;  /* Placeholders and key hints, 5.6:1 on --surface-2 */
+  --icon-primary: #f3f3f3;   /* = --text-primary */
+  --icon-hover: #d0d0d0;     /* = --sidebar-text-hover */
+  --icon-secondary: #b9b9b9; /* = --text-secondary */
+  --icon-tertiary: #9e9e9e;  /* = --text-tertiary */
+  --icon-disabled: #525252;
   --accent-primary: #E50914; /* Cinematic Red */
   --fill-primary: #ffffff;       /* Main action of a page (Play): --bg-base text, 16.7:1 */
   --fill-primary-hover: #e0e0e0; /* Its hover: slightly grey, solid, --bg-base text 12.6:1 */
@@ -69,21 +68,16 @@
 
   /* Sidebar flush with the window edges */
   --sidebar-row-height: 32px;     /* Main entries (Films, Séries…): the whole row is the target */
-  --sidebar-subrow-height: 30px;  /* Library groups under "Films": rows touch (no gap), same pitch as before */
+  --sidebar-subrow-height: 28px;  /* Library groups under "Films" and "Séries" */
   --sidebar-row-inset: 8px;       /* Selection inset from the sidebar edges */
   --sidebar-row-padding: 10px;    /* Inline padding inside a row, before the icon */
   --sidebar-row-gap: 8px;         /* Icon to label */
-  --sidebar-row-radius: 8px;      /* Shape of a row's focus ring (no fill) */
+  --sidebar-row-radius: 8px;      /* Selected fill and focus ring */
   --sidebar-fill: var(--surface-1);          /* Opaque by default (Windows, Linux) */
   --sidebar-text: var(--text-tertiary);      /* Entries at rest */
-  --sidebar-text-hover: #d2d2d2;
+  --sidebar-text-hover: #d0d0d0;
   --sidebar-text-active: var(--text-primary);
-  /* Dotted rail under "Films": white hook on the group on screen, grey one on the group
-     under the pointer or the keyboard focus */
-  --sidebar-rail-active: rgb(255 255 255 / 0.8);
-  --sidebar-rail-hover: rgb(255 255 255 / 0.28);
-  --sidebar-rail-dur: 250ms; /* Same as tabs sliding */
-  --sidebar-rail-ease: var(--ease-smooth-out);
+  --sidebar-selected-fill: rgb(255 255 255 / 0.1); /* Selected row */
 
   /* Modular Scale (Major Third 1.250) */
   --text-2xs: 0.75rem;    /* 12px - badges, micro labels */
@@ -199,7 +193,7 @@
 /* macOS with the native window material (vibrancy) behind a transparent webview:
    the sidebar lets it through with a light tint */
 :root.is-macos {
-  --sidebar-fill: rgb(28 28 30 / 0.38);
+  --sidebar-fill: rgb(20 20 20 / 0.55);
 }
 
 /* Less transparency asked for: opaque sidebar, as on the other platforms */

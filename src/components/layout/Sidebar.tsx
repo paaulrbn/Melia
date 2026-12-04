@@ -4,6 +4,8 @@ import { TabType } from '../../types';
 import { MovieGroup, MovieGroupKey } from '../../utils/movieGroups';
 import { SeriesGroupKey, SeriesLibraryGroup } from '../../utils/seriesGroups';
 import { LibraryGroupTree } from './LibraryGroupTree';
+import { useSidebarWidth } from '../../hooks/useSidebarWidth';
+import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../../utils/sidebarWidth';
 
 /** macOS sidebar icon size (medium rows), matches --sidebar-icon-size. */
 const ICON_SIZE = 16;
@@ -66,6 +68,7 @@ export function Sidebar({
   onSelectSeriesGroup,
 }: Readonly<SidebarProps>) {
   const hasActiveDownloads = activeDownloadCount > 0;
+  const resize = useSidebarWidth();
   const movieItems = useMemo(
     () => movieGroups.map(group => ({ key: group.key, title: group.title, count: group.movies.length })),
     [movieGroups]
@@ -79,6 +82,19 @@ export function Sidebar({
     <aside id={id} className={`sidebar${isCollapsed ? ' is-collapsed' : ''}`}>
       {/* Window drag area under the top row (traffic lights, logo, toggle) */}
       <div className="sidebar-top" data-tauri-drag-region="true" />
+
+      {/* Trailing edge: drag it (or use the arrow keys) to resize; double click resets */}
+      <div
+        className="sidebar-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Largeur de la barre latérale"
+        aria-valuemin={SIDEBAR_MIN_WIDTH}
+        aria-valuemax={SIDEBAR_MAX_WIDTH}
+        aria-valuenow={resize.width}
+        tabIndex={isCollapsed ? -1 : 0}
+        {...resize.handleProps}
+      />
 
       <nav className="sidebar-nav" aria-label="Navigation principale">
         <ul className="sidebar-list">

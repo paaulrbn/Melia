@@ -29,4 +29,5 @@ export const STORAGE_KEYS = {
   SERIES_AUTO_DOWNLOAD: 'melia_series_autodownload_ids',
   LAST_SEEN_VERSION: 'melia_last_seen_version',
   SIDEBAR_COLLAPSED: 'melia_sidebar_collapsed',
+  SIDEBAR_WIDTH: 'melia_sidebar_width',
 } as const;
