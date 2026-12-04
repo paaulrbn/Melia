@@ -7,6 +7,12 @@ import { describeEpisodeAbsence, getEpisodeAbsence } from '../../utils/series';
 import { DL_STATUS_ICON } from '../downloads/downloadClasses';
 import { DownloadAction, DownloadRow } from '../downloads/DownloadRow';
 import { describeLocalDownload, describeServerItem, type TransferView } from '../downloads/transferDetails';
+import {
+  EPISODE_INDEX_NUMBER,
+  EPISODE_INDEX_PLAY,
+  EPISODE_LAUNCHED,
+  episodeIndexClasses,
+} from '../media/mediaDetailClasses';
 
 export interface ServerEpisodeDeleteTarget {
   readonly episodeFileId: number;
@@ -165,7 +171,7 @@ export function EpisodeRow({
     );
   } else if (justSearched) {
     actions = (
-      <span className="episode-launched" role="status">
+      <span className={EPISODE_LAUNCHED} role="status">
         <Loader2 size={14} className="animate-spin" aria-hidden="true" />
         Téléchargement lancé
       </span>
@@ -198,12 +204,12 @@ export function EpisodeRow({
       progress={transfer?.progress}
       state={transfer?.state}
       leading={
-        <span className="episode-index">
-          <span className="episode-index-number">
+        <span className={episodeIndexClasses(absence !== null)}>
+          <span className={EPISODE_INDEX_NUMBER}>
             <span className="sr-only">Épisode </span>
             {String(episode.episodeNumber).padStart(2, '0')}
           </span>
-          {isPlayable && <Play className="episode-index-play" size={16} fill="currentColor" aria-hidden="true" />}
+          {isPlayable && <Play className={EPISODE_INDEX_PLAY} size={16} fill="currentColor" aria-hidden="true" />}
         </span>
       }
       onOpen={isPlayable ? () => onPlay(episode) : undefined}

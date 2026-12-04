@@ -43,18 +43,17 @@ const ROW_FOCUS =
   'has-[>.dl-row-text>.dl-row-hit:focus-visible]:[outline:var(--focus-ring)] ' +
   'has-[>.dl-row-text>.dl-row-hit:focus-visible]:-outline-offset-3';
 
-// dl-row, is-clickable, is-dimmed, dl-row-text, dl-row-hit and dl-row-actions are also hooks
-// for the episode rules of series.css
+// dl-row, is-clickable, dl-row-text, dl-row-hit and dl-row-actions are hooks for the
+// episode-active variant (App.css) and for the selectors above
 const ROW_BASE =
   'dl-row relative flex min-w-0 items-center gap-3 rounded-md px-3 py-2.5 ' +
   `transition-[background-color] duration-(--duration-quick) ease-out ${ROW_FOCUS}`;
 
-export function rowClasses(clickable: boolean, episode: boolean, dimmed: boolean): string {
+export function rowClasses(clickable: boolean, episode: boolean): string {
   return [
     ROW_BASE,
     episode ? 'ps-16' : '',
     clickable ? `is-clickable ${ROW_HOVER}` : '',
-    dimmed ? 'is-dimmed' : '',
   ]
     .filter(Boolean)
     .join(' ');

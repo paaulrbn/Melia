@@ -19,6 +19,20 @@ import { getImageUrl, getStreamUrl } from '../../utils/media';
 import { describeUpcomingRelease, isMovieUpcoming } from '../../utils/release';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { MediaDetailLayout, QualityPicker, TransferStatus } from '../media/MediaDetailLayout';
+import {
+  DETAIL_ACTIONS,
+  DETAIL_MISSING,
+  DETAIL_PLAY,
+  DETAIL_PLAY_ICON,
+  DETAIL_SEARCH,
+  DETAIL_STATE,
+  DETAIL_STATE_DETAIL,
+  DETAIL_STATE_ICON,
+  DETAIL_STATE_TEXT,
+  DETAIL_STATE_TITLE,
+  quietButton,
+  statusClasses,
+} from '../media/mediaDetailClasses';
 import { LetterboxdLink } from './LetterboxdLink';
 
 interface MovieDetailViewProps {
@@ -103,7 +117,7 @@ export function MovieDetailView({
   const deleteButton = (
     <button
       type="button"
-      className="media-detail-quiet media-detail-quiet--icon media-detail-quiet--danger"
+      className={quietButton('danger')}
       onClick={() => setShowDeleteConfirm(true)}
       title={deleteLabel}
       aria-label={deleteLabel}
@@ -116,7 +130,7 @@ export function MovieDetailView({
   const roundButton = (label: string, icon: ReactNode, onClick: () => void, danger = false) => (
     <button
       type="button"
-      className={`media-detail-quiet media-detail-quiet--icon${danger ? ' media-detail-quiet--danger' : ''}`}
+      className={quietButton(danger ? 'danger' : 'icon')}
       onClick={onClick}
       title={label}
       aria-label={label}
@@ -168,37 +182,37 @@ export function MovieDetailView({
     else if (qualitySearchOk === false) qualityStatus = 'Échec de la modification';
 
     // Just added: the server search has only started, "not found" would be premature
-    let stateIcon = <SearchX className="media-detail-state-icon" size={20} aria-hidden="true" />;
+    let stateIcon = <SearchX className={DETAIL_STATE_ICON} size={20} aria-hidden="true" />;
     let stateTitle = 'Introuvable dans cette qualité';
     let stateDetail =
       'Aucune version de ce film n’a été trouvée pour cette qualité. Essayez-en une autre et relancez la recherche.';
     if (isUpcoming) {
-      stateIcon = <CalendarClock className="media-detail-state-icon" size={20} aria-hidden="true" />;
+      stateIcon = <CalendarClock className={DETAIL_STATE_ICON} size={20} aria-hidden="true" />;
       stateTitle = describeUpcomingRelease(movie);
       stateDetail = 'Il sera téléchargé sur le serveur dès sa sortie.';
     } else if (isJustAdded) {
-      stateIcon = <Search className="media-detail-state-icon" size={20} aria-hidden="true" />;
+      stateIcon = <Search className={DETAIL_STATE_ICON} size={20} aria-hidden="true" />;
       stateTitle = 'Recherche en cours sur le serveur';
       stateDetail = 'Le film a été ajouté. Son téléchargement sur le serveur commencera dès qu’une version sera trouvée.';
     }
 
     return (
-      <div className="media-detail-missing">
-        <div className="media-detail-state">
+      <div className={DETAIL_MISSING}>
+        <div className={DETAIL_STATE}>
           {stateIcon}
-          <div className="media-detail-state-text">
-            <p className="media-detail-state-title">{stateTitle}</p>
-            <p className="media-detail-state-detail">{stateDetail}</p>
+          <div className={DETAIL_STATE_TEXT}>
+            <p className={DETAIL_STATE_TITLE}>{stateTitle}</p>
+            <p className={DETAIL_STATE_DETAIL}>{stateDetail}</p>
           </div>
         </div>
 
         {/* One row: main action, quality, then the destructive action at the end */}
-        <div className="media-detail-actions">
+        <div className={DETAIL_ACTIONS}>
           {qualityProfiles.length > 0 && (
             <>
               <button
                 type="button"
-                className="media-detail-search"
+                className={DETAIL_SEARCH}
                 onClick={handleSearchWithQuality}
                 disabled={isSearchingQuality || !selectedQualityId}
                 aria-busy={isSearchingQuality}
@@ -222,10 +236,7 @@ export function MovieDetailView({
         </div>
 
         {/* Always in the DOM so the result is announced when it appears */}
-        <p
-          className={`media-detail-status${qualitySearchOk === false ? ' media-detail-status--error' : ''}`}
-          role="status"
-        >
+        <p className={statusClasses(qualitySearchOk === false)} role="status">
           {qualityStatus}
         </p>
       </div>
@@ -287,13 +298,13 @@ export function MovieDetailView({
 
   const renderPlayable = () => (
     <>
-      <div className="media-detail-actions">
-        <button type="button" className="media-detail-play" onClick={handlePlayMovie}>
-          <Play className="media-detail-play-icon" size={22} fill="currentColor" aria-hidden="true" />
+      <div className={DETAIL_ACTIONS}>
+        <button type="button" className={DETAIL_PLAY} onClick={handlePlayMovie}>
+          <Play className={DETAIL_PLAY_ICON} size={22} fill="currentColor" aria-hidden="true" />
           Lancer le film
         </button>
         {!isLocalMovie && !isDownloading && !isPaused && !isFailed && (
-          <button type="button" className="media-detail-quiet" onClick={() => onDownload(movie)}>
+          <button type="button" className={quietButton('text')} onClick={() => onDownload(movie)}>
             <Download size={18} aria-hidden="true" />
             Télécharger
           </button>

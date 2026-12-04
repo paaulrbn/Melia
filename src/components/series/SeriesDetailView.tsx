@@ -13,6 +13,25 @@ import {
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DL_LIST, DL_SLOT, DL_SLOT_INNER } from '../downloads/downloadClasses';
 import { MediaDetailLayout } from '../media/MediaDetailLayout';
+import {
+  DETAIL_ACTIONS,
+  DETAIL_MISSING,
+  DETAIL_PLAY,
+  DETAIL_PLAY_ICON,
+  DETAIL_PLAY_PENDING,
+  DETAIL_STATE,
+  DETAIL_STATE_DETAIL,
+  DETAIL_STATE_ICON,
+  DETAIL_STATE_TEXT,
+  DETAIL_STATE_TITLE,
+  EPISODES_BAR,
+  EPISODES_EMPTY,
+  EPISODES_FADE,
+  EPISODES_PANEL,
+  EPISODES_PLACEHOLDER,
+  EPISODES_SEASON_DOWNLOAD,
+  quietButton,
+} from '../media/mediaDetailClasses';
 import { EpisodeRow, type ServerEpisodeDeleteTarget } from './EpisodeRow';
 import { SeasonTabs, seasonTabId } from './SeasonTabs';
 
@@ -214,7 +233,7 @@ export function SeriesDetailView({
   const deleteButton = (
     <button
       type="button"
-      className="media-detail-quiet media-detail-quiet--icon media-detail-quiet--danger"
+      className={quietButton('danger')}
       onClick={() => setShowDeleteConfirm(true)}
       title="Supprimer la série du serveur"
       aria-label="Supprimer la série du serveur"
@@ -227,14 +246,14 @@ export function SeriesDetailView({
     if (firstPlayableEpisode) {
       const tag = formatEpisodeTag(firstPlayableEpisode.seasonNumber, firstPlayableEpisode.episodeNumber);
       return (
-        <div className="media-detail-actions">
+        <div className={DETAIL_ACTIONS}>
           <button
             type="button"
-            className="media-detail-play"
+            className={DETAIL_PLAY}
             onClick={() => handlePlayEpisode(firstPlayableEpisode)}
             title={firstPlayableEpisode.title || undefined}
           >
-            <Play className="media-detail-play-icon" size={22} fill="currentColor" aria-hidden="true" />
+            <Play className={DETAIL_PLAY_ICON} size={22} fill="currentColor" aria-hidden="true" />
             {`Lancer ${tag}`}
           </button>
           {deleteButton}
@@ -246,9 +265,9 @@ export function SeriesDetailView({
     // nothing moves when they arrive
     if (isLoadingEpisodesNow && (series.statistics?.episodeFileCount ?? 0) > 0) {
       return (
-        <div className="media-detail-actions">
-          <span className="media-detail-play media-detail-play--pending" aria-hidden="true">
-            <Play className="media-detail-play-icon" size={22} fill="currentColor" aria-hidden="true" />
+        <div className={DETAIL_ACTIONS}>
+          <span className={`${DETAIL_PLAY} ${DETAIL_PLAY_PENDING}`} aria-hidden="true">
+            <Play className={DETAIL_PLAY_ICON} size={22} fill="currentColor" aria-hidden="true" />
             Lancer S01E01
           </span>
           {deleteButton}
@@ -257,17 +276,17 @@ export function SeriesDetailView({
     }
 
     return (
-      <div className="media-detail-missing">
-        <div className="media-detail-state">
-          <Info className="media-detail-state-icon" size={20} aria-hidden="true" />
-          <div className="media-detail-state-text">
-            <p className="media-detail-state-title">Aucun épisode disponible</p>
-            <p className="media-detail-state-detail">
+      <div className={DETAIL_MISSING}>
+        <div className={DETAIL_STATE}>
+          <Info className={DETAIL_STATE_ICON} size={20} aria-hidden="true" />
+          <div className={DETAIL_STATE_TEXT}>
+            <p className={DETAIL_STATE_TITLE}>Aucun épisode disponible</p>
+            <p className={DETAIL_STATE_DETAIL}>
               Les épisodes téléchargés sur le serveur apparaîtront ici, prêts à être lancés.
             </p>
           </div>
         </div>
-        <div className="media-detail-actions">{deleteButton}</div>
+        <div className={DETAIL_ACTIONS}>{deleteButton}</div>
       </div>
     );
   };
@@ -278,18 +297,18 @@ export function SeriesDetailView({
       const season = series.seasons?.find(s => s.seasonNumber === activeSeason);
       const count = season?.statistics?.totalEpisodeCount ?? 0;
       return (
-        <ul className={`${DL_LIST} episodes-list episodes-list--pending`} aria-hidden="true">
+        <ul className={DL_LIST} aria-hidden="true">
           {Array.from({ length: count }, (_, index) => (
-            <li key={index} className="episodes-placeholder" />
+            <li key={index} className={EPISODES_PLACEHOLDER} />
           ))}
         </ul>
       );
     }
     if (seasonEpisodes.length === 0) {
-      return <p className="episodes-empty">Aucun épisode répertorié pour cette saison.</p>;
+      return <p className={EPISODES_EMPTY}>Aucun épisode répertorié pour cette saison.</p>;
     }
     return (
-      <ul className={`${DL_LIST} episodes-list`} key={activeSeason}>
+      <ul className={`${DL_LIST} ${EPISODES_FADE}`} key={activeSeason}>
         {seasonEpisodes.map(episode => (
           <li key={episode.id} className={DL_SLOT}>
             <div className={DL_SLOT_INNER}>
@@ -342,11 +361,11 @@ export function SeriesDetailView({
       notices={notices}
       overview={series.overview}
       sections={
-        <section className="episodes-panel" aria-labelledby={`${idPrefix}-episodes-title`}>
+        <section className={EPISODES_PANEL} aria-labelledby={`${idPrefix}-episodes-title`}>
           <h3 className="sr-only" id={`${idPrefix}-episodes-title`}>
             Épisodes
           </h3>
-          <div className="episodes-bar">
+          <div className={EPISODES_BAR}>
             <SeasonTabs
               seasons={seasons}
               value={activeSeason}
@@ -357,7 +376,7 @@ export function SeriesDetailView({
             {missingSeasonEpisodeIds.length > 0 && (
               <button
                 type="button"
-                className="media-detail-quiet episodes-season-download"
+                className={`${quietButton('text')} ${EPISODES_SEASON_DOWNLOAD}`}
                 onClick={handleSearchSeason}
                 disabled={isSeasonSearching}
                 aria-busy={isSeasonSearching}

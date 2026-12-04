@@ -1,4 +1,10 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import {
+  SEASON_TAB,
+  SEASON_TABS,
+  SEASON_TABS_PILL,
+  SEASON_TABS_TRACK,
+} from '../media/mediaDetailClasses';
 
 interface SeasonTabsProps {
   readonly seasons: readonly number[];
@@ -79,15 +85,15 @@ export function SeasonTabs({ seasons, value, onChange, idPrefix, panelId }: Read
   };
 
   return (
-    <div ref={scrollerRef} className="season-tabs">
+    <div ref={scrollerRef} className={SEASON_TABS}>
       <div
         ref={trackRef}
-        className="season-tabs-track"
+        className={SEASON_TABS_TRACK}
         role="tablist"
         aria-label="Saisons"
         onKeyDown={handleKeyDown}
       >
-        <span ref={pillRef} className="season-tabs-pill" aria-hidden="true" />
+        <span ref={pillRef} className={SEASON_TABS_PILL} aria-hidden="true" />
         {seasons.map(season => {
           const isSelected = season === value;
           return (
@@ -96,7 +102,7 @@ export function SeasonTabs({ seasons, value, onChange, idPrefix, panelId }: Read
               type="button"
               role="tab"
               id={seasonTabId(idPrefix, season)}
-              className="season-tab"
+              className={SEASON_TAB}
               aria-selected={isSelected}
               aria-controls={panelId}
               tabIndex={isSelected ? 0 : -1}

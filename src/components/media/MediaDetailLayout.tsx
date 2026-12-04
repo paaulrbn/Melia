@@ -3,12 +3,42 @@ import { ChevronsUpDown } from 'lucide-react';
 import { useImageStatus } from '../../hooks/useImageStatus';
 import type { QualityProfile } from '../../types';
 import { Poster, TransferBar, type TransferState } from '../ui';
+import {
+  DETAIL_BACKDROP,
+  DETAIL_HERO,
+  DETAIL_HERO_INNER,
+  DETAIL_INTRO,
+  DETAIL_OVERVIEW,
+  DETAIL_PAGE,
+  DETAIL_POSTER,
+  DETAIL_PRIMARY,
+  DETAIL_SECTION,
+  DETAIL_TITLE,
+  DETAIL_WIDE,
+  QUALITY_CHEVRON,
+  QUALITY_LABEL,
+  QUALITY_SELECT,
+  QUALITY_TEXT,
+  QUALITY_VALUE,
+  TRANSFER,
+  TRANSFER_ACTIONS,
+  TRANSFER_DETAIL,
+  TRANSFER_HEAD,
+  TRANSFER_TEXT,
+  TRANSFER_TITLE,
+  bodyClasses,
+  creditClasses,
+  factsClasses,
+  qualityClasses,
+} from './mediaDetailClasses';
 
 interface QualityPickerProps {
   readonly profiles: QualityProfile[];
   readonly value: number | null | undefined;
   readonly onChange: (id: number) => void;
   readonly disabled?: boolean;
+  /** On the Add page the capsule matches the taller row and its text matches Add's */
+  readonly large?: boolean;
 }
 
 /**
@@ -17,18 +47,24 @@ interface QualityPickerProps {
  * transparent, so the click opens the native macOS menu and screen readers get a
  * labelled list box.
  */
-export function QualityPicker({ profiles, value, onChange, disabled = false }: Readonly<QualityPickerProps>) {
+export function QualityPicker({
+  profiles,
+  value,
+  onChange,
+  disabled = false,
+  large = false,
+}: Readonly<QualityPickerProps>) {
   const current = profiles.find(qp => qp.id === value);
 
   return (
-    <div className="media-detail-quiet media-detail-quality" data-disabled={disabled ? '' : undefined}>
-      <span className="media-detail-quality-text" aria-hidden="true">
-        <span className="media-detail-quality-label">Qualité</span>
-        <span className="media-detail-quality-value">{current?.name ?? 'Choisir'}</span>
+    <div className={qualityClasses(large)} data-disabled={disabled ? '' : undefined}>
+      <span className={QUALITY_TEXT} aria-hidden="true">
+        <span className={QUALITY_LABEL}>Qualité</span>
+        <span className={QUALITY_VALUE}>{current?.name ?? 'Choisir'}</span>
       </span>
-      <ChevronsUpDown className="media-detail-quality-chevron" size={16} aria-hidden="true" />
+      <ChevronsUpDown className={QUALITY_CHEVRON} size={16} aria-hidden="true" />
       <select
-        className="media-detail-quality-select"
+        className={QUALITY_SELECT}
         aria-label="Qualité"
         value={current ? current.id : ''}
         onChange={e => onChange(Number(e.target.value))}
@@ -79,21 +115,21 @@ export function TransferStatus({
   const titleId = `${id}-title`;
 
   return (
-    <section className="media-detail-transfer" data-state={state} aria-labelledby={titleId}>
-      <div className="media-detail-transfer-head">
-        <div className="media-detail-transfer-text">
-          <h3 className="media-detail-transfer-title" id={titleId} aria-live="polite">
+    <section className={TRANSFER} data-state={state} aria-labelledby={titleId}>
+      <div className={TRANSFER_HEAD}>
+        <div className={TRANSFER_TEXT}>
+          <h3 className={TRANSFER_TITLE} id={titleId} aria-live="polite">
             {title}
           </h3>
           {details.length > 0 && (
-            <p className="media-detail-transfer-detail">
+            <p className={TRANSFER_DETAIL}>
               {details.map((detail, index) => (
                 <span key={index}>{detail}</span>
               ))}
             </p>
           )}
         </div>
-        {actions && <div className="media-detail-transfer-actions">{actions}</div>}
+        {actions && <div className={TRANSFER_ACTIONS}>{actions}</div>}
       </div>
       <TransferBar value={progress} state={state} labelledBy={titleId} />
     </section>
@@ -148,55 +184,50 @@ export function MediaDetailLayout({
   const [wasCreditPending] = useState(isCreditLoading);
 
   return (
-    <article
-      className={`media-detail${posterUrl ? ' media-detail--with-poster' : ''}`}
-      aria-labelledby={MEDIA_DETAIL_HEADING_ID}
-    >
-      <header className="media-detail-hero">
+    <article className={DETAIL_PAGE} aria-labelledby={MEDIA_DETAIL_HEADING_ID}>
+      <header className={DETAIL_HERO}>
         {fanartUrl && backdropStatus !== 'error' && (
           <div
-            className="media-detail-backdrop"
+            className={DETAIL_BACKDROP}
             data-status={backdropStatus}
             style={{ backgroundImage: `url(${fanartUrl})` }}
             aria-hidden="true"
           />
         )}
 
-        <div className="media-detail-hero-inner">
-          {posterUrl && <Poster className="media-detail-poster" src={posterUrl} />}
-          <div className="media-detail-intro">
-            <h2 className="media-detail-title" id={MEDIA_DETAIL_HEADING_ID} tabIndex={-1}>
+        <div className={DETAIL_HERO_INNER}>
+          {posterUrl && <Poster className={DETAIL_POSTER} src={posterUrl} />}
+          <div className={DETAIL_INTRO}>
+            <h2 className={DETAIL_TITLE} id={MEDIA_DETAIL_HEADING_ID} tabIndex={-1}>
               {title}
             </h2>
             {credit ? (
-              <p className={`media-detail-credit${wasCreditPending ? ' media-detail-credit--arrived' : ''}`}>
-                {credit}
-              </p>
+              <p className={creditClasses(wasCreditPending)}>{credit}</p>
             ) : (
               isCreditLoading && (
-                <p className="media-detail-credit media-detail-credit--pending" aria-hidden="true">
+                <p className={creditClasses(false)} aria-hidden="true">
                   {' '}
                 </p>
               )
             )}
-            <ul className="media-detail-facts" aria-label="Informations">
+            <ul className={factsClasses(Boolean(credit) || isCreditLoading)} aria-label="Informations">
               {facts}
             </ul>
-            <div className="media-detail-primary">{primary}</div>
+            <div className={DETAIL_PRIMARY}>{primary}</div>
           </div>
         </div>
       </header>
 
-      <div className="media-detail-body">
+      <div className={bodyClasses(Boolean(posterUrl))}>
         {notices}
-        <section className="media-detail-section" aria-labelledby="media-detail-overview-title">
+        <section className={DETAIL_SECTION} aria-labelledby="media-detail-overview-title">
           {/* Heading for screen readers only: on screen, the text speaks for itself */}
           <h3 className="sr-only" id="media-detail-overview-title">
             Résumé
           </h3>
-          <p className="media-detail-overview">{overview || 'Aucun résumé disponible.'}</p>
+          <p className={DETAIL_OVERVIEW}>{overview || 'Aucun résumé disponible.'}</p>
         </section>
-        {sections && <div className="media-detail-wide">{sections}</div>}
+        {sections && <div className={DETAIL_WIDE}>{sections}</div>}
       </div>
 
       {children}

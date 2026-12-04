@@ -5,6 +5,14 @@ import { formatDuration } from '../../utils/formatters';
 import { getImageUrl } from '../../utils/media';
 import { Checkbox } from '../ui';
 import { MediaDetailLayout, QualityPicker } from '../media/MediaDetailLayout';
+import {
+  DETAIL_ACTIONS_ADD,
+  DETAIL_ADD,
+  DETAIL_OPTION,
+  DETAIL_PLAY,
+  DETAIL_PLAY_ICON,
+  statusClasses,
+} from '../media/mediaDetailClasses';
 import { LetterboxdLink } from './LetterboxdLink';
 
 interface AddMovieViewProps {
@@ -52,20 +60,20 @@ export function AddMovieView({
         </>
       }
       primary={
-        <div className="media-detail-add">
+        <div className={DETAIL_ADD}>
           {/* Main action first, quality next to it at the same height */}
-          <div className="media-detail-actions media-detail-actions--add">
+          <div className={DETAIL_ACTIONS_ADD}>
             <button
               type="button"
-              className="media-detail-play"
+              className={DETAIL_PLAY}
               onClick={() => onAdd(autoDownload)}
               disabled={isAdding || !selectedQuality}
               aria-busy={isAdding}
             >
               {isAdding ? (
-                <Loader2 className="media-detail-play-icon animate-spin" size={22} aria-hidden="true" />
+                <Loader2 className={`${DETAIL_PLAY_ICON} animate-spin`} size={22} aria-hidden="true" />
               ) : (
-                <Plus className="media-detail-play-icon" size={22} aria-hidden="true" />
+                <Plus className={DETAIL_PLAY_ICON} size={22} aria-hidden="true" />
               )}
               Ajouter
             </button>
@@ -75,6 +83,7 @@ export function AddMovieView({
                 value={selectedQuality}
                 onChange={setSelectedQuality}
                 disabled={isAdding}
+                large
               />
             )}
           </div>
@@ -84,14 +93,11 @@ export function AddMovieView({
             onChange={e => setAutoDownload(e.target.checked)}
             disabled={isAdding}
             label="Télécharger sur cet ordinateur dès qu’il est disponible sur le serveur"
-            containerClassName="media-detail-option items-start!"
+            containerClassName={DETAIL_OPTION}
           />
 
           {/* Always in the DOM so progress and errors are announced when they appear */}
-          <p
-            className={`media-detail-status${!isAdding && error ? ' media-detail-status--error' : ''}`}
-            role="status"
-          >
+          <p className={statusClasses(!isAdding && Boolean(error))} role="status">
             {status}
           </p>
         </div>

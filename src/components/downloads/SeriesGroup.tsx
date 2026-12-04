@@ -68,7 +68,7 @@ export function SeriesGroup({
 
   return (
     <div className="group" data-open={open ? 'true' : 'false'}>
-      <div className={rowClasses(canOpen, false, false)} data-state={state}>
+      <div className={rowClasses(canOpen, false)} data-state={state}>
         <DownloadThumb src={posterUrl} kind="series" />
         <div className={DL_TEXT}>
           {canOpen ? (

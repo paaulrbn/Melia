@@ -142,7 +142,7 @@ export function DownloadRow({
     .join(' ');
 
   return (
-    <div className={rowClasses(Boolean(onOpen), isEpisode, dimmed)} data-state={state}>
+    <div className={rowClasses(Boolean(onOpen), isEpisode)} data-state={state}>
       {leading}
       <div className={DL_TEXT}>
         {onOpen ? (

@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { openLetterboxd } from '../../services/system';
+import { DETAIL_LINK, DETAIL_LINK_MARK } from '../media/mediaDetailClasses';
 
 interface LetterboxdLinkProps {
   readonly tmdbId?: number;
@@ -8,7 +9,7 @@ interface LetterboxdLinkProps {
 /** Letterboxd's mark, its three dots in their own colours (a brand logo, not an icon). */
 function LetterboxdMark() {
   return (
-    <svg className="media-detail-link-mark" width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
+    <svg className={DETAIL_LINK_MARK} width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
       <circle cx="4" cy="4" r="4" fill="#ff8000" />
       <circle cx="11" cy="4" r="4" fill="#00e054" />
       <circle cx="18" cy="4" r="4" fill="#40bcf4" />
@@ -23,7 +24,7 @@ export function LetterboxdLink({ tmdbId }: Readonly<LetterboxdLinkProps>) {
     <li>
       <button
         type="button"
-        className="media-detail-link"
+        className={DETAIL_LINK}
         onClick={() => void openLetterboxd(tmdbId).catch(() => undefined)}
         aria-label="Voir sur Letterboxd, dans le navigateur"
       >

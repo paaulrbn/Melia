@@ -21,13 +21,29 @@
 @import './styles/layout.css' layer(legacy);
 
 /* 4. Functional Domains */
-@import './styles/media.css' layer(legacy);
 @import './styles/movies.css' layer(legacy);
 @import './styles/modals.css' layer(legacy);
-@import './styles/series.css' layer(legacy);
 @import './styles/status.css' layer(legacy);
 @import './styles/update.css' layer(legacy);
 @import './styles/changelog.css' layer(legacy);
+
+/* Variant for what changes inside a clickable download row (the episode number turning into a
+   play icon): the row is under the pointer, but not on one of its buttons, or its title has the
+   keyboard focus. */
+@custom-variant episode-active (:is(.dl-row.is-clickable:is(:hover:not(:has(.dl-row-actions>:hover)),:has(>.dl-row-text>.dl-row-hit:focus-visible))) &);
+
+/* Narrow content area of a movie or series page, measured on its hero or body container */
+@custom-variant detail-narrow {
+  @container (max-width: 560px) {
+    @slot;
+  }
+}
+
+@custom-variant detail-medium {
+  @container (max-width: 720px) {
+    @slot;
+  }
+}
 
 /* Theme: Tailwind's defaults are dropped for colours, font sizes, radii, curves, fonts,
    shadows and blurs, and replaced with the app's own. Spacing keeps Tailwind's 4px step
