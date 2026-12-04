@@ -2,7 +2,6 @@ import { useState, useMemo, type ReactNode } from 'react';
 import { Pause, Play, Trash2, X } from 'lucide-react';
 import { DownloadInfo, Movie, Series, UnifiedQueueItem } from '../../types';
 import { getImageUrl } from '../../utils/media';
-import { parseLocalTimeLeft, parseQueueTimeLeft } from '../../utils/transfer';
 import { Button, type TransferState } from '../ui';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DownloadItem } from './DownloadItem';
@@ -55,11 +54,6 @@ function describeEpisode(item: { subTitle?: string; seasonNumber?: number; episo
   const hasSpecificTitle = title.toLowerCase() !== `épisode ${eNum}`.toLowerCase();
   const tag = getEpisodeTag(item.seasonNumber, item.episodeNumber);
   return { title, tag, label: formatEpisodeLabel(tag, title, hasSpecificTitle) };
-}
-
-/** Longest time left among the episodes still moving: when the whole series is done. */
-function longestTimeLeft(seconds: number[]): number {
-  return seconds.reduce((longest, value) => Math.max(longest, value), 0);
 }
 
 interface HasSeasonAndEpisode {
@@ -444,9 +438,6 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
       }
 
       const { progress, state, active } = localGroupProgress(group.episodes);
-      const timeLeft = longestTimeLeft(
-        group.episodes.filter(dl => dl.status === 'downloading').map(dl => parseLocalTimeLeft(dl.timeRemaining))
-      );
       return {
         key,
         node: (
@@ -455,7 +446,7 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
             seriesObj={group.seriesObj}
             onSelectSeries={onSelectSeries}
             episodes={group.episodes.map(dl => renderLocalEpisode(dl, group.seriesTitle))}
-            summary={describeGroupSummary(group.episodes.length, timeLeft)}
+            summary={describeGroupSummary(group.episodes.length)}
             progress={progress}
             state={state}
             defaultOpen={active > 0}
@@ -502,7 +493,6 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
         };
       }
 
-      const timeLeft = longestTimeLeft(group.episodes.map(ep => parseQueueTimeLeft(ep.timeleft)));
       return {
         key,
         node: (
@@ -511,7 +501,7 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
             seriesObj={group.seriesObj}
             onSelectSeries={onSelectSeries}
             episodes={group.episodes.map(renderServerEpisode)}
-            summary={describeGroupSummary(group.episodes.length, timeLeft)}
+            summary={describeGroupSummary(group.episodes.length)}
             progress={serverGroupProgress(group.episodes)}
             defaultOpen
           />

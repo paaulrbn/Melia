@@ -86,7 +86,7 @@ export function SeriesCard({
               style={{ marginTop: '8px' }}
             />
             <div className="mini-status">
-              En cours : {activeQueue.timeleft || `${serverProgress}%`}
+              En cours : {serverProgress}{' '}%
             </div>
           </>
         )}

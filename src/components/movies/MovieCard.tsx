@@ -83,7 +83,7 @@ export function MovieCard({
               style={{ marginTop: '8px' }}
             />
             <div className="mini-status">
-              En cours : {queueItem.timeleft || `${serverProgress}%`}
+              En cours : {serverProgress}{' '}%
             </div>
           </>
         )}

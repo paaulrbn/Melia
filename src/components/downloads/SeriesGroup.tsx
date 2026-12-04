@@ -12,7 +12,7 @@ interface SeriesGroupProps {
   /** `trigger`: the title button, which takes the focus back when the series page closes */
   readonly onSelectSeries?: (series: Series, trigger?: HTMLElement) => void;
   readonly episodes: readonly PresenceItem[];
-  /** Under the title, short: "3 épisodes, reste 12 min" */
+  /** Under the title, short: "3 épisodes" */
   readonly summary: string;
   /** Progress of the whole series, shown only while the group is folded (the episodes carry
    *  their own bars when it is open); null while waiting, undefined when nothing moves */
