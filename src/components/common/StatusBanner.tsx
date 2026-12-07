@@ -8,14 +8,21 @@ interface StatusBannerProps {
   readonly onDismiss?: () => void;
 }
 
+// "status-banner" stays as a hook: the detail pages reset the banner's bottom margin through it
+const ROOT =
+  'status-banner mb-4 flex items-center gap-3 rounded-[12px] border border-solid border-[rgba(229,9,20,0.3)] ' +
+  'bg-[rgba(229,9,20,0.08)] px-4 py-3';
+
 /** Inline error banner: unreachable server or failed action, with retry / dismiss. */
 export function StatusBanner({ title, detail, onRetry, onDismiss }: Readonly<StatusBannerProps>) {
   return (
-    <div className="status-banner" role="alert">
-      <AlertTriangle size={18} className="status-banner-icon" />
-      <div className="status-banner-body">
-        <span className="status-banner-title">{title}</span>
-        {detail && <span className="status-banner-detail">{detail}</span>}
+    <div className={ROOT} role="alert">
+      <AlertTriangle size={18} className="shrink-0 text-accent" />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm font-medium text-fg">{title}</span>
+        {detail && (
+          <span className="overflow-hidden text-xs text-ellipsis whitespace-nowrap text-fg-tertiary">{detail}</span>
+        )}
       </div>
       {onRetry && (
         <Button variant="secondary" size="sm" leftIcon={<RefreshCw size={14} />} onClick={onRetry}>

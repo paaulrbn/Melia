@@ -179,6 +179,18 @@
   }
 }
 
+/* The update banner rising into place (UpdateBanner) */
+@keyframes islandRise {
+  from {
+    transform: translateX(-50%) translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}
+
 /* A download row growing in (DL_SLOT) */
 @keyframes dl-slot-enter {
   from {

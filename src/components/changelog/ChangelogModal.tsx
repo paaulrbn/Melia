@@ -5,6 +5,7 @@ import { ChangelogGroup, ChangelogRelease } from '../../types';
 import { Button, IconButton } from '../ui';
 import { fireConfetti } from '../../utils/confetti';
 import { parseInlineMarkdown } from '../../utils/inlineMarkdown';
+import * as cls from './changelogClasses';
 
 interface ChangelogModalProps {
   readonly isOpen: boolean;
@@ -18,9 +19,6 @@ interface ChangelogModalProps {
 }
 
 type SheetState = 'closed' | 'entering' | 'open' | 'closing';
-
-/* Must match --changelog-close-dur in changelog.css */
-const CLOSE_MS = 150;
 
 const FOCUSABLE = 'a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -59,14 +57,15 @@ function ReleaseGroups({
   readonly headingLevel: 'h3' | 'h4';
 }) {
   const Heading = headingLevel;
+  const older = headingLevel === 'h4';
   return (
     <>
       {groups.map(group => (
-        <section key={group.title} className="changelog-group">
-          <Heading className="changelog-group-title">{group.title}</Heading>
-          <ul className="changelog-list">
+        <section key={group.title} className={cls.GROUP}>
+          <Heading className={older ? cls.GROUP_TITLE_OLDER : cls.GROUP_TITLE_CURRENT}>{group.title}</Heading>
+          <ul className={cls.LIST}>
             {group.items.map(item => (
-              <li key={item} className="changelog-list-item">
+              <li key={item} className={older ? cls.ITEM_OLDER : cls.ITEM_CURRENT}>
                 <InlineText text={item} />
               </li>
             ))}
@@ -115,7 +114,7 @@ export function ChangelogModal({
     if (state !== 'closing') return;
     const timer = window.setTimeout(() => {
       setState(current => (current === 'closing' ? 'closed' : current));
-    }, CLOSE_MS);
+    }, cls.CLOSE_MS);
     return () => window.clearTimeout(timer);
   }, [state]);
 
@@ -193,20 +192,20 @@ export function ChangelogModal({
   const formattedDate = date ? formatReleaseDate(date) : null;
 
   return createPortal(
-    <div className="changelog-backdrop" data-state={state}>
+    <div className={cls.BACKDROP} data-state={state}>
       <div
         ref={sheetRef}
-        className="changelog-sheet"
+        className={cls.SHEET}
         data-state={state}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleTrapKeyDown}
       >
-        <header className="changelog-header" data-scrolled={!scrollEdges.top}>
-          <div className="changelog-heading">
-            <h2 id={titleId} className="changelog-title">Nouveautés de Melia</h2>
-            <p className="changelog-meta">
+        <header className={cls.HEADER} data-scrolled={!scrollEdges.top}>
+          <div className={cls.HEADING}>
+            <h2 id={titleId} className={cls.TITLE}>Nouveautés de Melia</h2>
+            <p className={cls.META}>
               Version {version}
               {formattedDate && date && (
                 <>
@@ -220,30 +219,30 @@ export function ChangelogModal({
             icon={<X size={16} strokeWidth={2} aria-hidden="true" />}
             onClick={onClose}
             aria-label="Fermer"
-            className="changelog-close size-(--changelog-btn-size)! min-w-(--changelog-btn-size)! min-h-(--changelog-btn-size)! rounded-(--changelog-btn-radius)! text-icon-secondary!"
+            className={cls.CLOSE_BUTTON}
             shape="circle"
             size="sm"
           />
         </header>
 
-        <div ref={bodyRef} className="changelog-body" onScroll={updateScrollEdges}>
+        <div ref={bodyRef} className={cls.BODY} onScroll={updateScrollEdges}>
           <ReleaseGroups groups={groups} headingLevel="h3" />
 
           {olderReleases.length > 0 && (
-            <details className="changelog-older" onToggle={updateScrollEdges}>
-              <summary className="changelog-older-summary">
+            <details className={cls.OLDER} onToggle={updateScrollEdges}>
+              <summary className={cls.OLDER_SUMMARY}>
                 Versions précédentes
-                <ChevronDown className="changelog-older-chevron" size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ChevronDown className={cls.OLDER_CHEVRON} size={16} strokeWidth={1.75} aria-hidden="true" />
               </summary>
-              <div className="changelog-older-list">
+              <div className={cls.OLDER_LIST}>
                 {olderReleases.map(release => {
                   const releaseDate = release.date ? formatReleaseDate(release.date) : null;
                   return (
-                    <section key={release.version} className="changelog-release">
-                      <h3 className="changelog-release-title">
+                    <section key={release.version} className={cls.RELEASE}>
+                      <h3 className={cls.RELEASE_TITLE}>
                         Version {release.version}
                         {releaseDate && release.date && (
-                          <time className="changelog-release-date" dateTime={release.date}>
+                          <time className={cls.RELEASE_DATE} dateTime={release.date}>
                             {releaseDate}
                           </time>
                         )}
@@ -257,13 +256,13 @@ export function ChangelogModal({
           )}
         </div>
 
-        <footer className="changelog-footer" data-scrolled={!scrollEdges.bottom}>
+        <footer className={cls.FOOTER} data-scrolled={!scrollEdges.bottom}>
           <Button
             ref={primaryRef}
             type="button"
             variant="primary"
             size="sm"
-            className="min-w-[132px] h-(--changelog-btn-size)! rounded-(--changelog-btn-radius)!"
+            className={cls.PRIMARY_BUTTON}
             onClick={handleContinue}
           >
             Continuer

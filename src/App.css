@@ -20,12 +20,6 @@
 /* 3. Structure & Layout */
 @import './styles/layout.css' layer(legacy);
 
-/* 4. Functional Domains */
-@import './styles/modals.css' layer(legacy);
-@import './styles/status.css' layer(legacy);
-@import './styles/update.css' layer(legacy);
-@import './styles/changelog.css' layer(legacy);
-
 /* Variant for what changes inside a clickable download row (the episode number turning into a
    play icon): the row is under the pointer, but not on one of its buttons, or its title has the
    keyboard focus. */

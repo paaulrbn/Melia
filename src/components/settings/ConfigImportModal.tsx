@@ -1,4 +1,5 @@
 import { Modal } from '../common/Modal';
+import { MODAL_SHEET_ANIMATED } from '../common/modalClasses';
 import { Button, Input } from '../ui';
 
 interface ConfigImportModalProps {
@@ -24,7 +25,7 @@ export function ConfigImportModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      contentClassName="modal-content m-auto mt-[100px] max-w-100 p-[30px]"
+      contentClassName={`${MODAL_SHEET_ANIMATED} m-auto mt-[100px] max-w-100 p-[30px]`}
       showCloseButton={false}
     >
       <h2>Import de configuration</h2>
