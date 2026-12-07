@@ -588,7 +588,7 @@ function App() {
     () => movieGroups.map(group => movieGroupSectionId(group.key)),
     [movieGroups]
   );
-  const activeSectionId = useScrollSpy(
+  const { activeId: activeSectionId, pin: pinMovieSection } = useScrollSpy(
     listPaneRef,
     movieSectionIds,
     isMovieLibraryShown && movieSectionIds.length > 0
@@ -608,7 +608,7 @@ function App() {
     () => seriesGroups.map(group => seriesGroupSectionId(group.key)),
     [seriesGroups]
   );
-  const activeSeriesSectionId = useScrollSpy(
+  const { activeId: activeSeriesSectionId, pin: pinSeriesSection } = useScrollSpy(
     listPaneRef,
     seriesSectionIds,
     isSeriesLibraryShown && seriesSectionIds.length > 0
@@ -620,11 +620,14 @@ function App() {
   const scrollToSection = useCallback((sectionId: string, headingId: string, smooth: boolean) => {
     const section = document.getElementById(sectionId);
     if (!section) return;
+    // The sidebar selects the target at once, whichever library it belongs to
+    const pin = movieSectionIds.includes(sectionId) ? pinMovieSection : pinSeriesSection;
+    pin(sectionId);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     section.scrollIntoView({ behavior: smooth && !reduceMotion ? 'smooth' : 'auto', block: 'start' });
     // Keyboard users continue from the section they jumped to
     document.getElementById(headingId)?.focus({ preventScroll: true });
-  }, []);
+  }, [movieSectionIds, pinMovieSection, pinSeriesSection]);
 
   // Group picked from another screen or over search results: open the library first,
   // then scroll once its section is in the DOM (checked after each render, before paint).

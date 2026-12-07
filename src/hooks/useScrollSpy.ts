@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 /**
  * Share of the visible height, from its top edge, a section must reach to count as the one
@@ -35,18 +35,56 @@ function findActiveId(root: HTMLElement, ids: readonly string[]): string | null 
   return active;
 }
 
+/** No scroll event for this long: the jump to a pinned section is over. */
+const SETTLE_DELAY_MS = 150;
+
+/** Any of these on the scroll container means the user takes over from a pinned section. */
+const TAKEOVER_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+interface Pin {
+  id: string;
+  isSettled: boolean;
+  timer: number;
+}
+
+function armSettleTimer(pin: Pin) {
+  window.clearTimeout(pin.timer);
+  pin.timer = window.setTimeout(() => {
+    pin.isSettled = true;
+  }, SETTLE_DELAY_MS);
+}
+
 /**
  * Tracks which of the given sections is currently being read inside a scroll container.
  * Listens only while `enabled`, recomputes at most once per frame and cleans up on change.
+ *
+ * `pin` names the section a jump is heading to: it stays active, instead of the sections
+ * scrolled past on the way, until the user scrolls or acts on the container.
  */
 export function useScrollSpy(
   rootRef: RefObject<HTMLElement | null>,
   ids: readonly string[],
   enabled: boolean
-): string | null {
+): { activeId: string | null; pin: (id: string) => void } {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const pinRef = useRef<Pin | null>(null);
   // A new array holding the same ids must not restart the listener
   const idsKey = ids.join('|');
+
+  const unpin = useCallback(() => {
+    window.clearTimeout(pinRef.current?.timer);
+    pinRef.current = null;
+  }, []);
+
+  const pin = useCallback(
+    (id: string) => {
+      unpin();
+      // The settle timer starts with the first scroll event, which may come late
+      pinRef.current = { id, isSettled: false, timer: 0 };
+      setActiveId(id);
+    },
+    [unpin]
+  );
 
   useEffect(() => {
     const root = rootRef.current;
@@ -59,21 +97,33 @@ export function useScrollSpy(
     let frame = 0;
     const update = () => {
       frame = 0;
-      setActiveId(findActiveId(root, sectionIds));
+      setActiveId(pinRef.current?.id ?? findActiveId(root, sectionIds));
     };
     const schedule = () => {
       if (frame === 0) frame = requestAnimationFrame(update);
     };
+    const onScroll = () => {
+      const pinned = pinRef.current;
+      if (pinned && !pinned.isSettled) {
+        armSettleTimer(pinned);
+        return;
+      }
+      unpin();
+      schedule();
+    };
 
     update();
-    root.addEventListener('scroll', schedule, { passive: true });
+    root.addEventListener('scroll', onScroll, { passive: true });
+    TAKEOVER_EVENTS.forEach(type => root.addEventListener(type, unpin, { passive: true }));
     window.addEventListener('resize', schedule);
     return () => {
       if (frame !== 0) cancelAnimationFrame(frame);
-      root.removeEventListener('scroll', schedule);
+      root.removeEventListener('scroll', onScroll);
+      TAKEOVER_EVENTS.forEach(type => root.removeEventListener(type, unpin));
       window.removeEventListener('resize', schedule);
+      unpin();
     };
-  }, [rootRef, idsKey, enabled]);
+  }, [rootRef, idsKey, enabled, unpin]);
 
-  return activeId;
+  return { activeId, pin };
 }
