@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import type { BackdropChoice } from '../../hooks/useBackdrop';
+import { useFadedColors, usePosterColors } from '../../hooks/usePosterColors';
+import type { Rgb } from '../../utils/posterColor';
+import Lightfall from './Lightfall';
+import PatternWaves from './PatternWaves';
+import Prism from './Prism';
+
+const LAYER =
+  'pointer-events-none [grid-area:1/1] -z-10 min-h-0 min-w-0 overflow-hidden ' +
+  'transition-opacity duration-500 ease-out motion-reduce:transition-none';
+
+/** Streak colours, then the glow at the top. */
+const LIGHTFALL_REST: readonly Rgb[] = [
+  [166, 200, 255],
+  [82, 39, 255],
+  [255, 159, 252],
+  [10, 41, 255],
+];
+
+const PRISM_STOPS = 8;
+
+/** The prism's own rainbow written as a palette, so that it can fade to a poster's colours. */
+const PRISM_REST: readonly Rgb[] = Array.from({ length: PRISM_STOPS }, (_, i) => {
+  const channel = (shift: number) =>
+    Math.round(127.5 * (1 + Math.cos((i / PRISM_STOPS) * Math.PI * 2 + shift)));
+  return [channel(0), channel(1), channel(2)];
+});
+
+const REST: Record<Exclude<BackdropChoice, 'none'>, readonly Rgb[]> = {
+  lightfall: LIGHTFALL_REST,
+  prism: PRISM_REST,
+  waves: [[166, 200, 255]],
+};
+
+function toCss([r, g, b]: Rgb): string {
+  return `rgb(${r} ${g} ${b})`;
+}
+
+function useWindowFocus(): boolean {
+  const [isFocused, setIsFocused] = useState(() => document.hasFocus());
+  useEffect(() => {
+    const update = () => setIsFocused(document.hasFocus());
+    window.addEventListener('focus', update);
+    window.addEventListener('blur', update);
+    return () => {
+      window.removeEventListener('focus', update);
+      window.removeEventListener('blur', update);
+    };
+  }, []);
+  return isFocused;
+}
+
+function Backdrop({ choice }: Readonly<{ choice: Exclude<BackdropChoice, 'none'> }>) {
+  const isFocused = useWindowFocus();
+  const poster = usePosterColors();
+
+  let target = REST[choice];
+  if (poster) {
+    target = target.map((_, i) =>
+      choice === 'prism' ? poster[Math.floor((i * 3) / PRISM_STOPS)] : poster[i % 3]
+    );
+  }
+  const colors = useFadedColors(target).map(toCss);
+
+  return (
+    <div className={`${LAYER} ${poster ? 'opacity-60' : 'opacity-35'}`} aria-hidden="true">
+      {choice === 'waves' && (
+        <PatternWaves
+          color={colors[0]}
+          // Not quite transparent: over a fully clear one, a dark colour switches to ink rendering
+          backgroundColor="rgba(0, 0, 0, 0.03)"
+          speed={0.12}
+          intro={false}
+          interactive={false}
+          paused={!isFocused}
+        />
+      )}
+      {choice === 'lightfall' && (
+        <Lightfall
+          colors={colors.slice(0, 3)}
+          backgroundColor={colors[3]}
+          dpr={1}
+          speed={0.12}
+          intro={false}
+          mouseInteraction={false}
+          holdToWarp={false}
+          paused={!isFocused}
+        />
+      )}
+      {choice === 'prism' && (
+        <Prism colors={colors} dpr={1} scale={2.2} timeScale={0.2} interactive={false} paused={!isFocused} />
+      )}
+    </div>
+  );
+}
+
+export function AnimatedBackdrop({ choice }: Readonly<{ choice: BackdropChoice }>) {
+  // A new one per background: each has its own number of colours
+  return choice === 'none' ? null : <Backdrop key={choice} choice={choice} />;
+}

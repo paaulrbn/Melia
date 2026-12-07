@@ -35,7 +35,7 @@ export function appClass(isSidebarCollapsed: boolean): string {
 /** Main content: two pages stacked in the same grid cell, from the window's top edge. */
 export const CONTENT =
   'melia-content t-page-slide row-[1/-1] col-[-2/-1] grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ' +
-  'min-h-0 min-w-0 overflow-clip macos:bg-page';
+  'isolate min-h-0 min-w-0 overflow-clip macos:bg-page';
 
 /**
  * One page. The top row covers the first --titlebar-height of each page: scrolling to a
