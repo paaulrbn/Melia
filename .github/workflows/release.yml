@@ -2,20 +2,95 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  RELEASE_BODY: |
+    ## Téléchargement
+    - **macOS** → `Melia_*.dmg`
+    - **Windows** → `Melia_*_x64-setup.exe`
+
 jobs:
+  check:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  prepare:
+    needs: check
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+      tag: ${{ steps.version.outputs.tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        run: |
+          version="$(jq -r .version src-tauri/tauri.conf.json)"
+          package="$(jq -r .version package.json)"
+          cargo="$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)"
+          if [ "$version" != "$package" ] || [ "$version" != "$cargo" ]; then
+            echo "::error::Versions differ: tauri.conf.json $version, package.json $package, Cargo.toml $cargo"
+            exit 1
+          fi
+
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          tags="$(git ls-remote --tags --refs origin 'v*' | cut -d/ -f3)"
+          if grep -qxF "$tag" <<< "$tags"; then
+            echo "::notice::$tag already exists, nothing to release"
+            exit 0
+          fi
+
+          highest="$(printf '%s\n%s\n' "$tags" "$tag" | sort -V | tail -n1)"
+          if [ "$highest" != "$tag" ]; then
+            echo "::error::$tag is lower than the last released version $highest"
+            exit 1
+          fi
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create the draft release
+        id: draft
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # Drop drafts left by failed runs
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+            while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            done
+
+          id="$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" \
+            -f name="Melia $TAG" \
+            -f body="$RELEASE_BODY" \
+            -F draft=true \
+            --jq .id)"
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: prepare
+    if: needs.prepare.outputs.release_id != ''
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Xcode 27 (macOS 27 SDK) gives the new window buttons; the image is a
-          # GitHub preview until a GA macos-27 label exists
           - platform: xcode-27
             args: '--target universal-apple-darwin'
           - platform: windows-latest
@@ -33,7 +108,6 @@ jobs:
           xcodebuild -version
           sdk="$(xcrun --sdk macosx --show-sdk-version)"
           echo "macOS SDK $sdk"
-          # An older SDK would ship the old flat window buttons: stop here
           [ "${sdk%%.*}" -ge 27 ] || { echo "macOS SDK 27 or later required"; exit 1; }
 
       - name: Setup Node
@@ -60,20 +134,42 @@ jobs:
       - name: Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
-      - name: Build and release
+      - name: Build and upload
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Melia ${{ github.ref_name }}'
-          releaseBody: |
-            ## Téléchargement
-            - **macOS** → `Melia_*.dmg`
-            - **Windows** → `Melia_*_x64-setup.exe`
-          releaseDraft: false
-          prerelease: false
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          # Needed for latest.json
+          tagName: ${{ needs.prepare.outputs.tag }}
+          releaseBody: ${{ env.RELEASE_BODY }}
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+
+    steps:
+      # Parallel builds can overwrite each other's entry
+      - name: Check latest.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+        run: |
+          asset="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" \
+            --jq '.[] | select(.name == "latest.json") | .id')"
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" \
+            -H 'Accept: application/octet-stream' > latest.json
+          jq -e '.platforms | has("darwin-aarch64") and has("darwin-x86_64") and has("windows-x86_64")' latest.json
+
+      # Publishing creates the tag
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false -f make_latest=true --silent
