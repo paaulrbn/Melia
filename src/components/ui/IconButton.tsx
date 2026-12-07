@@ -8,27 +8,36 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   'aria-label': string;
 }
 
-// Resting colours and the transition live in ui.css (.ui-icon-btn*): other stylesheets
-// override them per use. Layout, size, shape and the hover, disabled and focus states
-// are utilities.
+// Resting colours and the transition are wrapped in :where() (no specificity), so any class
+// passed by a call site replaces them. Hover only shortens the durations, through
+// --icon-btn-dur, so it never overrides a transition set by a call site.
 const BASE =
-  'ui-icon-btn inline-flex items-center justify-center shrink-0 box-border p-0 outline-none ' +
+  'inline-flex items-center justify-center shrink-0 box-border p-0 outline-none ' +
+  '[:where(&)]:border [:where(&)]:border-solid ' +
+  '[:where(&)]:[transition:background-color_var(--icon-btn-dur,var(--duration-quick))_var(--ease-out),border-color_var(--icon-btn-dur,var(--duration-quick))_var(--ease-out),color_var(--icon-btn-dur,var(--duration-quick))_var(--ease-out),box-shadow_var(--icon-btn-dur,var(--duration-quick))_var(--ease-out),opacity_var(--icon-btn-dur,var(--duration-quick))_var(--ease-out),transform_var(--duration-base)_var(--ease-out)] ' +
+  'enabled:hover:[--icon-btn-dur:var(--duration-micro)] ' +
   'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset) ' +
   'disabled:cursor-not-allowed';
+
+const REST_GLASS =
+  '[:where(&)]:bg-glass [:where(&)]:border-glass-edge [:where(&)]:text-icon-secondary';
+
+const REST_BARE =
+  '[:where(&)]:bg-transparent [:where(&)]:border-transparent [:where(&)]:text-icon-secondary';
 
 const HOVER_GLASS =
   'enabled:hover:bg-glass-hover enabled:hover:text-[#ffffff] enabled:hover:border-[rgb(255_255_255/0.18)]';
 
 const VARIANTS = {
-  default: `disabled:text-icon-disabled ${HOVER_GLASS}`,
-  secondary: `disabled:text-icon-disabled ${HOVER_GLASS}`,
+  default: `${REST_GLASS} disabled:text-icon-disabled ${HOVER_GLASS}`,
+  secondary: `${REST_GLASS} disabled:text-icon-disabled ${HOVER_GLASS}`,
   primary:
-    'ui-icon-btn--primary enabled:hover:bg-fill-primary-hover enabled:hover:border-fill-primary-hover ' +
+    '[:where(&)]:bg-fill-primary [:where(&)]:border-fill-primary [:where(&)]:text-[#000000] ' +
+    'enabled:hover:bg-fill-primary-hover enabled:hover:border-fill-primary-hover ' +
     'disabled:bg-icon-disabled disabled:border-icon-disabled disabled:text-(--bg-base)',
-  ghost:
-    'ui-icon-btn--ghost disabled:text-icon-disabled enabled:hover:bg-glass-hover enabled:hover:text-[#ffffff]',
+  ghost: `${REST_BARE} disabled:text-icon-disabled enabled:hover:bg-glass-hover enabled:hover:text-[#ffffff]`,
   danger:
-    'ui-icon-btn--danger disabled:text-icon-disabled ' +
+    `${REST_BARE} disabled:text-icon-disabled ` +
     'enabled:hover:bg-[#361518] enabled:hover:text-danger enabled:hover:border-[rgba(229,9,20,0.25)]',
 } as const;
 

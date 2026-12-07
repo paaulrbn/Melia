@@ -6,10 +6,9 @@
 //
 // Kept as hooks, because scripts or layout.css reach for them: melia-app, melia-page,
 // sidebar, t-page, t-page-slide, app-topbar, page-toolbar-heading, page-toolbar-back,
-// page-toolbar-back-icon, page-toolbar-search, search-shortcut, top-tabs, top-tab,
-// top-tabs-list, top-tabs-pill. layout.css holds what the utilities express badly: the
-// timed in and out of the back button and top tabs, the swipe, the top row material, and
-// the search field's skin over the shared input.
+// page-toolbar-back-icon, search-shortcut, top-tabs, top-tab, top-tabs-list, top-tabs-pill.
+// layout.css holds what the utilities express badly: the timed in and out of the back button
+// and top tabs, the swipe and the top row material.
 
 /**
  * Shell: sidebar column, then the content. Opaque background everywhere except behind the
@@ -94,7 +93,7 @@ export const WINDOW_BAR_LOGO =
   'whitespace-nowrap text-accent';
 
 /**
- * Toggle: colour and scale only, not the generic `all` of IconButton, with a quick hover in
+ * Toggle: colour and scale only, not IconButton's own transition, with a quick hover in
  * and a softer hover out. Pressed, the capsule gives way a little, then springs back.
  */
 export const WINDOW_BAR_TOGGLE =
@@ -143,7 +142,7 @@ export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
  * justify-self to know which edge holds still, so it is written with the `end` keyword).
  */
 export const SEARCH_SLOT =
-  'page-toolbar-search col-3 flex min-w-0 justify-start [contain:inline-size] ' +
+  'col-3 flex min-w-0 justify-start [contain:inline-size] ' +
   'sidebar-collapsed:col-4 sidebar-collapsed:[justify-self:end] sidebar-collapsed:justify-end ' +
   'sidebar-collapsed:box-content sidebar-collapsed:w-[calc(100%_-_var(--space-sm)_-_var(--topbar-trail-edge))] ' +
   'sidebar-collapsed:min-w-(--search-collapsed-min-width) sidebar-collapsed:max-w-(--search-max-width) ' +

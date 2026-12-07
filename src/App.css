@@ -64,7 +64,6 @@
   /* Fonts: the system font (SF Pro on macOS) */
   --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-heading: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   /* Font sizes (Major Third scale) */
   --text-2xs: 0.75rem;    /* 12px: badges, micro labels */
@@ -75,7 +74,6 @@
   --text-lg: 1.25rem;     /* 20px: subtitles */
   --text-xl: 1.5625rem;   /* 25px: section headings */
   --text-2xl: 1.953rem;   /* 31px: main views */
-  --text-3xl: 2.441rem;   /* 39px: hero, sheet titles */
 
   /* Corner radii: rounder controls, capsules for toolbar items and buttons */
   --radius-xs: 4px;     /* Checkboxes, key hints */
@@ -116,7 +114,6 @@
   --color-accent: var(--accent-primary);
   --color-accent-text: var(--accent-text);
   --color-danger: var(--danger);
-  --color-server: var(--accent-server);
   --color-fill-primary: var(--fill-primary);
   --color-fill-primary-hover: var(--fill-primary-hover);
 

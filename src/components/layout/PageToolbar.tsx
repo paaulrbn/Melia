@@ -136,8 +136,9 @@ function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
         ref={inputRef}
         type="text"
         inputSize="sm"
+        variant="search"
         fullWidth
-        className={search.query ? 'font-normal!' : 'font-normal! has-shortcut-hint'}
+        className={search.query ? '' : 'has-shortcut-hint'}
         aria-label={search.label}
         aria-keyshortcuts={SHORTCUT_ARIA}
         placeholder={search.placeholder}

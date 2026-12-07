@@ -10,8 +10,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   fullWidth?: boolean;
 }
 
+// ui-btn is a hook for the download rows, which keep the press scale under reduced motion
 const BASE =
-  'ui-btn inline-flex items-center justify-center gap-2 py-0 rounded-pill border border-solid ' +
+  'ui-btn inline-flex shrink-0 items-center justify-center gap-2 py-0 rounded-pill border border-solid ' +
+  'enabled:active:[scale:0.96] motion-reduce:enabled:active:[scale:none] ' +
   'font-body font-semibold no-underline select-none whitespace-nowrap box-border outline-none ' +
   'transition-[background-color,border-color,color,opacity,scale] duration-(--duration-quick) ease-out ' +
   'enabled:hover:duration-(--duration-micro) ' +

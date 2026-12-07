@@ -1,7 +1,7 @@
 /* ==========================================================================
    App shell: what the utilities in components/layout/layoutClasses.ts leave out.
-   The timed in and out of the back button and the top tabs, the swipe between pages, the
-   top row material, and the search field's skin over the shared input.
+   The timed in and out of the back button and the top tabs, the swipe between pages and
+   the top row material.
    ========================================================================== */
 
 /* ==========================================================================
@@ -179,88 +179,6 @@
     filter: none;
     transform: none;
     translate: none;
-  }
-}
-
-/* ==========================================================================
-   Search field
-   ========================================================================== */
-/* A glass capsule, translucent fill over the blurred bar, hairline edge and a soft top
-   highlight; slightly brighter on hover; the system focus ring while typing. Not a drag
-   area. These rules reach into the shared input, whose own rules they override. */
-.page-toolbar-search > .ui-input-wrapper {
-  flex: none;
-}
-
-.page-toolbar-search .ui-input-container {
-  border-color: var(--glass-edge);
-  border-radius: var(--radius-pill);
-  background: var(--glass-fill);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
-}
-
-.page-toolbar-search .ui-input-container:hover {
-  border-color: var(--glass-edge);
-  background: var(--glass-fill-hover);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
-}
-
-.page-toolbar-search .ui-input-container:focus-within {
-  border-color: var(--glass-edge);
-  background: var(--glass-fill-hover);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-/* Less transparency asked for: an opaque raised field */
-@media (prefers-reduced-transparency: reduce) {
-  .page-toolbar-search .ui-input-container,
-  .page-toolbar-search .ui-input-container:hover,
-  .page-toolbar-search .ui-input-container:focus-within {
-    border-color: var(--border-default);
-    background: var(--surface-2);
-  }
-}
-
-/* Magnifier: quieter than the text, brighter once the field is in use */
-.page-toolbar-search .ui-input-icon--left {
-  color: var(--icon-tertiary);
-  transition: color var(--duration-fast) var(--ease-out);
-}
-
-.page-toolbar-search .ui-input-container:focus-within .ui-input-icon--left {
-  color: var(--icon-secondary);
-}
-
-.page-toolbar-search .ui-input-icon--left svg {
-  stroke-width: 1.75;
-}
-
-/* Room for the shortcut hint, wider than the clear button */
-.page-toolbar-search .ui-input-container .ui-input-field.has-shortcut-hint {
-  padding-inline-end: 3.5rem;
-}
-
-/* Trailing slot (shortcut hint or clear button): centred vertically, its trailing gap
-   equal to the gap above and below. The offset starts inside the field's border. */
-.page-toolbar-search .ui-input-element--right {
-  inset-inline-end: calc(var(--search-inset) - var(--search-border-width));
-}
-
-/* Shortcut hint, only while the field is empty. Clicks go through to the field. */
-.page-toolbar-search .ui-input-element--right:has(> .search-shortcut) {
-  pointer-events: none;
-}
-
-/* Narrow window with the sidebar hidden: a shorter search without the shortcut hint */
-@media (max-width: 999px) {
-  .melia-app.is-sidebar-collapsed .page-toolbar-search .ui-input-field {
-    text-overflow: ellipsis;
-  }
-
-  .melia-app.is-sidebar-collapsed .page-toolbar-search .ui-input-field.has-shortcut-hint {
-    padding-inline-end: var(--space-sm);
   }
 }
 

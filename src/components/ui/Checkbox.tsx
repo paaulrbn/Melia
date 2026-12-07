@@ -6,8 +6,8 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
   containerClassName?: string;
 }
 
-// The unchecked fill of the box and the label's font size live in ui.css: the Add page
-// overrides them. The rest is utilities, driven by the hidden input (peer).
+// Driven by the hidden input (peer). The ui-checkbox-* names are hooks: the Add page
+// restyles the box and the label through them.
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   (
     {
@@ -43,7 +43,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           />
           <div
             className={
-              'ui-checkbox-custom flex items-center justify-center size-[18px] box-border rounded-xs ' +
+              'ui-checkbox-custom flex items-center justify-center size-[18px] box-border rounded-xs bg-surface-2 ' +
               'border border-solid border-[rgba(255,255,255,0.2)] [transition:var(--transition-smooth)] ' +
               'group-hover:border-[rgba(255,255,255,0.4)] peer-checked:bg-accent peer-checked:border-accent ' +
               'peer-focus-visible:[outline:var(--focus-ring)] peer-focus-visible:outline-offset-(--focus-ring-offset)'
@@ -60,7 +60,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           </div>
         </div>
         {label && (
-          <span className="ui-checkbox-label font-normal text-fg-secondary [transition:color_0.2s_ease] group-hover:text-fg">
+          <span className="ui-checkbox-label text-[0.9rem] font-normal text-fg-secondary [transition:color_0.2s_ease] group-hover:text-fg">
             {label}
           </span>
         )}
