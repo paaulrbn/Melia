@@ -134,6 +134,7 @@
   --view-narrow-width: 900px;  /* Content column of the downloads and settings pages */
   --detail-max-width: 1120px;  /* Content column of the movie detail page (backdrop excluded) */
   --window-controls-width: 76px; /* Window edge to the end of the traffic lights: 20 inset + 3 buttons */
+  --caption-buttons-width: 0px;
   --sidebar-width: 232px;   /* Longest entry ("Téléchargements" + count) with room to grow */
   --search-max-width: 26rem;  /* Page search in the top row: 416px, shrinks down to --search-min-width */
   --search-min-width: 12rem;
@@ -153,6 +154,12 @@
   :root {
     --focus-ring-color: color-mix(in srgb, AccentColor 75%, transparent);
   }
+}
+
+/* Windows: no traffic lights, caption buttons in the top right corner */
+:root.is-windows {
+  --window-controls-width: 0px;
+  --caption-buttons-width: 138px;
 }
 
 /* macOS with the native window material (vibrancy) behind a transparent webview:
