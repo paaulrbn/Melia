@@ -1,28 +1,29 @@
 /*
  * Sheet "Nouveautés de Melia": a fixed header and footer around a scrolling body. It opens with
- * a scale and a fade (250 ms in, 150 ms out, from 0.96); the state comes from data-state
- * (entering, open, closing).
+ * a scale and a fade from 0.96 and leaves the same way while sliding down, 250 ms each; the state
+ * comes from data-state (entering, open, closing).
  *
  * Concentric corners: sheet radius 32 = button radius 16 + inset 16 (edge to button). The close
  * button and "Continuer" share the same 32 px height and are capsules. The text margin is 32 px
  * (24 px on a narrow window).
  */
 
-/** Length of the closing transition below (duration-(--duration-quick)), in ms */
-export const CLOSE_MS = 150;
+/** Length of the closing transition below (duration-250), in ms */
+export const CLOSE_MS = 250;
 
 export const BACKDROP =
   'fixed inset-0 z-100 box-border flex items-center justify-center p-8 max-[640px]:p-4 ' +
   'bg-[rgb(0_0_0/0.45)] backdrop-blur-[12px] backdrop-saturate-[140%] overscroll-contain opacity-0 ' +
   'transition-[opacity] duration-250 ease-smooth-out ' +
-  'data-[state=open]:opacity-100 data-[state=closing]:duration-(--duration-quick)';
+  'data-[state=open]:opacity-100 data-[state=closing]:ease-in-out';
 
 export const SHEET =
   'box-border flex w-[min(560px,100%)] max-h-[min(80vh,760px)] flex-col overflow-hidden rounded-[32px] bg-sheet ' +
   'text-fg [box-shadow:var(--sheet-shadow),var(--glass-highlight)] origin-center [transform:scale(0.96)] opacity-0 ' +
   'transition-[transform,opacity] duration-250 ease-smooth-out ' +
   'data-[state=open]:[transform:scale(1)] data-[state=open]:opacity-100 ' +
-  'data-[state=closing]:pointer-events-none data-[state=closing]:duration-(--duration-quick) ' +
+  'data-[state=closing]:pointer-events-none data-[state=closing]:ease-in-out ' +
+  'data-[state=closing]:[transform:translateY(16px)_scale(0.96)] ' +
   'motion-reduce:[transform:none] motion-reduce:data-[state=closing]:[transform:none]';
 
 // Header and footer stay put; a hairline shows only once text scrolls under them
@@ -63,17 +64,21 @@ export const GROUP_TITLE_CURRENT =
 export const GROUP_TITLE_OLDER =
   'm-0 font-heading text-xs leading-[1.3] font-semibold tracking-[-0.005em] text-fg-secondary';
 
-export const LIST = 'm-0 flex list-none flex-col gap-2 p-0';
+export const LIST = 'm-0 flex list-none flex-col gap-3 p-0';
 
-// Discreet dot, centred on the first line
 const ITEM =
-  'relative pl-[18px] font-body leading-[1.5] text-pretty [overflow-wrap:break-word] ' +
-  "before:absolute before:top-[calc(0.75em_-_2.5px)] before:left-1 before:size-[5px] before:rounded-[50%] before:bg-fg-tertiary before:opacity-70 before:content-[''] " +
+  'flex items-start gap-3 font-body leading-[1.5] text-pretty [overflow-wrap:break-word] ' +
   '[&_strong]:font-semibold [&_strong]:text-fg ' +
   "[&_code]:rounded-[5px] [&_code]:bg-[rgb(255_255_255/0.08)] [&_code]:px-[5px] [&_code]:py-px [&_code]:text-[0.875em] [&_code]:text-fg [&_code]:[font-family:ui-monospace,'SF_Mono',Menlo,monospace]";
 
 export const ITEM_CURRENT = `${ITEM} text-base text-fg-secondary`;
 export const ITEM_OLDER = `${ITEM} text-sm text-fg-tertiary`;
+
+// As tall as one line of text, so the icon stays centred on the first line
+const ITEM_ICON = 'flex h-[1.5em] w-[18px] shrink-0 items-center justify-center';
+
+export const ITEM_ICON_CURRENT = `${ITEM_ICON} text-accent-text`;
+export const ITEM_ICON_OLDER = `${ITEM_ICON} text-icon-tertiary`;
 
 // Earlier versions: folded, quieter
 export const OLDER = 'group [border-top:1px_solid_rgb(255_255_255/0.08)] pt-4';
