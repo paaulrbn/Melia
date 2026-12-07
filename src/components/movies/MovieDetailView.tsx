@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   CalendarClock,
   Download,
@@ -13,9 +13,12 @@ import {
 } from 'lucide-react';
 import { Config, DownloadInfo, Movie, QualityProfile, QueueRecord } from '../../types';
 import { useMovieDirectors } from '../../hooks/useMovieDirectors';
+import { usePosterOverrides } from '../../hooks/usePosterOverrides';
+import { loadPosterChoices } from '../../services/posterChoices';
 import { formatNameList } from '../../utils/credits';
 import { formatDuration, formatSize } from '../../utils/formatters';
-import { getImageUrl, getStreamUrl } from '../../utils/media';
+import { getImageUrl, getOriginalImageUrl, getStreamUrl, tmdbPathOf } from '../../utils/media';
+import { getPosterOverride, setPosterOverride } from '../../utils/posterOverrides';
 import { describeUpcomingRelease, isMovieUpcoming } from '../../utils/release';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { MediaDetailLayout, QualityPicker, TransferStatus } from '../media/MediaDetailLayout';
@@ -34,6 +37,7 @@ import {
   statusClasses,
 } from '../media/mediaDetailClasses';
 import { LetterboxdLink } from './LetterboxdLink';
+import { PosterPicker } from './PosterPicker';
 
 interface MovieDetailViewProps {
   readonly movie: Movie;
@@ -92,6 +96,14 @@ export function MovieDetailView({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCancelDownloadConfirm, setShowCancelDownloadConfirm] = useState(false);
   const [showCancelServerQueueConfirm, setShowCancelServerQueueConfirm] = useState(false);
+  const [showPosterPicker, setShowPosterPicker] = useState(false);
+  usePosterOverrides();
+  const hasTmdbKey = Boolean(config['TMDB_API_KEY']);
+  useEffect(() => {
+    if (!movie.tmdbId || !hasTmdbKey) return;
+    const timer = setTimeout(() => void loadPosterChoices(movie.tmdbId!).catch(() => undefined), 800);
+    return () => clearTimeout(timer);
+  }, [movie.tmdbId, hasTmdbKey]);
 
   const isLocalMovie = movieStatus === 'local' || (download?.status === 'completed' && !!download.path);
   const isServerAvailable = movie.hasFile && !!movie.movieFile;
@@ -326,6 +338,7 @@ export function MovieDetailView({
       title={movie.title}
       fanartUrl={fanartUrl}
       posterUrl={posterUrl}
+      onPosterClick={movie.tmdbId ? () => setShowPosterPicker(true) : undefined}
       credit={
         directors.names.length > 0 ? (
           <>
@@ -348,6 +361,20 @@ export function MovieDetailView({
       notices={notices}
       overview={movie.overview}
     >
+      {movie.tmdbId && (
+        <PosterPicker
+          isOpen={showPosterPicker}
+          tmdbId={movie.tmdbId}
+          title={movie.title}
+          originalUrl={getOriginalImageUrl(movie, 'poster')}
+          originalPath={tmdbPathOf(getOriginalImageUrl(movie, 'poster'))}
+          selectedPath={getPosterOverride(movie.tmdbId)}
+          hasKey={Boolean(config['TMDB_API_KEY'])}
+          onSelect={path => setPosterOverride(movie.tmdbId!, path)}
+          onClose={() => setShowPosterPicker(false)}
+        />
+      )}
+
       <ConfirmModal
         isOpen={showDeleteConfirm}
         title={isLocalMovie ? 'Supprimer le téléchargement' : 'Supprimer du serveur'}

@@ -52,6 +52,8 @@ interface BackForwardOptions {
   readonly canGoBack: boolean;
   /** True while a page can be reopened (read when a swipe starts). */
   readonly canGoForward: () => boolean;
+  /** Called when a swipe back starts; true when it dismissed something and nothing else must happen. */
+  readonly interceptBack?: () => boolean;
   /**
    * Element that receives the swipe progress while the fingers move: `--back-swipe`
    * (0 to 1) and `data-back-swipe`, read by the back button's styles; `--swipe-bar`
@@ -110,13 +112,14 @@ export function useBackForward({
   onForwardPreview,
   canGoBack,
   canGoForward,
+  interceptBack,
   feedbackRef,
   stageRef,
 }: BackForwardOptions) {
   // Latest values without re-attaching the listeners on every render
-  const latest = useRef({ onBack, onForward, onForwardPreview, canGoBack, canGoForward });
+  const latest = useRef({ onBack, onForward, onForwardPreview, canGoBack, canGoForward, interceptBack });
   useLayoutEffect(() => {
-    latest.current = { onBack, onForward, onForwardPreview, canGoBack, canGoForward };
+    latest.current = { onBack, onForward, onForwardPreview, canGoBack, canGoForward, interceptBack };
   });
 
   useEffect(() => {
@@ -442,6 +445,10 @@ export function useBackForward({
     /** False when there is nowhere to go that way: the gesture is then ignored. */
     const startTracking = (time: number): boolean => {
       direction = sumX < 0 ? 'back' : 'forward';
+      if (direction === 'back' && latest.current.interceptBack?.()) {
+        phase = 'spent';
+        return false;
+      }
       const isAllowed = direction === 'back' ? latest.current.canGoBack : latest.current.canGoForward();
       if (!isAllowed) {
         phase = 'spent';

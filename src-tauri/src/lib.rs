@@ -47,6 +47,8 @@ pub fn run() {
             set_download_dir,
             radarr_request,
             sonarr_request,
+            tmdb_request,
+            tmdb_thumbnail,
             cancel_download,
             get_download_path,
             stat_downloads,

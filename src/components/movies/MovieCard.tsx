@@ -3,6 +3,7 @@ import { DownloadInfo, LookupMovie, Movie, QueueRecord } from '../../types';
 import { getImageUrl } from '../../utils/media';
 import { preloadImage } from '../../utils/preloadImages';
 import { prefetchMovieDirectors } from '../../hooks/useMovieDirectors';
+import { usePosterOverrides } from '../../hooks/usePosterOverrides';
 import { Play, Plus } from 'lucide-react';
 import { Poster, ProgressBar } from '../ui';
 import {
@@ -30,6 +31,7 @@ export function MovieCard({
   isAddHint = false,
   onClick,
 }: Readonly<MovieCardProps>) {
+  usePosterOverrides();
   const posterUrl = getImageUrl(movie, 'poster');
 
   // What the movie's page shows is asked for as soon as the poster is aimed at, so it is

@@ -13,6 +13,7 @@ pub struct ApiConfig {
     pub radarr_key: String,
     pub sonarr_url: String,
     pub sonarr_key: String,
+    pub tmdb_key: String,
     pub media_host: String,
     pub media_user: String,
     pub media_password: String,
