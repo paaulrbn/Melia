@@ -1,6 +1,7 @@
 import { PanelLeft } from 'lucide-react';
 import { IconButton } from '../ui';
 import { IS_MAC } from '../../hooks/useSidebar';
+import { WINDOW_BAR, WINDOW_BAR_LOGO, WINDOW_BAR_TOGGLE } from './layoutClasses';
 
 interface WindowBarProps {
   readonly isSidebarCollapsed: boolean;
@@ -19,10 +20,10 @@ export function WindowBar({ isSidebarCollapsed, sidebarId, onToggleSidebar }: Re
   const shortcut = IS_MAC ? '⌘B' : 'Ctrl+B';
 
   return (
-    <div className="window-bar" data-tauri-drag-region="true">
-      <h1 className="window-bar-logo">Melia</h1>
+    <div className={WINDOW_BAR} data-tauri-drag-region="true">
+      <h1 className={WINDOW_BAR_LOGO}>Melia</h1>
       <IconButton
-        className="window-bar-toggle"
+        className={WINDOW_BAR_TOGGLE}
         variant="ghost"
         size="sm"
         shape="pill"

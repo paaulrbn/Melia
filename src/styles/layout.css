@@ -1,77 +1,12 @@
 /* ==========================================================================
-   App Shell: sidebar on the leading side, content scrolls on its own
+   App shell: what the utilities in components/layout/layoutClasses.ts leave out.
+   The timed in and out of the back button and the top tabs, the swipe between pages, the
+   top row material, and the search field's skin over the shared input.
    ========================================================================== */
-.melia-app {
-  /* Width the docked sidebar takes from the content (0 while hidden) */
-  --sidebar-docked-width: var(--sidebar-width);
-  /* Inline margin of the content, shared by the page toolbar so both start on the same edge */
-  --content-gutter: var(--space-2xl);
-
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--sidebar-docked-width) minmax(0, 1fr);
-  grid-template-rows: var(--titlebar-height) minmax(0, 1fr);
-  height: 100vh;
-  overflow: hidden;
-  /* Opaque window background everywhere except the sidebar column, where the sidebar
-     (and on macOS the native material behind the page) shows. Physical side: the
-     sidebar is always on the window's left, like the traffic lights. */
-  background: linear-gradient(to right, transparent var(--sidebar-docked-width), var(--bg-base) 0);
-}
-
-/* macOS: the opaque background is painted by the content instead of the shell, so the
-   native material only shows in the sidebar column. */
-:root.is-macos .melia-app {
-  background: none;
-}
-
-:root.is-macos .melia-content {
-  background-color: var(--bg-base);
-}
-
-/* Hidden sidebar: its column is empty and the content takes the whole width. While the
-   sidebar slides, useSidebar writes this variable inline every frame. */
-.melia-app.is-sidebar-collapsed {
-  --sidebar-docked-width: 0px;
-}
-
-@media (max-width: 999px) {
-  .melia-app {
-    --content-gutter: var(--space-xl);
-  }
-}
 
 /* ==========================================================================
-   Top row, across the whole window: traffic lights, logo and sidebar toggle,
-   the back button of a sub-page and, centred on the content below, the search.
-   No page title: the sidebar (or the tabs that replace it) already shows the page.
-   It floats over the docked sidebar's top (transparent there) and over the content,
-   which scrolls behind its translucent material.
-
-   Columns: docked sidebar | lead | search | trail. Lead and trail share the space
-   equally, so the search sits on the axis of the content column. Lead never gets
-   narrower than the window bar and the back button: on a narrow window the search
-   shrinks first, then slides towards the trailing side; it never covers them.
-   Sidebar hidden: lead | tabs | trail (see "Top tabs" below).
+   Top row material
    ========================================================================== */
-.app-topbar {
-  grid-row: 1;
-  grid-column: 1 / -1;
-  /* Floats over the pages, which scroll up to the window's top edge, and over the docked
-     sidebar (40) so the window bar stays on top; under the dialogs (100) */
-  position: relative;
-  z-index: 50;
-  display: grid;
-  grid-template-columns:
-    var(--sidebar-docked-width)
-    1fr
-    minmax(var(--search-min-width), var(--search-max-width))
-    minmax(var(--content-gutter), 1fr);
-  align-items: center;
-  min-width: 0;
-  height: var(--titlebar-height);
-}
-
 /* Translucent material behind the top row, over the content column only: from the docked
    sidebar's edge, or from the window edge while it is hidden. Tint 78 % of the window
    background: over pure white, the secondary text (back button) keeps 5:1 and the title
@@ -129,6 +64,21 @@
   opacity: 0;
 }
 
+/* The material also fades in and out when the row fills or empties (page change, sidebar
+   toggle), at its own pace beside the slide */
+@media (prefers-reduced-motion: no-preference) {
+  .app-topbar-backdrop {
+    transition: opacity calc(var(--duration-fast) * var(--motion-scale)) var(--ease-out);
+  }
+}
+
+/* Reduced motion: the material still cross-fades, briefly and without any movement */
+@media (prefers-reduced-motion: reduce) {
+  .app-topbar-backdrop {
+    transition: opacity var(--duration-quick) linear;
+  }
+}
+
 /* Trackpad swipe over a page whose row is bare (nothing but the back button): the material
    follows the detail page, 0 when it is off screen to 1 when it covers the page. Without
    transition under the fingers; the end of the gesture uses the page's own duration and
@@ -142,173 +92,14 @@
   transition: opacity var(--swipe-settle-dur, 250ms) var(--swipe-settle-ease, linear);
 }
 
-/* Window bar then back button. Spans the sidebar column too: docked, the window bar
-   fills it; hidden, that column is 0 wide and both share the lead column. */
-.app-topbar-lead {
-  /* Positioned so the back button paints above the translucent backdrop (a positioned sibling painted before it) */
-  position: relative;
-  grid-column: 1 / 3;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  /* An item spanning a flexible column has no automatic minimum: keep the whole title */
-  min-width: min-content;
-}
-
-/* Traffic lights, logo and toggle. Pinned to the window corner so it never moves
-   between sidebar states: at least as wide as the docked sidebar, or just its content
-   while hidden, so the back button starts right after it.
-   The traffic lights are physical window geometry: left, not inline-start. */
-.window-bar {
-  position: relative;
-  z-index: 50;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-xs);
-  box-sizing: border-box;
-  min-width: var(--sidebar-docked-width);
-  height: 100%;
-  /* Clear the traffic lights with the same gap as between two toolbar groups */
-  padding-inline: calc(var(--window-controls-width) + var(--space-md)) var(--space-xs);
-}
-
-.window-bar-logo {
-  margin: 0;
-  color: var(--accent-primary);
-  font-family: var(--font-heading), sans-serif;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.3px;
-  white-space: nowrap;
-  /* Clicks fall through to the drag area */
-  pointer-events: none;
-}
-
-/* Toolbar button: a borderless capsule that only fills on hover.
-   Colour only, not the generic `all` of .ui-icon-btn: quick hover in, softer hover out */
-.window-bar-toggle.ui-icon-btn--ghost:hover:not(:disabled) {
-  background: var(--glass-fill-hover);
-}
-
-.window-bar-toggle {
-  transition:
-    background-color var(--duration-quick) var(--ease-out),
-    color var(--duration-quick) var(--ease-out),
-    scale var(--duration-quick) var(--ease-smooth-out);
-}
-
-.window-bar-toggle:hover {
-  transition-duration: var(--duration-micro);
-}
-
-/* Pressed: the capsule gives way a little under the finger, then springs back */
-.window-bar-toggle:active:not(:disabled) {
-  scale: 0.96;
-}
-
-.window-bar-toggle svg {
-  stroke-width: 1.75;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .window-bar-toggle:active:not(:disabled) {
-    scale: none;
-  }
-}
-
 /* ==========================================================================
-   Back button and search
+   Back button in / out
    ========================================================================== */
-/* Slot of the back button (movie detail page). The slot itself lets clicks fall
-   through to the drag area; only the visible button catches them. */
-.page-toolbar-heading {
-  display: inline-grid;
-  /* Never squeezed: the row keeps room for the whole button, the search gives way */
-  flex: none;
-  align-items: center;
-  /* Same edge as the content below: 100vw is the window, the docked sidebar is taken out */
-  margin-inline-start: max(
-    var(--content-gutter),
-    calc((100vw - var(--sidebar-docked-width) - var(--content-max-width)) / 2)
-  );
-  pointer-events: none;
-}
-
-/* Hidden sidebar: the corner holds the traffic lights, logo and toggle.
-   The button follows the toggle, 24px from its edge (8px window bar padding + 16px) */
-.is-sidebar-collapsed .page-toolbar-heading {
-  margin-inline-start: var(--space-md);
-}
-
-/* Back button: plain chevron and word, no fill or outline. Its label lands on the
-   content's edge; the chevron hangs in the gutter before it (6px padding + 18px icon +
-   4px gap = 28px, less than the 32px minimum gutter). The padding is invisible but
-   keeps a 32px-high target. */
+/* The back button fades with a light blur in place, the chevron grows in. Visibility flips
+   once the fade is over, so the hidden button leaves the tab order and the accessibility
+   tree. Hand cursor from base.css; the slot ignores the pointer, the button takes it back. */
 .page-toolbar-back {
-  --back-hang: 28px;
-
-  grid-area: 1 / 1;
-  justify-self: start;
-  display: inline-flex;
-  font-family: var(--font-heading), sans-serif;
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-  align-items: center;
-  gap: var(--space-micro);
-  height: 32px;
-  margin-inline-start: calc(var(--back-hang) * -1);
-  /* Chevron side tighter: the glyph carries its own side bearing */
-  padding-inline: 6px var(--space-sm);
-  border: none;
-  /* Shape of the focus ring only */
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--text-secondary);
-  /* Hand cursor from base.css; the slot above ignores the pointer, the button takes it back */
   pointer-events: auto;
-}
-
-/* Hidden sidebar: no room before the slot (toggle), the button starts on the title's edge */
-.is-sidebar-collapsed .page-toolbar-back {
-  margin-inline-start: 0;
-}
-
-/* Hover, and a trackpad swipe back in progress: brighter text and chevron, colour only */
-.page-toolbar-back:hover,
-[data-back-swipe] .page-toolbar-back {
-  color: var(--text-primary);
-}
-
-.page-toolbar-back:active {
-  scale: 0.96;
-}
-
-.page-toolbar-back:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.page-toolbar-back-icon {
-  flex: none;
-  stroke-width: 2;
-  /* Opaque, like the label's colour: see --icon-* */
-  color: var(--icon-secondary);
-  transition: color var(--duration-quick) var(--ease-out);
-}
-
-.page-toolbar-back:hover .page-toolbar-back-icon,
-[data-back-swipe] .page-toolbar-back .page-toolbar-back-icon {
-  color: var(--icon-primary);
-}
-
-/* Back button in / out: it fades with a light blur in place, the chevron grows in.
-   Visibility flips once
-   the fade is over, so the hidden button leaves the tab order and the accessibility tree. */
-.page-toolbar-back {
   transition:
     opacity var(--text-swap-dur) var(--text-swap-ease),
     filter var(--text-swap-dur) var(--text-swap-ease),
@@ -389,25 +180,14 @@
     transform: none;
     translate: none;
   }
-
-  .page-toolbar-back:active {
-    scale: none;
-  }
 }
 
-/* Search field: a glass capsule, translucent fill over the blurred
-   bar, hairline edge and a soft top highlight; slightly brighter on hover; the system
-   focus ring while typing. Not a drag area. */
-.page-toolbar-search {
-  grid-column: 3;
-  /* The field inside is anchored to the edge the column holds still, and may be given
-     another width while the sidebar slides without moving the columns */
-  display: flex;
-  justify-content: flex-start;
-  min-width: 0;
-  contain: inline-size;
-}
-
+/* ==========================================================================
+   Search field
+   ========================================================================== */
+/* A glass capsule, translucent fill over the blurred bar, hairline edge and a soft top
+   highlight; slightly brighter on hover; the system focus ring while typing. Not a drag
+   area. These rules reach into the shared input, whose own rules they override. */
 .page-toolbar-search > .ui-input-wrapper {
   flex: none;
 }
@@ -473,88 +253,8 @@
   pointer-events: none;
 }
 
-/* Concentric with the capsule: field radius (18px) - gap (6px) = 12px, half its 24px
-   height, so a capsule too */
-.search-shortcut {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: var(--search-item-height);
-  padding-inline: var(--space-xs);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-pill);
-  color: var(--text-placeholder);
-  font-family: var(--font-body), sans-serif;
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-/* Clear button: same 24px box and place as the hint it replaces, 32px hit area */
-.page-toolbar-search .search-clear {
-  position: relative;
-  color: var(--icon-tertiary);
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
-}
-
-.page-toolbar-search .search-clear::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-}
-
-/* ==========================================================================
-   Top tabs: while the sidebar is hidden, the main pages float as a
-   glass capsule in the middle of the top row, and the search moves to the trailing
-   side, its edge on the content's edge.
-   Columns: (sidebar space, 0px once hidden) | lead | tabs | trail. Lead and trail share
-   the space equally, so the tabs sit on the window's axis; when the lead (window bar,
-   back button) needs more than its half, the tabs move over instead of covering it. The
-   trail never gets narrower than the smallest search: on the narrowest window (800px)
-   everything fits. The lead keeps spanning the sidebar space, so the window bar never
-   moves while that space shrinks.
-   ========================================================================== */
-.melia-app.is-sidebar-collapsed .app-topbar {
-  /* Trailing edge of the content column, shared by the search */
-  --topbar-trail-edge: max(var(--content-gutter), calc((100vw - var(--content-max-width)) / 2));
-
-  grid-template-columns: var(--sidebar-docked-width) minmax(min-content, 1fr) auto minmax(min-content, 1fr);
-}
-
-.melia-app.is-sidebar-collapsed .page-toolbar-search {
-  grid-column: 4;
-  justify-self: end;
-  justify-content: flex-end;
-  box-sizing: content-box;
-  width: calc(100% - var(--space-sm) - var(--topbar-trail-edge));
-  min-width: var(--search-collapsed-min-width);
-  max-width: var(--search-max-width);
-  margin-inline: var(--space-sm) var(--topbar-trail-edge);
-}
-
-/* Narrow window: the back button keeps only its chevron (its name stays in aria-label),
-   tighter tabs, a shorter search without the shortcut hint */
+/* Narrow window with the sidebar hidden: a shorter search without the shortcut hint */
 @media (max-width: 999px) {
-  .melia-app.is-sidebar-collapsed .top-tab {
-    padding-inline: 10px;
-  }
-
-  .melia-app.is-sidebar-collapsed .page-toolbar-back {
-    padding-inline: 6px;
-  }
-
-  .melia-app.is-sidebar-collapsed .page-toolbar-back-label {
-    display: none;
-  }
-
-  .melia-app.is-sidebar-collapsed .page-toolbar-search .search-shortcut {
-    display: none;
-  }
-
   .melia-app.is-sidebar-collapsed .page-toolbar-search .ui-input-field {
     text-overflow: ellipsis;
   }
@@ -564,116 +264,9 @@
   }
 }
 
-/* The capsule. Sidebar docked: out of the row, on the window's axis (where it was),
-   hidden and inert. Not a drag area: the tabs take the clicks. */
-.top-tabs {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  translate: -50% -50%;
-  box-sizing: border-box;
-  height: 36px; /* Same as the search field */
-  padding: 3px;
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-pill);
-  background: var(--glass-fill);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
-}
-
-.melia-app.is-sidebar-collapsed .top-tabs {
-  position: relative;
-  top: auto;
-  left: auto;
-  grid-column: 3;
-  /* The sidebar space pushes the middle columns: half of it is taken back so the tabs
-     stay on the window's axis while it slides */
-  translate: calc(var(--sidebar-docked-width) / -2) 0;
-  margin-inline: var(--space-sm);
-}
-
-.top-tabs-list {
-  display: flex;
-  gap: 2px;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Tabs: 28px high capsules, label only, regular weight; grey at rest, brighter under
-   the pointer, white on the current page, which also sits on the pill */
-.top-tab {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding-inline: var(--space-sm);
-  border: none;
-  /* Concentric with the capsule: pill radius on both */
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-body), sans-serif;
-  font-size: var(--text-xs);
-  font-weight: 400;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.top-tab:hover,
-.top-tab[aria-current='page'] {
-  color: var(--text-primary);
-}
-
-.top-tab:active {
-  scale: 0.96;
-}
-
-.top-tab:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-/* Downloads in progress: a plain number after the label, like the sidebar counts;
-   same colour as the label, so it follows hover and the current page */
-.top-tab-count {
-  color: inherit;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Tabs sliding: TopTabs writes the active tab's offset and width,
-   the transition carries the pill from one tab to the other */
-.top-tabs-pill {
-  position: absolute;
-  top: 3px;
-  left: 0;
-  height: 28px;
-  width: 0;
-  border-radius: var(--radius-pill);
-  background: var(--glass-fill-active);
-  box-shadow: var(--glass-highlight);
-  transform: translateX(0);
-  transition:
-    transform var(--tabs-dur) var(--tabs-ease),
-    width var(--tabs-dur) var(--tabs-ease);
-  pointer-events: none;
-}
-
-/* Less transparency asked for: an opaque raised capsule */
-@media (prefers-reduced-transparency: reduce) {
-  .top-tabs {
-    border-color: var(--border-default);
-    background: var(--surface-2);
-  }
-
-  .top-tabs-pill {
-    background: var(--surface-4);
-  }
-}
-
+/* ==========================================================================
+   Top tabs in / out
+   ========================================================================== */
 /* In and out, with the sidebar. Transitions, so a toggle mid-way reverses from there.
    Opacity and transform only (no blur: it would turn the glass capsule into an offscreen
    filter layer on every frame). In (sidebar leaving): once the search has left the middle,
@@ -735,331 +328,14 @@
     transform: none;
     transition-delay: 0s !important;
   }
-
-  .top-tab:active {
-    scale: none;
-  }
-
-  .top-tabs-pill {
-    transition: none !important;
-  }
 }
 
 /* ==========================================================================
-   Sidebar
+   Pages side by side
    ========================================================================== */
-/* Sidebar: flush with the window's top, left and
-   bottom edges, the traffic lights drawn over its top corner. --sidebar-fill is a light
-   tint over the native window material on macOS; elsewhere, and with less transparency,
-   it is opaque. A single hairline on its right separates it from the content.
-   Physical side: the sidebar is always on the window's left, like the traffic lights.
-   Out of the grid and always as wide as itself: it slides, its right edge on the docked
-   width, so its content never gets squeezed. */
-.sidebar {
-  --sidebar-icon-size: 16px;
-
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: var(--sidebar-width);
-  min-height: 0;
-  border-right: 1px solid var(--border-subtle);
-  background-color: var(--sidebar-fill);
-  overflow: clip;
-  transform: translateX(calc(var(--sidebar-docked-width) - var(--sidebar-width)));
-}
-
-/* Hidden: unreachable once the slide out is over */
-.sidebar.is-collapsed {
-  visibility: hidden;
-}
-
-/* Resize handle along the trailing edge: a thin strip over the hairline. Under the pointer
-   or the keyboard focus, and while dragged, the hairline brightens. */
-.sidebar-resizer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1;
-  width: 6px;
-  cursor: col-resize;
-  touch-action: none;
-}
-
-.sidebar-resizer::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  background-color: transparent;
-  transition: background-color var(--duration-quick) var(--ease-out);
-}
-
-.sidebar-resizer:hover::after,
-.sidebar-resizer:focus-visible::after,
-.is-resizing-sidebar .sidebar-resizer::after {
-  background-color: var(--border-strong);
-}
-
-.sidebar-resizer:focus-visible {
-  outline: none;
-}
-
-/* While dragging: the resize cursor everywhere, no text selection on the way */
-.melia-app.is-resizing-sidebar {
-  cursor: col-resize;
-  user-select: none;
-}
-
-/* Panel reveal. The slide is not a CSS transition: useSidebar writes the docked width every
-   frame, with --panel-open-dur / --panel-close-dur and --panel-ease. Only visibility is
-   timed here: it flips once the slide out is over. */
-@media (prefers-reduced-motion: no-preference) {
-  .sidebar {
-    transition: visibility 0s linear 0s;
-  }
-
-  .sidebar.is-collapsed {
-    transition: visibility 0s linear calc(var(--panel-close-dur) * var(--motion-scale));
-  }
-
-  /* Top row material: it also fades in and out when the row fills or empties
-     (page change, sidebar toggle), at its own pace beside the slide */
-  .app-topbar-backdrop {
-    transition: opacity calc(var(--duration-fast) * var(--motion-scale)) var(--ease-out);
-  }
-}
-
-/* Reduced motion: the material still cross-fades, briefly and without any movement */
-@media (prefers-reduced-motion: reduce) {
-  .app-topbar-backdrop {
-    transition: opacity var(--duration-quick) linear;
-  }
-}
-
-/* Drag area under the top row */
-.sidebar-top {
-  flex-shrink: 0;
-  height: var(--titlebar-height);
-  margin-block-end: var(--space-xs);
-}
-
-.sidebar-nav {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  min-height: 0;
-  padding: 0 var(--sidebar-row-inset) var(--space-md);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.sidebar-list,
-.sidebar-sublist {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sidebar-list {
-  gap: 2px;
-}
-
-.sidebar-sublist {
-  gap: 2px;
-}
-
-/* One rule for every row of the sidebar, main entries and groups alike:
-   - under the pointer or the keyboard focus, the label (and its icon or count, which
-     follow currentColor) brightens, quick in, softer out;
-   - the selected row is white on a rounded grey fill: the group on screen, or the main
-     entry when none of its groups is selected. */
-
-/* Main entries: 32px rows, 16px icon, 13px label. The whole row (the button) is the
-   click target, not just the icon and label. */
-.sidebar-link {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--sidebar-row-gap);
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--sidebar-row-height);
-  padding: var(--space-micro) var(--sidebar-row-padding);
-  border: none;
-  border-radius: var(--sidebar-row-radius);
-  background: transparent;
-  color: var(--sidebar-text);
-  font-family: var(--font-body), sans-serif;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: start;
-  transition:
-    color var(--duration-quick) var(--ease-out),
-    background-color var(--duration-quick) var(--ease-out);
-}
-
-/* Opaque icon colours (the row's text colour has alpha, see --icon-*) */
-.sidebar-link-icon {
-  display: flex;
-  flex-shrink: 0;
-  color: var(--icon-tertiary);
-  transition: color var(--duration-quick) var(--ease-out);
-}
-
-.sidebar-link:hover .sidebar-link-icon,
-.sidebar-link:focus-visible .sidebar-link-icon {
-  color: var(--icon-hover);
-  transition-duration: var(--duration-micro);
-}
-
-.sidebar-link.is-active .sidebar-link-icon {
-  color: var(--icon-primary);
-}
-
-.sidebar-link-icon svg {
-  stroke-width: 1.75;
-}
-
-.sidebar-link-label {
-  min-width: 0;
-}
-
-/* Active entry: white label and icon, heavier icon stroke, same weight as the other
-   rows. Colour and fill set with the shared rule below the groups. */
-
-.sidebar-link.is-active .sidebar-link-icon svg {
-  stroke-width: 2;
-}
-
-/* Library groups under "Films" or "Séries" */
-.sidebar-tree {
-  margin-block: 2px var(--space-xs);
-}
-
-/* Full-width rows; the label is aligned with the parent label (row padding + icon + gap) */
-.sidebar-sublink {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--sidebar-subrow-height);
-  padding: var(--space-micro) var(--sidebar-row-padding);
-  padding-inline-start: calc(var(--sidebar-row-padding) + var(--sidebar-icon-size) + var(--sidebar-row-gap));
-  border: none;
-  border-radius: var(--sidebar-row-radius);
-  background: transparent;
-  color: var(--sidebar-text);
-  font-family: var(--font-body), sans-serif;
-  font-size: var(--text-xs);
-  font-weight: 400;
-  line-height: 1.25;
-  text-align: start;
-  transition:
-    color var(--duration-quick) var(--ease-out),
-    background-color var(--duration-quick) var(--ease-out);
-}
-
-/* Shared hover rule (see above). Keyboard focus brightens the row like the pointer;
-   hover in is quicker than hover out. */
-.sidebar-link:hover,
-.sidebar-link:focus-visible,
-.sidebar-sublink:hover,
-.sidebar-sublink:focus-visible {
-  color: var(--sidebar-text-hover);
-  transition-duration: var(--duration-micro);
-}
-
-/* Selected row: white, whatever the pointer does */
-.sidebar-link.is-active,
-.sidebar-sublink.is-current {
-  color: var(--sidebar-text-active);
-}
-
-/* Its fill: on the group on screen, or on the main entry when none of its groups is */
-.sidebar-sublink.is-current,
-li:not(:has(.sidebar-sublink.is-current)) > .sidebar-link.is-active {
-  background-color: var(--sidebar-selected-fill);
-}
-
-.sidebar-sublink-label {
-  min-width: 0;
-}
-
-/* Number of films, and of downloads in progress: aligned digits, at the trailing edge,
-   same colour as its label (follows the hover and active rule above) */
-.sidebar-link-count,
-.sidebar-sublink-count {
-  margin-inline-start: auto;
-  color: inherit;
-  /* Main entries are medium weight: the number stays regular, like the group counts */
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Inside the clipped sidebar: the ring is drawn just inside the row */
-.sidebar-link:focus-visible,
-.sidebar-sublink:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: -2px;
-}
-
-/* ==========================================================================
-   Main Content: two pages stacked in the same cell (tab views, movie detail).
-   It starts at the window's top edge, under the translucent top row, so the
-   posters scroll behind it. Only the visible page scrolls; `clip`, unlike
-   `hidden`, can never be scrolled by scrollIntoView, so the pages stay in place.
-   ========================================================================== */
-.melia-content {
-  grid-row: 1 / -1;
-  grid-column: -2 / -1;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  min-width: 0;
-  min-height: 0;
-  overflow: clip;
-}
-
-/* The top row covers the first --titlebar-height of each page: scrolling to a section
-   or to a focused control keeps it below the row */
-.melia-page {
-  grid-area: 1 / 1;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding-block-start: var(--titlebar-height);
-}
-
-/* Tab views: content column centred, up to --content-max-width, starting below the top row */
-.melia-page[data-page-id='1'] {
-  padding: calc(var(--titlebar-height) + var(--space-lg))
-    max(var(--content-gutter), calc((100% - var(--content-max-width)) / 2)) 60px;
-}
-
-/* Section reached from the sidebar: a little air between the top row and its heading
-   (added to the page's scroll padding) */
-.melia-page section[id] {
-  scroll-margin-top: var(--space-lg);
-}
-
-/* Page side-by-side: the list leaves to the leading side, the detail page comes from the
-   trailing side, with a fade and a light blur. Transitions, not keyframes: going back
-   mid-slide reverses from where the pages are.
+/* The list leaves to the leading side, the detail page comes from the trailing side, with
+   a fade and a light blur. Transitions, not keyframes: going back mid-slide reverses from
+   where the pages are.
    The pages share one grid cell instead of `position: absolute` (each keeps its own
    height and scroll); at rest they carry no transform, filter or
    will-change, so fixed dialogs inside them (confirmations) still cover the window;

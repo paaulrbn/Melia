@@ -23,6 +23,7 @@ import { StatusBanner } from './components/common/StatusBanner';
 import { Sidebar } from './components/layout/Sidebar';
 import { PageToolbar, type PageToolbarSearch } from './components/layout/PageToolbar';
 import { TopTabs } from './components/layout/TopTabs';
+import { CONTENT, PAGE, PAGE_LIST, appClass } from './components/layout/layoutClasses';
 import { DETAIL_BACK_LABELS, PAGE_HEADING_ID, PAGE_TITLES } from './components/layout/navigation';
 import { UpdateBanner } from './components/layout/UpdateBanner';
 import { WindowBar } from './components/layout/WindowBar';
@@ -881,10 +882,8 @@ function App() {
     }
   };
 
-  const appClassName = `melia-app${sidebar.isCollapsed ? ' is-sidebar-collapsed' : ''}`;
-
   return (
-    <div className={appClassName} ref={appRef}>
+    <div className={appClass(sidebar.isCollapsed)} ref={appRef}>
       {/* Top row: window controls, logo and toggle, the back button on a detail page, the
           page tabs while the sidebar is hidden, and the search. Its empty space moves the
           window. */}
@@ -940,11 +939,11 @@ function App() {
           or series) that slides in over them. Only the visible one scrolls and takes the
           focus. */}
       <main
-        className="melia-content t-page-slide"
+        className={CONTENT}
         data-page={isDetailOpen ? '2' : '1'}
         ref={contentRef}
       >
-        <div className="melia-page t-page" data-page-id="1" ref={listPaneRef} inert={isDetailOpen}>
+        <div className={`${PAGE} ${PAGE_LIST}`} data-page-id="1" ref={listPaneRef} inert={isDetailOpen}>
           {/* Page name for screen readers only: on screen, the sidebar or the tabs show it */}
           <h2 className="sr-only" id={PAGE_HEADING_ID} tabIndex={-1}>
             {PAGE_TITLES[activeTab]}
@@ -1047,7 +1046,7 @@ function App() {
         </div>
 
         <div
-          className="melia-page t-page"
+          className={PAGE}
           data-page-id="2"
           ref={detailPaneRef}
           inert={!isDetailOpen}

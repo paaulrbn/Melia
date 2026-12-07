@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { TabType } from '../../types';
 import { PAGE_ORDER, PAGE_TITLES } from './navigation';
+import { TOP_TAB, TOP_TAB_COUNT, TOP_TABS, TOP_TABS_LIST, TOP_TABS_PILL } from './layoutClasses';
 
 interface TopTabsProps {
   /** Sidebar hidden: the tabs take its place in the top row. */
@@ -79,13 +80,13 @@ export function TopTabs({
   return (
     <nav
       ref={navRef}
-      className="top-tabs"
+      className={TOP_TABS}
       aria-label="Navigation principale"
       data-shown={isShown ? 'true' : 'false'}
       inert={!isShown}
     >
-      <span ref={pillRef} className="top-tabs-pill" aria-hidden="true" />
-      <ul className="top-tabs-list">
+      <span ref={pillRef} className={TOP_TABS_PILL} aria-hidden="true" />
+      <ul className={TOP_TABS_LIST}>
         {PAGE_ORDER.map((tab, index) => {
           const isActive = tab === activeTab;
           const showsCount = tab === 'downloads' && hasActiveDownloads;
@@ -93,7 +94,7 @@ export function TopTabs({
             <li key={tab}>
               <button
                 type="button"
-                className="top-tab"
+                className={TOP_TAB}
                 style={{ '--tab-index': index } as CSSProperties}
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={
@@ -101,9 +102,9 @@ export function TopTabs({
                 }
                 onClick={() => onSelectTab(tab)}
               >
-                <span className="top-tab-label">{PAGE_TITLES[tab]}</span>
+                <span>{PAGE_TITLES[tab]}</span>
                 {showsCount && (
-                  <span className="top-tab-count" aria-hidden="true">
+                  <span className={TOP_TAB_COUNT} aria-hidden="true">
                     {activeDownloadCount}
                   </span>
                 )}

@@ -2,6 +2,17 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronLeft, Search, X } from 'lucide-react';
 import { IconButton, Input } from '../ui';
 import { IS_MAC } from '../../hooks/useSidebar';
+import {
+  BACK_BUTTON,
+  BACK_ICON,
+  BACK_LABEL,
+  BACK_SLOT,
+  SEARCH_CLEAR,
+  SEARCH_SHORTCUT,
+  SEARCH_SLOT,
+  TOPBAR,
+  TOPBAR_LEAD,
+} from './layoutClasses';
 
 const SHORTCUT_HINT = IS_MAC ? '⌘K' : 'Ctrl K';
 const SHORTCUT_ARIA = IS_MAC ? 'Meta+K' : 'Control+K';
@@ -56,33 +67,33 @@ export function PageToolbar({ leading, back, tabs, areTabsShown = false, search 
 
   return (
     <header
-      className="app-topbar"
+      className={TOPBAR}
       data-tauri-drag-region="true"
       data-empty={isEmpty ? 'true' : 'false'}
       data-bare={isBare ? 'true' : 'false'}
     >
       {/* Translucent material over the content column */}
       <div className="app-topbar-backdrop" aria-hidden="true" />
-      <div className="app-topbar-lead" data-tauri-drag-region="true">
+      <div className={TOPBAR_LEAD} data-tauri-drag-region="true">
         {leading}
         {/* No drag attribute on the button: in Tauri only the clicked element counts, so it
             never moves the window. Kept mounted so it can fade out. */}
         {back && (
           <div
-            className="page-toolbar-heading"
+            className={BACK_SLOT}
             data-state={isBackShown ? 'back' : 'none'}
             data-sidebar-follow=""
           >
             <button
               type="button"
-              className="page-toolbar-back"
+              className={BACK_BUTTON}
               aria-label={back.label}
               aria-keyshortcuts="Escape"
               inert={!isBackShown}
               onClick={back.onBack}
             >
-              <ChevronLeft className="page-toolbar-back-icon" size={18} aria-hidden="true" />
-              <span className="page-toolbar-back-label">{back.text}</span>
+              <ChevronLeft className={BACK_ICON} size={18} aria-hidden="true" />
+              <span className={BACK_LABEL}>{back.text}</span>
             </button>
           </div>
         )}
@@ -120,7 +131,7 @@ function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
   };
 
   return (
-    <div className="page-toolbar-search" role="search" data-sidebar-follow="resize">
+    <div className={SEARCH_SLOT} role="search" data-sidebar-follow="resize">
       <Input
         ref={inputRef}
         type="text"
@@ -142,10 +153,10 @@ function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
               size="sm"
               shape="circle"
               variant="ghost"
-              className="search-clear size-(--search-item-height)! min-w-(--search-item-height)! min-h-(--search-item-height)!"
+              className={SEARCH_CLEAR}
             />
           ) : (
-            <kbd className="search-shortcut" aria-hidden="true">
+            <kbd className={SEARCH_SHORTCUT} aria-hidden="true">
               {SHORTCUT_HINT}
             </kbd>
           )

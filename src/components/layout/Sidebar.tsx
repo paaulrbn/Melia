@@ -6,6 +6,17 @@ import { SeriesGroupKey, SeriesLibraryGroup } from '../../utils/seriesGroups';
 import { LibraryGroupTree } from './LibraryGroupTree';
 import { useSidebarWidth } from '../../hooks/useSidebarWidth';
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../../utils/sidebarWidth';
+import {
+  SIDEBAR_COUNT,
+  SIDEBAR_LINK_LABEL,
+  SIDEBAR_LIST,
+  SIDEBAR_NAV,
+  SIDEBAR_RESIZER,
+  SIDEBAR_TOP,
+  sidebarClass,
+  sidebarLinkClass,
+  sidebarLinkIconClass,
+} from './layoutClasses';
 
 /** macOS sidebar icon size (medium rows), matches --sidebar-icon-size. */
 const ICON_SIZE = 16;
@@ -33,22 +44,24 @@ interface NavItemProps {
   readonly label: string;
   readonly icon: ReactNode;
   readonly isActive: boolean;
+  /** Carries the selection fill: the page on screen, unless one of its groups has it. */
+  readonly isFilled: boolean;
   readonly onClick: () => void;
   readonly ariaLabel?: string;
   readonly trailing?: ReactNode;
 }
 
-function NavItem({ label, icon, isActive, onClick, ariaLabel, trailing }: Readonly<NavItemProps>) {
+function NavItem({ label, icon, isActive, isFilled, onClick, ariaLabel, trailing }: Readonly<NavItemProps>) {
   return (
     <button
       type="button"
-      className={`sidebar-link${isActive ? ' is-active' : ''}`}
+      className={sidebarLinkClass(isActive, isFilled)}
       aria-current={isActive ? 'page' : undefined}
       aria-label={ariaLabel}
       onClick={onClick}
     >
-      <span className="sidebar-link-icon" aria-hidden="true">{icon}</span>
-      <span className="sidebar-link-label">{label}</span>
+      <span className={sidebarLinkIconClass(isActive)} aria-hidden="true">{icon}</span>
+      <span className={SIDEBAR_LINK_LABEL}>{label}</span>
       {trailing}
     </button>
   );
@@ -77,15 +90,17 @@ export function Sidebar({
     () => seriesGroups.map(group => ({ key: group.key, title: group.title, count: group.series.length })),
     [seriesGroups]
   );
+  const hasCurrentMovieGroup = movieItems.some(item => item.key === activeMovieGroup);
+  const hasCurrentSeriesGroup = seriesItems.some(item => item.key === activeSeriesGroup);
 
   return (
-    <aside id={id} className={`sidebar${isCollapsed ? ' is-collapsed' : ''}`}>
+    <aside id={id} className={sidebarClass(isCollapsed)}>
       {/* Window drag area under the top row (traffic lights, logo, toggle) */}
-      <div className="sidebar-top" data-tauri-drag-region="true" />
+      <div className={SIDEBAR_TOP} data-tauri-drag-region="true" />
 
       {/* Trailing edge: drag it (or use the arrow keys) to resize; double click resets */}
       <div
-        className="sidebar-resizer"
+        className={SIDEBAR_RESIZER}
         role="separator"
         aria-orientation="vertical"
         aria-label="Largeur de la barre latérale"
@@ -96,13 +111,14 @@ export function Sidebar({
         {...resize.handleProps}
       />
 
-      <nav className="sidebar-nav" aria-label="Navigation principale">
-        <ul className="sidebar-list">
+      <nav className={SIDEBAR_NAV} aria-label="Navigation principale">
+        <ul className={SIDEBAR_LIST}>
           <li>
             <NavItem
               label="Films"
               icon={<Film size={ICON_SIZE} />}
               isActive={activeTab === 'movies'}
+              isFilled={activeTab === 'movies' && !hasCurrentMovieGroup}
               onClick={() => onSelectTab('movies')}
             />
             {movieItems.length > 0 && (
@@ -120,6 +136,7 @@ export function Sidebar({
               label="Séries"
               icon={<Tv size={ICON_SIZE} />}
               isActive={activeTab === 'series'}
+              isFilled={activeTab === 'series' && !hasCurrentSeriesGroup}
               onClick={() => onSelectTab('series')}
             />
             {seriesItems.length > 0 && (
@@ -137,13 +154,14 @@ export function Sidebar({
               label="Téléchargements"
               icon={<Download size={ICON_SIZE} />}
               isActive={activeTab === 'downloads'}
+              isFilled={activeTab === 'downloads'}
               onClick={() => onSelectTab('downloads')}
               ariaLabel={
                 hasActiveDownloads ? `Téléchargements, ${activeDownloadCount} en cours` : undefined
               }
               trailing={
                 hasActiveDownloads && (
-                  <span className="sidebar-link-count" aria-hidden="true">
+                  <span className={SIDEBAR_COUNT} aria-hidden="true">
                     {activeDownloadCount}
                   </span>
                 )
@@ -152,12 +170,13 @@ export function Sidebar({
           </li>
         </ul>
 
-        <ul className="sidebar-list sidebar-list--bottom">
+        <ul className={SIDEBAR_LIST}>
           <li>
             <NavItem
               label="Paramètres"
               icon={<Settings size={ICON_SIZE} />}
               isActive={activeTab === 'settings'}
+              isFilled={activeTab === 'settings'}
               onClick={() => onSelectTab('settings')}
             />
           </li>

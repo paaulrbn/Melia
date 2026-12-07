@@ -1,3 +1,5 @@
+import { SIDEBAR_COUNT, SIDEBAR_LINK_LABEL, SIDEBAR_TREE, sidebarSublinkClass } from './layoutClasses';
+
 /** One section of a library screen, as the sidebar lists it. */
 export interface LibraryGroupItem<K extends string = string> {
   readonly key: K;
@@ -28,20 +30,20 @@ export function LibraryGroupTree<K extends string>({
   noun,
 }: Readonly<LibraryGroupTreeProps<K>>) {
   return (
-    <ul className="sidebar-sublist sidebar-tree" aria-label={label}>
+    <ul className={SIDEBAR_TREE} aria-label={label}>
       {groups.map(group => {
         const isCurrent = group.key === activeKey;
         return (
           <li key={group.key}>
             <button
               type="button"
-              className={`sidebar-sublink${isCurrent ? ' is-current' : ''}`}
+              className={sidebarSublinkClass(isCurrent)}
               aria-current={isCurrent ? 'true' : undefined}
               aria-label={`${group.title}, ${group.count} ${group.count > 1 ? noun.many : noun.one}`}
               onClick={() => onSelect(group.key)}
             >
-              <span className="sidebar-sublink-label">{group.title}</span>
-              <span className="sidebar-sublink-count">{group.count}</span>
+              <span className={SIDEBAR_LINK_LABEL}>{group.title}</span>
+              <span className={SIDEBAR_COUNT}>{group.count}</span>
             </button>
           </li>
         );
