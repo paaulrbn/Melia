@@ -27,6 +27,7 @@ import { CONTENT, PAGE, PAGE_LIST, appClass } from './components/layout/layoutCl
 import { DETAIL_BACK_LABELS, PAGE_HEADING_ID, PAGE_TITLES } from './components/layout/navigation';
 import { UpdateBanner } from './components/layout/UpdateBanner';
 import { WindowBar } from './components/layout/WindowBar';
+import { WindowControls } from './components/layout/WindowControls';
 import { MoviesView } from './components/movies/MoviesView';
 import { MovieDetailView } from './components/movies/MovieDetailView';
 import { MEDIA_DETAIL_HEADING_ID } from './components/media/MediaDetailLayout';
@@ -923,6 +924,8 @@ function App() {
         areTabsShown={sidebar.isCollapsed}
         search={pageSearch}
       />
+
+      <WindowControls />
 
       <Sidebar
         id={SIDEBAR_ID}

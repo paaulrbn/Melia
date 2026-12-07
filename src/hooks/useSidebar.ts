@@ -6,6 +6,7 @@ import { cubicBezier, parseCubicBezier } from '../utils/easing';
 const NARROW_QUERY = '(max-width: 879px)';
 
 export const IS_MAC = typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent);
+export const IS_WINDOWS = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
 
 function readStoredCollapsed(): boolean {
   try {
