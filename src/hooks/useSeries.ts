@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Config, DownloadInfo, Episode, LookupSeries, QualityProfile, Series, UnifiedQueueItem } from '../types';
 import { normalizeRootFolder } from '../utils/formatters';
+import { getImageUrl } from '../utils/media';
 import { useAdaptivePolling } from './useAdaptivePolling';
+import { usePreloadImages } from './usePreloadImages';
 import {
   fetchSonarrSeries,
   fetchSonarrSeriesDetail,
@@ -128,7 +130,8 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
 
   // Load episodes for a specific series with cache
   const loadSeriesEpisodes = useCallback(async (seriesId: number, forceRefresh = false): Promise<Episode[]> => {
-    if (!forceRefresh && episodesCache[seriesId]) {
+    // An empty list is not kept: a series just added has no episodes until Sonarr has read it
+    if (!forceRefresh && episodesCache[seriesId]?.length) {
       return episodesCache[seriesId];
     }
 
@@ -157,6 +160,33 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     }
   }, [sonarrUrl, sonarrKey, episodesCache]);
 
+  // Episodes asked for ahead of time (poster aimed at): one request per series at a time,
+  // and no loading state, the page is not open yet
+  const prefetchingRef = useRef<Set<number>>(new Set());
+  const prefetchSeriesEpisodes = useCallback(
+    (seriesId: number) => {
+      if (!sonarrUrl || !sonarrKey) return;
+      if (episodesCache[seriesId]?.length || prefetchingRef.current.has(seriesId)) return;
+      prefetchingRef.current.add(seriesId);
+      Promise.all([fetchSonarrEpisodes(seriesId), fetchSonarrEpisodeFiles(seriesId)])
+        .then(([episodes, files]) => {
+          const filesMap = new Map(files.map(f => [f.id, f]));
+          const enriched = episodes.map(ep => ({
+            ...ep,
+            episodeFile: ep.episodeFileId ? filesMap.get(ep.episodeFileId) : undefined,
+          }));
+          if (enriched.length > 0) {
+            setEpisodesCache(prev => (prev[seriesId]?.length ? prev : { ...prev, [seriesId]: enriched }));
+          }
+        })
+        .catch(() => {
+          // The page loads them when it opens
+        })
+        .finally(() => prefetchingRef.current.delete(seriesId));
+    },
+    [sonarrUrl, sonarrKey, episodesCache]
+  );
+
   // Select a series (triggers lazy episode loading)
   const selectSeries = useCallback(async (s: Series | null) => {
     setSelectedSeries(s);
@@ -174,13 +204,6 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
       }
     }
   }, [loadSeriesEpisodes, sonarrUrl, sonarrKey]);
-
-  // Refresh episodes for currently selected series
-  const refreshCurrentEpisodes = useCallback(async () => {
-    if (selectedSeries) {
-      await loadSeriesEpisodes(selectedSeries.id, true);
-    }
-  }, [selectedSeries, loadSeriesEpisodes]);
 
   // Polling queue from Sonarr
   const pollQueue = useCallback(async (): Promise<boolean> => {
@@ -247,9 +270,14 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     };
   }, [sonarrUrl, sonarrKey, loadSeries]);
 
-  // Add series handler
+  // Series shown on the add page right now: an addition that ends after the page changed
+  // must not close or report on another series' page
+  const addingSeriesRef = useRef<LookupSeries | null>(null);
+
   const openAddSeries = useCallback(async (lookupSeries: LookupSeries) => {
+    addingSeriesRef.current = lookupSeries;
     setAddingSeries(lookupSeries);
+    setIsAddingSeries(false);
     setAddSeriesError(null);
     setSelectedQuality(null);
 
@@ -268,12 +296,17 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
   }, [sonarrUrl, sonarrKey]);
 
   const closeAddSeries = useCallback(() => {
+    addingSeriesRef.current = null;
     setAddingSeries(null);
     setAddSeriesError(null);
+    setIsAddingSeries(false);
   }, []);
 
-  const handleAddSeries = useCallback(async () => {
-    if (!addingSeries || !sonarrUrl || !sonarrKey) return false;
+  /** Resolves to the series created in Sonarr, or null when the addition failed. */
+  const handleAddSeries = useCallback(async (): Promise<Series | null> => {
+    if (!addingSeries || !sonarrUrl || !sonarrKey) return null;
+    const target = addingSeries;
+    const isStillShown = () => addingSeriesRef.current === target;
 
     setIsAddingSeries(true);
     setAddSeriesError(null);
@@ -281,27 +314,26 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     try {
       const cleanRoot = await resolveSonarrRootFolder(config['SONARR_ROOT_FOLDER']);
 
-      await addSonarrSeries({
+      const created = await addSonarrSeries({
         rootFolder: cleanRoot,
-        tvdbId: addingSeries.tvdbId,
-        title: addingSeries.title,
-        year: addingSeries.year,
+        tvdbId: target.tvdbId,
+        title: target.title,
+        year: target.year,
         qualityProfileId: selectedQuality || (qualityProfiles[0]?.id ?? 1),
-        seasons: (addingSeries.seasons || []).map(s => ({
+        seasons: (target.seasons || []).map(s => ({
           seasonNumber: s.seasonNumber,
           monitored: false,
         })),
       });
 
       await loadSeries();
-      closeAddSeries();
-      return true;
+      if (isStillShown()) closeAddSeries();
+      return created?.id ? created : null;
     } catch (e: unknown) {
-      const msg = parseSonarrErrorMessage(e);
-      setAddSeriesError(msg);
-      return false;
+      if (isStillShown()) setAddSeriesError(parseSonarrErrorMessage(e));
+      return null;
     } finally {
-      setIsAddingSeries(false);
+      if (isStillShown()) setIsAddingSeries(false);
     }
   }, [addingSeries, sonarrUrl, sonarrKey, config, selectedQuality, qualityProfiles, loadSeries, closeAddSeries]);
 
@@ -379,6 +411,13 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     });
   }, [series]);
 
+  // Warm up the grid posters in display order, so they are decoded before they are scrolled to
+  const posterUrls = useMemo(
+    () => [...localSeries, ...serverSeries, ...unavailableSeries].map(s => getImageUrl(s, 'poster')),
+    [localSeries, serverSeries, unavailableSeries]
+  );
+  usePreloadImages(posterUrls);
+
   const selectedSeriesEpisodes = useMemo(() => {
     if (!selectedSeries) return [];
     return episodesCache[selectedSeries.id] || [];
@@ -439,10 +478,10 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     handleCancelQueueItem,
     handleSearchEpisode,
     handleSearchSeason,
-    refreshCurrentEpisodes,
     findInLibrary,
     loadSeries,
     loadSeriesEpisodes,
+    prefetchSeriesEpisodes,
     isConfigured: Boolean(sonarrUrl && sonarrKey),
     hasLoaded,
     loadError,

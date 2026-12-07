@@ -1,0 +1,313 @@
+// Class names of the app shell: top row, sidebar and the two stacked pages.
+//
+// Variants (App.css): `sidebar-collapsed:` (the shell has `is-sidebar-collapsed`), `macos:`
+// (`is-macos` on <html>), `narrow:` (under 1000px), `reduced-transparency:` and `back-swipe:`
+// (a trackpad swipe back is in progress).
+//
+// Kept as hooks, because scripts or layout.css reach for them: melia-app, melia-page,
+// sidebar, t-page, t-page-slide, app-topbar, page-toolbar-heading, page-toolbar-back,
+// page-toolbar-back-icon, search-shortcut, top-tabs, top-tab, top-tabs-list, top-tabs-pill.
+// layout.css holds what the utilities express badly: the timed in and out of the back button
+// and top tabs, the swipe and the top row material.
+
+/**
+ * Shell: sidebar column, then the content. Opaque background everywhere except behind the
+ * sidebar, where the sidebar (and on macOS the native material) shows; on macOS the content
+ * paints it instead. Physical side: the sidebar is always on the window's left, like the
+ * traffic lights. useSidebar writes --sidebar-docked-width every frame while it slides, and
+ * useSidebarWidth writes --sidebar-width; both land on this element.
+ */
+const APP =
+  'melia-app relative grid h-screen overflow-hidden ' +
+  'grid-cols-[var(--sidebar-docked-width)_minmax(0,1fr)] grid-rows-[var(--titlebar-height)_minmax(0,1fr)] ' +
+  'bg-[linear-gradient(to_right,transparent_var(--sidebar-docked-width),var(--bg-base)_0)] macos:bg-none ' +
+  // Inline margin of the content, shared by the page toolbar so both start on the same edge
+  '[--content-gutter:var(--space-2xl)] narrow:[--content-gutter:var(--space-xl)] ' +
+  '[&.is-resizing-sidebar]:cursor-col-resize [&.is-resizing-sidebar]:select-none';
+
+export function appClass(isSidebarCollapsed: boolean): string {
+  // Width the docked sidebar takes from the content: 0 while it is hidden
+  return isSidebarCollapsed
+    ? `${APP} is-sidebar-collapsed [--sidebar-docked-width:0px]`
+    : `${APP} [--sidebar-docked-width:var(--sidebar-width)]`;
+}
+
+/** Main content: two pages stacked in the same grid cell, from the window's top edge. */
+export const CONTENT =
+  'melia-content t-page-slide row-[1/-1] col-[-2/-1] grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ' +
+  'min-h-0 min-w-0 overflow-clip macos:bg-page';
+
+/**
+ * One page. The top row covers the first --titlebar-height of each page: scrolling to a
+ * section or to a focused control keeps it below the row. Only `clip` on the content, unlike
+ * `hidden`, can never be scrolled by scrollIntoView, so the pages stay in place.
+ */
+export const PAGE =
+  'melia-page t-page [grid-area:1/1] min-h-0 min-w-0 overflow-y-auto overscroll-contain ' +
+  'scroll-pt-(--titlebar-height) [&_section[id]]:scroll-mt-6';
+
+/** Tab views: content column centred, up to --content-max-width, starting below the top row. */
+export const PAGE_LIST =
+  'pt-[calc(var(--titlebar-height)+var(--space-lg))] pb-15 ' +
+  'px-[max(var(--content-gutter),calc((100%_-_var(--content-max-width))_/_2))]';
+
+// Top row, across the whole window. It floats over the pages (which scroll up to the
+// window's top edge) and over the docked sidebar (40), so the window bar stays on top; under
+// the dialogs (100).
+//
+// Columns: docked sidebar | lead | search | trail. Lead and trail share the space equally,
+// so the search sits on the axis of the content column. Lead never gets narrower than the
+// window bar and the back button: on a narrow window the search shrinks first, then slides
+// towards the trailing side; it never covers them. Sidebar hidden: lead | tabs | trail.
+export const TOPBAR =
+  'app-topbar relative z-50 row-1 col-[1/-1] grid h-(--titlebar-height) min-w-0 items-center ' +
+  'grid-cols-[var(--sidebar-docked-width)_1fr_minmax(var(--search-min-width),var(--search-max-width))_minmax(var(--content-gutter),1fr)] ' +
+  // Hidden sidebar: lead and trail share the space, the tabs sit on the window's axis; when
+  // the lead needs more than its half, the tabs move over instead of covering it. The trail
+  // never gets narrower than the smallest search. Trailing edge of the content column
+  // (shared by the search) in --topbar-trail-edge.
+  'sidebar-collapsed:[--topbar-trail-edge:max(var(--content-gutter),calc((100vw_-_var(--content-max-width))_/_2))] ' +
+  'sidebar-collapsed:grid-cols-[var(--sidebar-docked-width)_minmax(min-content,1fr)_auto_minmax(min-content,1fr)]';
+
+/**
+ * Window bar then back button. Spans the sidebar column too: docked, the window bar fills
+ * it; hidden, that column is 0 wide and both share the lead column. Positioned so the back
+ * button paints above the translucent backdrop. An item spanning a flexible column has no
+ * automatic minimum: min-w-min keeps the whole title.
+ */
+export const TOPBAR_LEAD = 'relative col-[1/3] flex min-w-min items-center self-stretch';
+
+/**
+ * Traffic lights, logo and toggle. Pinned to the window corner so it never moves between
+ * sidebar states: at least as wide as the docked sidebar, or just its content while hidden.
+ * The traffic lights are physical window geometry: left, not inline-start; the padding clears
+ * them with the same gap as between two toolbar groups.
+ */
+export const WINDOW_BAR =
+  'relative z-50 box-border flex h-full min-w-(--sidebar-docked-width) flex-none items-center gap-2 ' +
+  'ps-[calc(var(--window-controls-width)+var(--space-md))] pe-2';
+
+/** Clicks fall through to the drag area. */
+export const WINDOW_BAR_LOGO =
+  'm-0 pointer-events-none font-heading text-lg leading-none font-bold tracking-[-0.3px] ' +
+  'whitespace-nowrap text-accent';
+
+/**
+ * Toggle: colour and scale only, not IconButton's own transition, with a quick hover in
+ * and a softer hover out. Pressed, the capsule gives way a little, then springs back.
+ */
+export const WINDOW_BAR_TOGGLE =
+  '[transition:background-color_var(--duration-quick)_var(--ease-out),color_var(--duration-quick)_var(--ease-out),scale_var(--duration-quick)_var(--ease-smooth-out)] ' +
+  'hover:[transition-duration:var(--duration-micro)] enabled:active:[scale:0.96] ' +
+  'motion-reduce:enabled:active:[scale:none] [&_svg]:[stroke-width:1.75]';
+
+/**
+ * Slot of the back button. The slot lets clicks fall through to the drag area; only the
+ * visible button catches them. Never squeezed: the row keeps room for the whole button, the
+ * search gives way. Same edge as the content below (100vw is the window, the docked sidebar
+ * is taken out); hidden sidebar: it follows the toggle, 24px from its edge.
+ */
+export const BACK_SLOT =
+  'page-toolbar-heading pointer-events-none inline-grid flex-none items-center ' +
+  'ms-[max(var(--content-gutter),calc((100vw_-_var(--sidebar-docked-width)_-_var(--content-max-width))_/_2))] ' +
+  'sidebar-collapsed:ms-4';
+
+/**
+ * Back button: plain chevron and word, no fill or outline. Its label lands on the content's
+ * edge; the chevron hangs in the gutter before it (6px padding + 18px icon + 4px gap = 28px,
+ * less than the 32px minimum gutter). The padding is invisible but keeps a 32px-high target.
+ * Hidden sidebar: no room before the slot (toggle), the button starts on the title's edge.
+ * Narrow window: only the chevron stays (the name is in aria-label). Hover, and a trackpad
+ * swipe back in progress: brighter text and chevron, colour only.
+ */
+export const BACK_BUTTON =
+  'page-toolbar-back group/back [grid-area:1/1] inline-flex h-8 items-center gap-1 [justify-self:start] ' +
+  '-ms-7 sidebar-collapsed:ms-0 ps-1.5 pe-3 narrow:sidebar-collapsed:px-1.5 ' +
+  'rounded-pill border-none bg-transparent font-heading text-base leading-tight font-semibold ' +
+  'whitespace-nowrap text-fg-secondary hover:text-fg back-swipe:text-fg ' +
+  'active:[scale:0.96] motion-reduce:active:[scale:none] ' +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset)';
+
+/** Opaque, like the label's colour: see --icon-*. */
+export const BACK_ICON =
+  'page-toolbar-back-icon shrink-0 [stroke-width:2] text-icon-secondary ' +
+  'group-hover/back:text-icon back-swipe:text-icon';
+
+export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
+
+/**
+ * Search field slot. The field inside is anchored to the edge the column holds still, and
+ * may be given another width while the sidebar slides without moving the columns. Hidden
+ * sidebar: it moves to the trailing side, its edge on the content's edge (useSidebar reads
+ * justify-self to know which edge holds still, so it is written with the `end` keyword).
+ */
+export const SEARCH_SLOT =
+  'col-3 flex min-w-0 justify-start [contain:inline-size] ' +
+  'sidebar-collapsed:col-4 sidebar-collapsed:[justify-self:end] sidebar-collapsed:justify-end ' +
+  'sidebar-collapsed:box-content sidebar-collapsed:w-[calc(100%_-_var(--space-sm)_-_var(--topbar-trail-edge))] ' +
+  'sidebar-collapsed:min-w-(--search-collapsed-min-width) sidebar-collapsed:max-w-(--search-max-width) ' +
+  'sidebar-collapsed:ms-3 sidebar-collapsed:me-(--topbar-trail-edge)';
+
+/**
+ * Shortcut hint, only while the field is empty. Concentric with the capsule: field radius
+ * (18px) - gap (6px) = 12px, half its 24px height, so a capsule too. Hidden on a narrow
+ * window with the sidebar hidden.
+ */
+export const SEARCH_SHORTCUT =
+  'search-shortcut box-border inline-flex h-(--search-item-height) items-center rounded-pill border ' +
+  'border-solid border-line px-2 font-body text-2xs leading-none font-medium whitespace-nowrap ' +
+  'text-fg-placeholder narrow:sidebar-collapsed:hidden';
+
+/** Clear button: same 24px box and place as the hint it replaces, 32px hit area. */
+export const SEARCH_CLEAR =
+  'relative size-(--search-item-height)! min-h-(--search-item-height)! min-w-(--search-item-height)! ' +
+  'text-icon-tertiary transition-[background-color,color] duration-(--duration-fast) ease-out ' +
+  'enabled:hover:duration-(--duration-micro) ' +
+  "after:absolute after:-inset-1 after:rounded-[50%] after:content-['']";
+
+/**
+ * Top tabs: while the sidebar is hidden, the main pages float as a glass capsule in the middle
+ * of the top row. Sidebar docked: out of the row, on the window's axis (where it was), hidden
+ * and inert. Not a drag area: the tabs take the clicks. Hidden sidebar: in the row, its
+ * columns: sidebar space (0px once hidden) | lead | tabs | trail. The sidebar space pushes the
+ * middle columns, so half of it is taken back to keep the tabs on the window's axis while it
+ * slides. 36px high, the same as the search field.
+ */
+export const TOP_TABS =
+  'top-tabs absolute top-1/2 left-1/2 z-1 box-border h-9 [translate:-50%_-50%] rounded-pill border ' +
+  'border-solid border-glass-edge bg-glass p-[3px] shadow-glass ' +
+  'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
+  'sidebar-collapsed:relative sidebar-collapsed:top-auto sidebar-collapsed:left-auto sidebar-collapsed:col-3 ' +
+  'sidebar-collapsed:mx-3 sidebar-collapsed:[translate:calc(var(--sidebar-docked-width)_/_-2)_0]';
+
+export const TOP_TABS_LIST = 'top-tabs-list m-0 flex h-full list-none gap-0.5 p-0';
+
+/**
+ * Tabs: 28px high capsules, label only, regular weight; grey at rest, brighter under the
+ * pointer, white on the current page, which also sits on the pill. Concentric with the
+ * capsule: pill radius on both.
+ */
+export const TOP_TAB =
+  'top-tab relative z-1 inline-flex h-7 items-center gap-1.5 rounded-pill border-none bg-transparent px-3 ' +
+  'font-body text-xs leading-none font-normal whitespace-nowrap text-fg-secondary ' +
+  'hover:text-fg aria-[current=page]:text-fg narrow:sidebar-collapsed:px-2.5 ' +
+  'active:[scale:0.96] motion-reduce:active:[scale:none] ' +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset)';
+
+/** Downloads in progress: a plain number after the label, so it follows hover and the current page. */
+export const TOP_TAB_COUNT = 'text-inherit tabular-nums';
+
+/** Active tab's pill: TopTabs writes its offset and width, the transition carries it from tab to tab. */
+export const TOP_TABS_PILL =
+  'top-tabs-pill pointer-events-none absolute top-[3px] left-0 h-7 w-0 rounded-pill bg-glass-active ' +
+  '[box-shadow:var(--glass-highlight)] [transform:translateX(0)] ' +
+  '[transition:transform_var(--tabs-dur)_var(--tabs-ease),width_var(--tabs-dur)_var(--tabs-ease)] ' +
+  'reduced-transparency:bg-surface-4 motion-reduce:[transition:none]!';
+
+/**
+ * Sidebar: flush with the window's top, left and bottom edges, the traffic lights drawn over
+ * its top corner. --sidebar-fill is a light tint over the native window material on macOS;
+ * elsewhere, and with less transparency, it is opaque. A single hairline on its right
+ * separates it from the content. Out of the grid and always as wide as itself: it slides, its
+ * right edge on the docked width, so its content never gets squeezed. The slide is not a CSS
+ * transition (useSidebar writes the docked width every frame); only visibility is timed: it
+ * flips once the slide out is over.
+ */
+const SIDEBAR =
+  'sidebar fixed top-0 bottom-0 left-0 z-40 box-border flex min-h-0 w-(--sidebar-width) flex-col overflow-clip ' +
+  'border-r border-line-subtle bg-(color:--sidebar-fill) [--sidebar-icon-size:16px] ' +
+  '[transform:translateX(calc(var(--sidebar-docked-width)_-_var(--sidebar-width)))]';
+
+export function sidebarClass(isCollapsed: boolean): string {
+  return isCollapsed
+    ? `${SIDEBAR} invisible motion-safe:[transition:visibility_0s_linear_calc(var(--panel-close-dur)*var(--motion-scale))]`
+    : `${SIDEBAR} motion-safe:[transition:visibility_0s_linear_0s]`;
+}
+
+/**
+ * Resize handle along the trailing edge: a thin strip over the hairline. Under the pointer or
+ * the keyboard focus, and while dragged, the hairline brightens.
+ */
+export const SIDEBAR_RESIZER =
+  'sidebar-resizer absolute top-0 right-0 bottom-0 z-1 w-1.5 cursor-col-resize touch-none ' +
+  'focus-visible:[outline:none] ' +
+  "after:absolute after:top-0 after:right-0 after:bottom-0 after:w-px after:bg-transparent after:content-[''] " +
+  'after:[transition:background-color_var(--duration-quick)_var(--ease-out)] ' +
+  'hover:after:bg-line-strong focus-visible:after:bg-line-strong in-[.is-resizing-sidebar]:after:bg-line-strong';
+
+/** Drag area under the top row. */
+export const SIDEBAR_TOP = 'mb-2 h-(--titlebar-height) shrink-0';
+
+export const SIDEBAR_NAV =
+  'flex min-h-0 flex-1 flex-col justify-between gap-6 overflow-y-auto overscroll-contain ' +
+  'px-(--sidebar-row-inset) pt-0 pb-4';
+
+export const SIDEBAR_LIST = 'm-0 flex list-none flex-col gap-0.5 p-0';
+
+/** Library groups under "Films" or "Séries". */
+export const SIDEBAR_TREE = 'mx-0 mt-0.5 mb-2 flex list-none flex-col gap-0.5 p-0';
+
+// One shape for every row of the sidebar, main entries and groups alike:
+// - under the pointer or the keyboard focus, the label (and its icon or count, which follow
+//   currentColor) brightens, quick in, softer out;
+// - the selected row is white on a rounded grey fill: the group on screen, or the main entry
+//   when none of its groups is selected;
+// - the focus ring is drawn just inside the row, since the sidebar clips.
+const ROW =
+  'box-border flex w-full items-center rounded-(--sidebar-row-radius) border-none font-body text-xs ' +
+  'leading-tight text-start transition-[color,background-color] duration-(--duration-quick) ease-out ' +
+  'hover:duration-(--duration-micro) focus-visible:duration-(--duration-micro) ' +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:-outline-offset-2';
+
+const ROW_TEXT = {
+  rest: 'text-(color:--sidebar-text) hover:text-(color:--sidebar-text-hover) focus-visible:text-(color:--sidebar-text-hover)',
+  selected: 'text-(color:--sidebar-text-active)',
+} as const;
+
+function rowFill(isFilled: boolean): string {
+  return isFilled ? 'bg-(color:--sidebar-selected-fill)' : 'bg-transparent';
+}
+
+/**
+ * Main entry: 32px row, 16px icon, 13px label. The whole row (the button) is the click
+ * target. `isActive` is the page on screen; `isFilled` is the fill, which moves to the group
+ * on screen when there is one.
+ */
+export function sidebarLinkClass(isActive: boolean, isFilled: boolean): string {
+  return (
+    `group/link relative gap-(--sidebar-row-gap) min-h-(--sidebar-row-height) py-1 px-(--sidebar-row-padding) ` +
+    `font-medium ${ROW} ${ROW_TEXT[isActive ? 'selected' : 'rest']} ${rowFill(isFilled)}`
+  );
+}
+
+/** Opaque icon colours (the row's text colour has alpha, see --icon-*); heavier stroke when active. */
+export function sidebarLinkIconClass(isActive: boolean): string {
+  const color = isActive
+    ? 'text-icon [&_svg]:[stroke-width:2]'
+    : 'text-icon-tertiary group-hover/link:text-icon-hover group-focus-visible/link:text-icon-hover [&_svg]:[stroke-width:1.75]';
+  return (
+    'flex shrink-0 transition-[color] duration-(--duration-quick) ease-out ' +
+    `group-hover/link:duration-(--duration-micro) group-focus-visible/link:duration-(--duration-micro) ${color}`
+  );
+}
+
+export const SIDEBAR_LINK_LABEL = 'min-w-0';
+
+/**
+ * Library group: full-width row; the label is aligned with the parent label (row padding +
+ * icon + gap).
+ */
+export function sidebarSublinkClass(isCurrent: boolean): string {
+  return (
+    `gap-2 min-h-(--sidebar-subrow-height) py-1 pe-(--sidebar-row-padding) ` +
+    `ps-[calc(var(--sidebar-row-padding)+var(--sidebar-icon-size)+var(--sidebar-row-gap))] font-normal ` +
+    `${ROW} ${ROW_TEXT[isCurrent ? 'selected' : 'rest']} ${rowFill(isCurrent)}`
+  );
+}
+
+/**
+ * Number of films, and of downloads in progress: aligned digits, at the trailing edge, same
+ * colour as its label (follows the hover and active state). Main entries are medium weight:
+ * the number stays regular, like the group counts.
+ */
+export const SIDEBAR_COUNT = 'ms-auto text-inherit font-normal tabular-nums';

@@ -1,8 +1,19 @@
 import type { MouseEvent } from 'react';
 import { DownloadInfo, LookupMovie, Movie, QueueRecord } from '../../types';
 import { getImageUrl } from '../../utils/media';
+import { preloadImage } from '../../utils/preloadImages';
+import { prefetchMovieDirectors } from '../../hooks/useMovieDirectors';
 import { Play, Plus } from 'lucide-react';
-import { ProgressBar } from '../ui';
+import { Poster, ProgressBar } from '../ui';
+import {
+  MEDIA_ADD_HINT,
+  MEDIA_CARD,
+  MEDIA_OVERLAY,
+  MEDIA_OVERLAY_TITLE,
+  MEDIA_POSTER,
+  MEDIA_STATUS,
+  MEDIA_YEAR,
+} from '../media/mediaListClasses';
 
 interface MovieCardProps {
   readonly movie: Movie | LookupMovie;
@@ -21,6 +32,13 @@ export function MovieCard({
 }: Readonly<MovieCardProps>) {
   const posterUrl = getImageUrl(movie, 'poster');
 
+  // What the movie's page shows is asked for as soon as the poster is aimed at, so it is
+  // ready when the page opens: the backdrop and the directors
+  const prepareDetail = () => {
+    preloadImage(getImageUrl(movie, 'fanart'));
+    if ('id' in movie && typeof movie.id === 'number') prefetchMovieDirectors(movie.id);
+  };
+
   // Calculate Radarr queue progress if applicable
   let serverProgress = 0;
   if (queueItem && queueItem.size > 0) {
@@ -30,18 +48,20 @@ export function MovieCard({
   return (
     <button
       type="button"
-      className="movie-card"
+      className={MEDIA_CARD}
       // Library poster: found again to take back the focus when its detail page closes
       data-movie-id={'id' in movie ? movie.id : undefined}
       onClick={onClick}
+      onPointerEnter={prepareDetail}
+      onFocus={prepareDetail}
     >
-      {posterUrl && <img src={posterUrl} alt={movie.title} loading="lazy" />}
-      <div className="movie-overlay">
-        <h3>{movie.title}</h3>
-        <span className="year">{movie.year}</span>
+      {posterUrl && <Poster src={posterUrl} alt={movie.title} className={MEDIA_POSTER} />}
+      <div className={MEDIA_OVERLAY}>
+        <h3 className={MEDIA_OVERLAY_TITLE}>{movie.title}</h3>
+        <span className={MEDIA_YEAR}>{movie.year}</span>
 
         {isAddHint && (
-          <div className="mini-status add-hint">
+          <div className={MEDIA_ADD_HINT}>
             <Plus size={13} />
             <span>Ajouter</span>
           </div>
@@ -57,7 +77,7 @@ export function MovieCard({
         )}
 
         {download?.status === 'completed' && (
-          <div className="mini-status">
+          <div className={MEDIA_STATUS}>
             <Play size={12} fill="currentColor" />
             <span>Téléchargé</span>
           </div>
@@ -71,8 +91,8 @@ export function MovieCard({
               size="xs"
               style={{ marginTop: '8px' }}
             />
-            <div className="mini-status">
-              En cours : {queueItem.timeleft || `${serverProgress}%`}
+            <div className={MEDIA_STATUS}>
+              En cours : {serverProgress}{' '}%
             </div>
           </>
         )}

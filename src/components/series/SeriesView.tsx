@@ -1,7 +1,18 @@
 import { useMemo } from 'react';
 import { DownloadInfo, LookupSeries, Series, UnifiedQueueItem } from '../../types';
 import { Settings } from 'lucide-react';
+import { seriesGroupHeadingId, seriesGroupSectionId, type SeriesLibraryGroup } from '../../utils/seriesGroups';
 import { Button } from '../ui';
+import {
+  CATEGORY_COUNT,
+  CATEGORY_TITLE,
+  EMPTY_STATE,
+  LOADING_STATE,
+  MEDIA_CATEGORIES,
+  MEDIA_CATEGORY,
+  MEDIA_GRID,
+  MEDIA_SKELETON,
+} from '../media/mediaListClasses';
 import { SeriesCard } from './SeriesCard';
 
 const SKELETON_CARDS = 10;
@@ -11,14 +22,17 @@ interface SeriesViewProps {
   readonly searchResults: LookupSeries[];
   readonly isSearching: boolean;
   readonly series: Series[];
-  readonly localSeries: Series[];
-  readonly serverSeries: Series[];
-  readonly unavailableSeries: Series[];
+  /** Sections of the library (mine, on the server, waiting), also listed in the sidebar */
+  readonly seriesGroups: readonly SeriesLibraryGroup[];
   readonly downloads: Record<string, DownloadInfo>;
   readonly sonarrQueue: UnifiedQueueItem[];
   readonly findInLibrary: (tvdbId: number) => Series | undefined;
-  readonly onSelectSeries: (series: Series) => void;
-  readonly onOpenAddSeries: (lookupSeries: LookupSeries) => void;
+  /** Opens the detail page; `trigger` takes the focus back when it closes. */
+  readonly onSelectSeries: (series: Series, trigger: HTMLElement) => void;
+  /** Opens the page that adds a search result; `trigger` takes the focus back when it closes. */
+  readonly onOpenAddSeries: (lookupSeries: LookupSeries, trigger: HTMLElement) => void;
+  /** A library poster is aimed at: its episodes can be loaded ahead of time */
+  readonly onPrepareSeries?: (seriesId: number) => void;
   readonly isConfigLoaded: boolean;
   readonly isConfigured: boolean;
   readonly hasLoaded: boolean;
@@ -31,14 +45,13 @@ export function SeriesView({
   searchResults,
   isSearching,
   series,
-  localSeries,
-  serverSeries,
-  unavailableSeries,
+  seriesGroups,
   downloads,
   sonarrQueue,
   findInLibrary,
   onSelectSeries,
   onOpenAddSeries,
+  onPrepareSeries,
   isConfigLoaded,
   isConfigured,
   hasLoaded,
@@ -74,20 +87,20 @@ export function SeriesView({
   const renderSearchContent = () => {
     if (isSearching) {
       return (
-        <div className="loading-state">
+        <div className={LOADING_STATE}>
           <p>Recherche en cours…</p>
         </div>
       );
     }
     if (searchResults.length === 0) {
       return (
-        <div className="loading-state">
+        <div className={LOADING_STATE}>
           <p>Aucun résultat pour «&nbsp;{searchQuery}&nbsp;»</p>
         </div>
       );
     }
     return (
-      <div className="movie-grid">
+      <div className={MEDIA_GRID}>
         {searchResults.map(lookup => {
           const librarySeries = findInLibrary(lookup.tvdbId);
           return (
@@ -95,11 +108,11 @@ export function SeriesView({
               key={lookup.tvdbId}
               series={lookup}
               isAddHint={!librarySeries}
-              onClick={() => {
+              onClick={event => {
                 if (librarySeries) {
-                  onSelectSeries(librarySeries);
+                  onSelectSeries(librarySeries, event.currentTarget);
                 } else {
-                  onOpenAddSeries(lookup);
+                  onOpenAddSeries(lookup, event.currentTarget);
                 }
               }}
             />
@@ -112,7 +125,7 @@ export function SeriesView({
   const renderLibraryContent = () => {
     if (isConfigLoaded && !isConfigured) {
       return (
-        <div className="empty-state">
+        <div className={EMPTY_STATE}>
           <p>Sonarr n'est pas configuré.</p>
           <Button variant="secondary" leftIcon={<Settings size={16} />} onClick={onOpenSettings}>
             Ouvrir les paramètres
@@ -125,70 +138,51 @@ export function SeriesView({
       if (hasLoadError) return null;
       if (!hasLoaded) {
         return (
-          <div className="movie-grid" role="status" aria-label="Chargement de la bibliothèque…">
+          <div className={MEDIA_GRID} role="status" aria-label="Chargement de la bibliothèque…">
             {Array.from({ length: SKELETON_CARDS }, (_, i) => (
-              <div key={i} className="movie-skeleton" aria-hidden="true" />
+              <div key={i} className={MEDIA_SKELETON} aria-hidden="true" />
             ))}
           </div>
         );
       }
       return (
-        <div className="empty-state">
+        <div className={EMPTY_STATE}>
           <p>Aucune série dans la bibliothèque. Recherchez une série pour l'ajouter.</p>
         </div>
       );
     }
     return (
-      <div className="movie-categories">
-        {localSeries.length > 0 && (
-          <div className="movie-category">
-            <h3 className="category-title">Mes séries</h3>
-            <div className="movie-grid">
-              {localSeries.map(s => (
+      <div className={MEDIA_CATEGORIES}>
+        {seriesGroups.map(group => (
+          <section
+            key={group.key}
+            id={seriesGroupSectionId(group.key)}
+            className={MEDIA_CATEGORY}
+            aria-labelledby={seriesGroupHeadingId(group.key)}
+          >
+            <h3
+              className={CATEGORY_TITLE}
+              id={seriesGroupHeadingId(group.key)}
+              tabIndex={-1}
+              aria-label={`${group.title}, ${group.series.length} ${group.series.length > 1 ? 'séries' : 'série'}`}
+            >
+              <span>{group.title}</span>
+              <span className={CATEGORY_COUNT}>{group.series.length}</span>
+            </h3>
+            <div className={MEDIA_GRID}>
+              {group.series.map(s => (
                 <SeriesCard
                   key={s.id}
                   series={s}
                   localEpisodeCount={localEpisodeCountBySeries.get(s.id) || 0}
                   queueItems={queueBySeriesId.get(s.id)}
-                  onClick={() => onSelectSeries(s)}
+                  onClick={event => onSelectSeries(s, event.currentTarget)}
+                  onPrepare={onPrepareSeries}
                 />
               ))}
             </div>
-          </div>
-        )}
-
-        {serverSeries.length > 0 && (
-          <div className="movie-category">
-            <h3 className="category-title">Sur le serveur</h3>
-            <div className="movie-grid">
-              {serverSeries.map(s => (
-                <SeriesCard
-                  key={s.id}
-                  series={s}
-                  localEpisodeCount={localEpisodeCountBySeries.get(s.id) || 0}
-                  queueItems={queueBySeriesId.get(s.id)}
-                  onClick={() => onSelectSeries(s)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {unavailableSeries.length > 0 && (
-          <div className="movie-category">
-            <h3 className="category-title">En attente</h3>
-            <div className="movie-grid">
-              {unavailableSeries.map(s => (
-                <SeriesCard
-                  key={s.id}
-                  series={s}
-                  queueItems={queueBySeriesId.get(s.id)}
-                  onClick={() => onSelectSeries(s)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+          </section>
+        ))}
       </div>
     );
   };

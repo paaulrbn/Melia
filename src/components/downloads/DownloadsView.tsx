@@ -1,14 +1,22 @@
-import { useState, useMemo } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useState, useMemo, type ReactNode } from 'react';
+import { Pause, Play, Trash2, X } from 'lucide-react';
 import { DownloadInfo, Movie, Series, UnifiedQueueItem } from '../../types';
-import { formatSize } from '../../utils/formatters';
 import { getImageUrl } from '../../utils/media';
-import { Badge, Button, IconButton, ProgressBar } from '../ui';
-import { DownloadItem } from './DownloadItem';
+import { Button, type TransferState } from '../ui';
 import { ConfirmModal } from '../common/ConfirmModal';
-import { Tv, Film, Play, Pause, Trash2, X } from 'lucide-react';
+import { DownloadItem } from './DownloadItem';
+import { DL_LIST } from './downloadClasses';
+import { DownloadAction, DownloadRow, DownloadThumb } from './DownloadRow';
+import { PresenceList, type PresenceItem } from './PresenceList';
+import { SeriesGroup } from './SeriesGroup';
+import {
+  describeGroupSummary,
+  describeLocalDownload,
+  describeServerItem,
+  formatEpisodeLabel,
+} from './transferDetails';
 
-interface DownloadsViewProps {
+export interface DownloadsViewProps {
   readonly downloads: Record<string, DownloadInfo>;
   readonly serverQueueList: UnifiedQueueItem[];
   readonly movies: Movie[];
@@ -18,8 +26,10 @@ interface DownloadsViewProps {
   readonly onPlay: (path: string, title?: string) => void;
   readonly onDelete: (id: string, deleteFromDisk: boolean) => void;
   readonly onCancelServerQueue?: (item: UnifiedQueueItem) => void;
-  readonly onSelectMovie?: (movie: Movie) => void;
-  readonly onSelectSeries?: (series: Series) => void;
+  /** `trigger`: the row, which takes the focus back when the movie page closes */
+  readonly onSelectMovie?: (movie: Movie, trigger?: HTMLElement) => void;
+  /** `trigger`: the row, which takes the focus back when the series page closes */
+  readonly onSelectSeries?: (series: Series, trigger?: HTMLElement) => void;
 }
 
 function getEpisodeTag(seasonNumber?: number, episodeNumber?: number): string {
@@ -33,6 +43,18 @@ function getEpisodeDisplayTitle(subTitle?: string, fallbackNumber?: number): str
   const cleaned = subTitle.replace(/^S\d+E\d+\s*[•\-–—:]\s*/i, '').trim();
   if (!cleaned) return fallbackNumber ? `Épisode ${fallbackNumber}` : subTitle;
   return cleaned;
+}
+
+/**
+ * What names an episode: its title, its tag ("S01E02") and the compact label that joins
+ * them ("S01E02 Titre"), which is all a row needs: no separate "Saison 1, épisode 2".
+ */
+function describeEpisode(item: { subTitle?: string; seasonNumber?: number; episodeNumber?: number }) {
+  const eNum = item.episodeNumber ?? 1;
+  const title = getEpisodeDisplayTitle(item.subTitle, item.episodeNumber) || `Épisode ${eNum}`;
+  const hasSpecificTitle = title.toLowerCase() !== `épisode ${eNum}`.toLowerCase();
+  const tag = getEpisodeTag(item.seasonNumber, item.episodeNumber);
+  return { title, tag, label: formatEpisodeLabel(tag, title, hasSpecificTitle) };
 }
 
 interface HasSeasonAndEpisode {
@@ -63,79 +85,84 @@ function resolveSeriesForEpisode(ep: { title?: string; seriesId?: number }, seri
   return { foundSeries, canonicalSeriesId, key };
 }
 
-interface SeriesGroupHeaderProps {
-  readonly seriesObj?: Series;
-  readonly seriesTitle: string;
-  readonly episodeCount: number;
-  readonly onSelectSeries?: (series: Series) => void;
+/** Whole local group: average of the episodes still moving; none when all are on disk. */
+function localGroupProgress(episodes: DownloadInfo[]): { progress?: number; state: TransferState; active: number } {
+  const moving = episodes.filter(ep => ep.status !== 'completed');
+  if (moving.length === 0) return { state: 'active', active: 0 };
+  const progress = moving.reduce((sum, ep) => sum + (ep.progress || 0), 0) / moving.length;
+  let state: TransferState = 'paused';
+  if (moving.some(ep => ep.status === 'downloading')) state = 'active';
+  else if (moving.some(ep => ep.status === 'error')) state = 'error';
+  return { progress, state, active: moving.length };
 }
 
-function SeriesGroupHeader({
-  seriesObj,
-  seriesTitle,
-  episodeCount,
-  onSelectSeries,
-}: Readonly<SeriesGroupHeaderProps>) {
-  const posterUrl = seriesObj ? getImageUrl(seriesObj, 'poster') : null;
-  const isClickable = !!seriesObj && !!onSelectSeries;
+/** Whole server group: bytes received over bytes expected; waiting while nothing came in. */
+function serverGroupProgress(episodes: UnifiedQueueItem[]): number | null {
+  const size = episodes.reduce((sum, ep) => sum + Math.max(0, ep.size), 0);
+  const received = episodes.reduce((sum, ep) => sum + Math.max(0, ep.size - ep.sizeleft), 0);
+  return size > 0 && received > 0 ? (received / size) * 100 : null;
+}
 
-  const handleClick = () => {
-    if (seriesObj && onSelectSeries) onSelectSeries(seriesObj);
-  };
+const SECTION = 'flex min-w-0 flex-col gap-3';
 
-  const content = (
-    <div className="download-series-group-info">
-      {posterUrl ? (
-        <img src={posterUrl} alt="" className="download-series-group-poster" />
-      ) : (
-        <Tv size={16} className="download-series-group-icon" />
-      )}
-      <h4 className="download-series-group-title">{seriesTitle}</h4>
-      <span className="download-series-group-count">
-        {episodeCount}&nbsp;épisode{episodeCount > 1 ? 's' : ''}
-      </span>
-    </div>
-  );
+interface SectionHeadingProps {
+  readonly id: string;
+  readonly title: string;
+  readonly count: number;
+}
 
-  if (isClickable) {
-    return (
-      <button
-        type="button"
-        className="download-series-group-header is-clickable"
-        onClick={handleClick}
-        title="Cliquer pour voir la série"
-      >
-        {content}
-      </button>
-    );
-  }
-
+function SectionHeading({ id, title, count }: Readonly<SectionHeadingProps>) {
   return (
-    <div className="download-series-group-header">
-      {content}
-    </div>
+    <h3
+      className="m-0 flex items-baseline gap-2 font-heading text-lg leading-[1.25] font-semibold tracking-[-0.2px] text-fg-secondary"
+      id={id}
+      aria-label={count > 0 ? `${title}, ${count} téléchargement${count > 1 ? 's' : ''}` : undefined}
+    >
+      <span>{title}</span>
+      {count > 0 && (
+        <span className="font-medium tracking-[0] text-fg-tertiary tabular-nums" aria-hidden="true">
+          {count}
+        </span>
+      )}
+    </h3>
   );
 }
 
-export function DownloadsView({
-  downloads,
-  serverQueueList,
-  movies,
-  series,
-  onPause,
-  onResume,
-  onPlay,
-  onDelete,
-  onCancelServerQueue,
-  onSelectMovie,
-  onSelectSeries,
-}: Readonly<DownloadsViewProps>) {
+/** A series of the downloads page: its episodes, and the series page they belong to. */
+interface EpisodeGroup<T> {
+  readonly key: string;
+  readonly seriesTitle: string;
+  readonly seriesObj?: Series;
+  readonly episodes: T[];
+}
+
+/**
+ * Downloads page: what is on this computer (to play, or still coming), then what the
+ * server is still fetching. One grouped list per section, a row per movie, a row per
+ * series with a single episode, a disclosure row per series with several.
+ */
+export function DownloadsView(props: Readonly<DownloadsViewProps>) {
+  const {
+    downloads,
+    serverQueueList,
+    movies,
+    series,
+    onPause,
+    onResume,
+    onPlay,
+    onDelete,
+    onCancelServerQueue,
+    onSelectMovie,
+    onSelectSeries,
+  } = props;
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<{
     id: string;
     title: string;
     subTitle?: string;
     isCompleted: boolean;
   } | null>(null);
+  // Download on the server to cancel, once confirmed (as on the movie and series pages)
+  const [serverCancelTarget, setServerCancelTarget] = useState<UnifiedQueueItem | null>(null);
 
   const localDownloadList = useMemo(() => {
     return Object.values(downloads).sort((a, b) => {
@@ -153,13 +180,14 @@ export function DownloadsView({
 
   const serverSeriesGroups = useMemo(() => {
     const episodes = serverQueueList.filter(item => item.mediaType === 'episode');
-    const groupsMap = new Map<string, { seriesId?: number; seriesTitle: string; seriesObj?: Series; episodes: UnifiedQueueItem[] }>();
+    const groupsMap = new Map<string, { key: string; seriesId?: number; seriesTitle: string; seriesObj?: Series; episodes: UnifiedQueueItem[] }>();
 
     for (const ep of episodes) {
       const { foundSeries, canonicalSeriesId, key } = resolveSeriesForEpisode(ep, series);
 
       if (!groupsMap.has(key)) {
         groupsMap.set(key, {
+          key,
           seriesId: canonicalSeriesId,
           seriesTitle: foundSeries?.title || ep.title,
           seriesObj: foundSeries,
@@ -202,13 +230,14 @@ export function DownloadsView({
 
   const localSeriesGroups = useMemo(() => {
     const episodes = localDownloadList.filter(item => item.mediaType === 'episode');
-    const groupsMap = new Map<string, { seriesId?: number; seriesTitle: string; seriesObj?: Series; episodes: DownloadInfo[] }>();
+    const groupsMap = new Map<string, { key: string; seriesId?: number; seriesTitle: string; seriesObj?: Series; episodes: DownloadInfo[] }>();
 
     for (const ep of episodes) {
       const { foundSeries, canonicalSeriesId, key } = resolveSeriesForEpisode(ep, series);
 
       if (!groupsMap.has(key)) {
         groupsMap.set(key, {
+          key,
           seriesId: canonicalSeriesId,
           seriesTitle: foundSeries?.title || ep.title,
           seriesObj: foundSeries,
@@ -243,389 +272,296 @@ export function DownloadsView({
 
   const isEmpty = localDownloadList.length === 0 && serverQueueList.length === 0;
 
+  const canOpenSeries = (group: EpisodeGroup<unknown>) =>
+    group.seriesObj !== undefined && onSelectSeries !== undefined;
+
+  /** Buttons of a local episode: play and delete when it is on disk, else pause/resume and cancel. */
+  const renderLocalEpisodeActions = (
+    dl: DownloadInfo,
+    seriesTitle: string,
+    title: string,
+    tag: string
+  ): ReactNode => {
+    if (dl.status === 'completed') {
+      return (
+        <>
+          {dl.path && (
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Play size={14} fill="currentColor" aria-hidden="true" />}
+              onClick={() => onPlay(dl.path!, `${seriesTitle} ${tag}`)}
+              aria-label={`Lancer ${title}`}
+            >
+              Lancer
+            </Button>
+          )}
+          <DownloadAction
+            label="Supprimer de cet ordinateur"
+            icon={<Trash2 size={16} aria-hidden="true" />}
+            onClick={() => setDeleteConfirmTarget({ id: dl.id, title: seriesTitle, subTitle: title, isCompleted: true })}
+            destructive
+          />
+        </>
+      );
+    }
+    return (
+      <>
+        {dl.status === 'downloading' && (
+          <DownloadAction
+            label="Mettre en pause"
+            icon={<Pause size={16} aria-hidden="true" />}
+            onClick={() => onPause(dl.id)}
+          />
+        )}
+        {(dl.status === 'paused' || dl.status === 'error') && (
+          <DownloadAction
+            label="Reprendre le téléchargement"
+            icon={<Play size={16} aria-hidden="true" />}
+            onClick={() => onResume(dl.id)}
+          />
+        )}
+        <DownloadAction
+          label="Annuler le téléchargement"
+          icon={<X size={16} aria-hidden="true" />}
+          onClick={() => setDeleteConfirmTarget({ id: dl.id, title: seriesTitle, subTitle: title, isCompleted: false })}
+          destructive
+        />
+      </>
+    );
+  };
+
+  const renderServerEpisodeActions = (ep: UnifiedQueueItem): ReactNode =>
+    onCancelServerQueue && (
+      <DownloadAction
+        label="Annuler le téléchargement sur le serveur"
+        icon={<X size={16} aria-hidden="true" />}
+        onClick={() => setServerCancelTarget(ep)}
+        destructive
+      />
+    );
+
+  /** Compact line of an episode inside a group: "S01E02 Titre", figures, bar, actions. */
+  const renderLocalEpisode = (dl: DownloadInfo, seriesTitle: string): PresenceItem => {
+    const { title, tag, label } = describeEpisode(dl);
+    const view = describeLocalDownload(dl);
+    return {
+      key: dl.id,
+      node: (
+        <DownloadRow
+          variant="episode"
+          title={label}
+          status={view.status}
+          details={view.figures}
+          progress={view.progress}
+          state={view.state}
+          actions={renderLocalEpisodeActions(dl, seriesTitle, title, tag)}
+        />
+      ),
+    };
+  };
+
+  const renderServerEpisode = (ep: UnifiedQueueItem): PresenceItem => {
+    const { label } = describeEpisode(ep);
+    const view = describeServerItem(ep);
+    return {
+      key: ep.id,
+      node: (
+        <DownloadRow
+          variant="episode"
+          title={label}
+          status={view.status}
+          details={view.figures}
+          progress={view.progress}
+          state={view.state}
+          actions={renderServerEpisodeActions(ep)}
+        />
+      ),
+    };
+  };
+
+  /** Series with a single episode: one row, nothing to unfold; the row opens the series page. */
+  const renderSingleEpisodeRow = (
+    group: EpisodeGroup<unknown>,
+    episode: { label: string },
+    view: ReturnType<typeof describeServerItem>,
+    actions: ReactNode
+  ): ReactNode => {
+    const { seriesObj } = group;
+    return (
+      <DownloadRow
+        title={group.seriesTitle}
+        subtitle={episode.label}
+        status={view.status}
+        details={view.figures}
+        progress={view.progress}
+        state={view.state}
+        leading={<DownloadThumb src={seriesObj ? getImageUrl(seriesObj, 'poster') : null} kind="series" />}
+        onOpen={
+          canOpenSeries(group) && seriesObj && onSelectSeries
+            ? trigger => onSelectSeries(seriesObj, trigger)
+            : undefined
+        }
+        openLabel="Voir la fiche de la série"
+        seriesId={seriesObj?.id}
+        actions={actions}
+      />
+    );
+  };
+
+  const localItems: PresenceItem[] = [
+    ...localMovies.map(dl => ({
+      key: dl.id,
+      node: (
+        <DownloadItem
+          download={dl}
+          movie={movies.find(m => m.id === dl.mediaId)}
+          onSelectMovie={onSelectMovie}
+          onPause={onPause}
+          onResume={onResume}
+          onPlay={onPlay}
+          onDelete={onDelete}
+        />
+      ),
+    })),
+    ...localSeriesGroups.map(group => {
+      const key = `local-${group.key}`;
+      if (group.episodes.length === 1) {
+        const dl = group.episodes[0];
+        const { title, tag, label } = describeEpisode(dl);
+        return {
+          key,
+          node: renderSingleEpisodeRow(
+            group,
+            { label },
+            describeLocalDownload(dl),
+            renderLocalEpisodeActions(dl, group.seriesTitle, title, tag)
+          ),
+        };
+      }
+
+      const { progress, state, active } = localGroupProgress(group.episodes);
+      return {
+        key,
+        node: (
+          <SeriesGroup
+            seriesTitle={group.seriesTitle}
+            seriesObj={group.seriesObj}
+            onSelectSeries={onSelectSeries}
+            episodes={group.episodes.map(dl => renderLocalEpisode(dl, group.seriesTitle))}
+            summary={describeGroupSummary(group.episodes.length)}
+            progress={progress}
+            state={state}
+            defaultOpen={active > 0}
+          />
+        ),
+      };
+    }),
+  ];
+
+  const serverItems: PresenceItem[] = [
+    ...serverMovies.map(queueItem => {
+      const movie = movies.find(m => m.id === queueItem.mediaId);
+      const view = describeServerItem(queueItem);
+      return {
+        key: queueItem.id,
+        node: (
+          <DownloadRow
+            title={queueItem.title}
+            status={view.status}
+            details={view.figures}
+            progress={view.progress}
+            state={view.state}
+            leading={<DownloadThumb src={movie ? getImageUrl(movie, 'poster') : null} kind="movie" />}
+            onOpen={movie && onSelectMovie ? trigger => onSelectMovie(movie, trigger) : undefined}
+            openLabel="Voir la fiche du film"
+            movieId={movie && onSelectMovie ? movie.id : undefined}
+            actions={renderServerEpisodeActions(queueItem)}
+          />
+        ),
+      };
+    }),
+    ...serverSeriesGroups.map(group => {
+      const key = `server-${group.key}`;
+      if (group.episodes.length === 1) {
+        const ep = group.episodes[0];
+        return {
+          key,
+          node: renderSingleEpisodeRow(
+            group,
+            describeEpisode(ep),
+            describeServerItem(ep),
+            renderServerEpisodeActions(ep)
+          ),
+        };
+      }
+
+      return {
+        key,
+        node: (
+          <SeriesGroup
+            seriesTitle={group.seriesTitle}
+            seriesObj={group.seriesObj}
+            onSelectSeries={onSelectSeries}
+            episodes={group.episodes.map(renderServerEpisode)}
+            summary={describeGroupSummary(group.episodes.length)}
+            progress={serverGroupProgress(group.episodes)}
+            defaultOpen
+          />
+        ),
+      };
+    }),
+  ];
+
   return (
-    <div className="downloads-view">
+    <div className="mx-auto flex max-w-(--view-narrow-width) flex-col gap-8">
       {isEmpty ? (
-        <p className="loading-state">Aucun téléchargement en cours.</p>
+        <div className="mx-auto mt-24 flex max-w-[28rem] flex-col items-center gap-1 text-center">
+          <p className="m-0 text-base leading-[1.375] font-semibold text-fg">Aucun téléchargement</p>
+          <p className="m-0 text-sm leading-[1.5] text-balance text-fg-secondary">
+            Les films et les épisodes que vous téléchargez apparaissent ici, avec ceux que le serveur
+            est en train de récupérer.
+          </p>
+        </div>
       ) : (
         <>
-          {/* Server Downloads (Unified Radarr & Sonarr) */}
-          {serverQueueList.length > 0 && (
-            <div className="downloads-section">
-              <h3 className="downloads-section-title">
-                Téléchargements sur le serveur
-                <Badge variant="server">{serverQueueList.length}</Badge>
-              </h3>
-              <div className="downloads-list">
-                {/* Server Movies */}
-                {serverMovies.map(queueItem => {
-                  const movie = movies.find(m => m.id === queueItem.mediaId);
-                  const title = queueItem.title;
-                  const posterUrl = movie ? getImageUrl(movie, 'poster') : null;
-                  const progress =
-                    queueItem.size > 0
-                      ? Math.round(((queueItem.size - queueItem.sizeleft) / queueItem.size) * 100)
-                      : 0;
-                  const downloaded = queueItem.size - queueItem.sizeleft;
-                  const sizeStr = `${formatSize(downloaded)} / ${formatSize(queueItem.size)}`;
-                  const isClickable = !!movie;
-
-                  const handleServerMovieClick = () => {
-                    if (movie && onSelectMovie) onSelectMovie(movie);
-                  };
-
-                  const handleServerMovieKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleServerMovieClick();
-                    }
-                  };
-
-                  const posterEl = posterUrl ? (
-                    <img src={posterUrl} alt="" className="dl-poster" />
-                  ) : (
-                    <div className="dl-poster dl-poster--placeholder">
-                      <Film size={18} />
-                    </div>
-                  );
-
-                  return (
-                    <div
-                      key={queueItem.id}
-                      className={`download-item ${isClickable ? 'is-clickable' : ''}`.trim()}
-                      {...(isClickable && {
-                        role: 'button',
-                        tabIndex: 0,
-                        onClick: handleServerMovieClick,
-                        onKeyDown: handleServerMovieKeyDown,
-                        title: 'Cliquer pour voir les détails',
-                      })}
-                    >
-                      {posterEl}
-
-                      <div className="dl-main">
-                        <div className="dl-header-row">
-                          <h4 title={title}>{title}</h4>
-                          <div className="dl-actions">
-                            <span className="dl-percentage dl-percentage--server">{progress}%</span>
-                            {onCancelServerQueue && (
-                              <IconButton
-                                icon={<X size={15} />}
-                                variant="danger"
-                                size="sm"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onCancelServerQueue(queueItem);
-                                }}
-                                title="Annuler le téléchargement sur le serveur"
-                                aria-label="Annuler le téléchargement sur le serveur"
-                              />
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="dl-progress-row">
-                          <ProgressBar value={progress} variant="server" size="md" />
-                        </div>
-
-                        <div className="dl-meta-row">
-                          <span className="dl-stats">
-                            <span>{sizeStr}</span>
-                            {queueItem.timeleft && <span className="dl-separator">•</span>}
-                            {queueItem.timeleft && <span>Temps restant : {queueItem.timeleft}</span>}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Server Series (Grouped by series into a single block) */}
-                {serverSeriesGroups.map(group => {
-                  return (
-                    <div key={`server-series-${group.seriesId || group.seriesTitle}`} className="download-series-group">
-                      <SeriesGroupHeader
-                        seriesObj={group.seriesObj}
-                        seriesTitle={group.seriesTitle}
-                        episodeCount={group.episodes.length}
-                        onSelectSeries={onSelectSeries}
-                      />
-
-                      <div className="download-series-episodes">
-                        {group.episodes.map(ep => {
-                          const progress =
-                            ep.size > 0
-                              ? Math.round(((ep.size - ep.sizeleft) / ep.size) * 100)
-                              : 0;
-                          const downloaded = ep.size - ep.sizeleft;
-                          const sizeStr = `${formatSize(downloaded)} / ${formatSize(ep.size)}`;
-                          const sNum = ep.seasonNumber ?? 1;
-                          const eNum = ep.episodeNumber ?? 1;
-                          const epTitle = getEpisodeDisplayTitle(ep.subTitle, ep.episodeNumber);
-                          const hasSpecificTitle = epTitle && epTitle.toLowerCase() !== `épisode ${eNum}`.toLowerCase();
-                          const subText = hasSpecificTitle ? `Saison ${sNum}, épisode ${eNum}` : `Saison ${sNum}`;
-
-                          return (
-                            <div key={ep.id} className="download-series-ep-row">
-                              <div className="dl-ep-main">
-                                <div className="dl-ep-header-row">
-                                  <div className="dl-ep-title-group">
-                                    <span className="dl-ep-title" title={epTitle}>
-                                      {epTitle}
-                                    </span>
-                                    <span className="dl-ep-sub">{subText}</span>
-                                  </div>
-                                  <div className="dl-ep-actions">
-                                    <span className="dl-percentage dl-percentage--server">{progress}%</span>
-                                    {onCancelServerQueue && (
-                                      <IconButton
-                                        icon={<X size={15} />}
-                                        variant="danger"
-                                        size="sm"
-                                        onClick={() => onCancelServerQueue(ep)}
-                                        title="Annuler le téléchargement sur le serveur"
-                                        aria-label="Annuler le téléchargement sur le serveur"
-                                      />
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="dl-ep-progress-row">
-                                  <ProgressBar value={progress} variant="server" size="md" />
-                                </div>
-
-                                <div className="dl-ep-meta-row">
-                                  <span className="dl-ep-stats">
-                                    <span>{sizeStr}</span>
-                                    {ep.timeleft && <span className="dl-separator">•</span>}
-                                    {ep.timeleft && <span>{ep.timeleft}</span>}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Local Downloads */}
-          <div className="downloads-section">
-            {serverQueueList.length > 0 && (
-              <h3 className="downloads-section-title">
-                Téléchargements locaux
-                {localDownloadList.length > 0 && (
-                  <Badge variant="accent">{localDownloadList.length}</Badge>
-                )}
-              </h3>
-            )}
-
-            {localDownloadList.length === 0 && serverQueueList.length > 0 ? (
-              <p
-                style={{
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.9rem',
-                  margin: '10px 0',
-                }}
-              >
-                Aucun téléchargement local.
-              </p>
+          <section className={SECTION} aria-labelledby="downloads-local-title">
+            <SectionHeading id="downloads-local-title" title="Sur cet ordinateur" count={localDownloadList.length} />
+            {localItems.length === 0 ? (
+              <p className="m-0 text-sm leading-[1.5] text-fg-secondary">Rien n’est encore téléchargé sur cet ordinateur.</p>
             ) : (
-              <div className="downloads-list">
-                {/* Local Movies */}
-                {localMovies.map(dl => {
-                  const movie = movies.find(m => m.id === dl.mediaId);
-                  return (
-                    <DownloadItem
-                      key={dl.id}
-                      download={dl}
-                      movie={movie}
-                      onSelectMovie={onSelectMovie}
-                      onPause={onPause}
-                      onResume={onResume}
-                      onPlay={onPlay}
-                      onDelete={onDelete}
-                    />
-                  );
-                })}
-
-                {/* Local Series (Grouped by series into a single block) */}
-                {localSeriesGroups.map(group => {
-                  return (
-                    <div key={`local-series-${group.seriesId || group.seriesTitle}`} className="download-series-group">
-                      <SeriesGroupHeader
-                        seriesObj={group.seriesObj}
-                        seriesTitle={group.seriesTitle}
-                        episodeCount={group.episodes.length}
-                        onSelectSeries={onSelectSeries}
-                      />
-
-                      <div className="download-series-episodes">
-                        {group.episodes.map(dl => {
-                          const isCompleted = dl.status === 'completed';
-                          const isDownloading = dl.status === 'downloading';
-                          const isPaused = dl.status === 'paused';
-                          const sNum = dl.seasonNumber ?? 1;
-                          const eNum = dl.episodeNumber ?? 1;
-                          const epTag = getEpisodeTag(dl.seasonNumber, dl.episodeNumber);
-                          const epTitle = getEpisodeDisplayTitle(dl.subTitle, dl.episodeNumber);
-                          const hasSpecificTitle = epTitle && epTitle.toLowerCase() !== `épisode ${eNum}`.toLowerCase();
-                          const subText = hasSpecificTitle ? `Saison ${sNum}, épisode ${eNum}` : `Saison ${sNum}`;
-
-                          return (
-                            <div key={dl.id} className="download-series-ep-row">
-                              <div className="dl-ep-main">
-                                <div className="dl-ep-header-row">
-                                  <div className="dl-ep-title-group">
-                                    <span className="dl-ep-title" title={epTitle}>
-                                      {epTitle}
-                                    </span>
-                                    <span className="dl-ep-sub">{subText}</span>
-                                  </div>
-
-                                  <div className="dl-ep-actions">
-                                    {!isCompleted && (
-                                      <span className="dl-percentage dl-percentage--local">
-                                        {dl.progress}%
-                                      </span>
-                                    )}
-
-                                    {isDownloading && (
-                                      <>
-                                        <IconButton
-                                          icon={<Pause size={15} fill="currentColor" />}
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => onPause(dl.id)}
-                                          title="Pause"
-                                          aria-label="Mettre en pause"
-                                        />
-                                        <IconButton
-                                          icon={<X size={15} />}
-                                          variant="danger"
-                                          size="sm"
-                                          onClick={() => onDelete(dl.id, false)}
-                                          title="Annuler le téléchargement"
-                                          aria-label="Annuler le téléchargement"
-                                        />
-                                      </>
-                                    )}
-
-                                    {isPaused && (
-                                      <>
-                                        <IconButton
-                                          icon={<Play size={15} fill="currentColor" />}
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => onResume(dl.id)}
-                                          title="Reprendre"
-                                          aria-label="Reprendre le téléchargement"
-                                        />
-                                        <IconButton
-                                          icon={<X size={15} />}
-                                          variant="danger"
-                                          size="sm"
-                                          onClick={() => onDelete(dl.id, false)}
-                                          title="Annuler le téléchargement"
-                                          aria-label="Annuler le téléchargement"
-                                        />
-                                      </>
-                                    )}
-
-                                    {isCompleted && dl.path && (
-                                      <Button
-                                        variant="primary"
-                                        size="sm"
-                                        leftIcon={<Play size={15} fill="currentColor" />}
-                                        onClick={() => onPlay(dl.path!, `${group.seriesTitle} ${epTag}`)}
-                                      >
-                                        Lancer
-                                      </Button>
-                                    )}
-
-                                    {isCompleted && (
-                                      <IconButton
-                                        icon={<Trash2 size={15} />}
-                                        variant="danger"
-                                        size="sm"
-                                        onClick={() =>
-                                          setDeleteConfirmTarget({
-                                            id: dl.id,
-                                            title: group.seriesTitle,
-                                            subTitle: epTitle,
-                                            isCompleted: true,
-                                          })
-                                        }
-                                        title="Supprimer du disque"
-                                        aria-label="Supprimer du disque local"
-                                      />
-                                    )}
-                                  </div>
-                                </div>
-
-                                {!isCompleted && (
-                                  <div className="dl-ep-progress-row">
-                                    <ProgressBar
-                                      value={dl.progress}
-                                      isPaused={isPaused}
-                                      size="md"
-                                    />
-                                  </div>
-                                )}
-
-                                <div className="dl-ep-meta-row">
-                                  {isCompleted ? (
-                                    <span className="dl-ep-stats dl-stats--completed">
-                                      <span>{dl.stats || 'Sur le disque'}</span>
-                                    </span>
-                                  ) : (
-                                    <span className="dl-ep-stats">
-                                      <span>{dl.sizeStr || dl.stats}</span>
-                                      {isDownloading && dl.speed && <span className="dl-separator">•</span>}
-                                      {isDownloading && dl.speed && <span>{dl.speed}</span>}
-                                      {isDownloading && dl.timeRemaining && <span className="dl-separator">•</span>}
-                                      {isDownloading && dl.timeRemaining && <span>Reste {dl.timeRemaining}</span>}
-                                      {isPaused && <span className="dl-separator">•</span>}
-                                      {isPaused && <span className="dl-paused-label">En pause</span>}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <PresenceList items={localItems} className={DL_LIST} />
             )}
-          </div>
+          </section>
+
+          {serverItems.length > 0 && (
+            <section className={SECTION} aria-labelledby="downloads-server-title">
+              <SectionHeading id="downloads-server-title" title="Sur le serveur" count={serverQueueList.length} />
+              <PresenceList items={serverItems} className={DL_LIST} />
+            </section>
+          )}
         </>
       )}
 
-      {/* Delete Confirmation Modal for completed local series episodes */}
+      {/* Episodes on this computer: delete a finished one, or cancel one in progress
+          (the partial file goes too, as for movies) */}
       <ConfirmModal
         isOpen={!!deleteConfirmTarget}
-        title="Supprimer le téléchargement"
+        title={deleteConfirmTarget?.isCompleted === false ? 'Annuler le téléchargement' : 'Supprimer le téléchargement'}
         message={
           deleteConfirmTarget ? (
             <>
-              Voulez-vous vraiment supprimer{' '}
+              {deleteConfirmTarget.isCompleted ? 'Voulez-vous vraiment supprimer' : 'Voulez-vous vraiment annuler le téléchargement de'}{' '}
               <strong>
                 {deleteConfirmTarget.title}
                 {deleteConfirmTarget.subTitle ? ` (${deleteConfirmTarget.subTitle})` : ''}
-              </strong>{' '}
-              de votre disque local&nbsp;?
+              </strong>
+              {deleteConfirmTarget.isCompleted ? ' de votre disque local' : ''}&nbsp;?
             </>
           ) : ''
         }
-        confirmLabel="Supprimer"
+        confirmLabel={deleteConfirmTarget?.isCompleted === false ? 'Annuler le téléchargement' : 'Supprimer'}
+        cancelLabel={deleteConfirmTarget?.isCompleted === false ? 'Conserver' : undefined}
         variant="danger"
         onConfirm={() => {
           if (deleteConfirmTarget) {
@@ -634,6 +570,31 @@ export function DownloadsView({
           }
         }}
         onClose={() => setDeleteConfirmTarget(null)}
+      />
+
+      <ConfirmModal
+        isOpen={!!serverCancelTarget}
+        title="Annuler le téléchargement sur le serveur"
+        message={
+          serverCancelTarget ? (
+            <>
+              Voulez-vous vraiment annuler le téléchargement de{' '}
+              <strong>
+                {serverCancelTarget.title}
+                {serverCancelTarget.subTitle ? ` (${serverCancelTarget.subTitle})` : ''}
+              </strong>{' '}
+              sur le serveur&nbsp;?
+            </>
+          ) : ''
+        }
+        confirmLabel="Annuler le téléchargement"
+        cancelLabel="Conserver"
+        variant="danger"
+        onConfirm={() => {
+          if (serverCancelTarget) onCancelServerQueue?.(serverCancelTarget);
+          setServerCancelTarget(null);
+        }}
+        onClose={() => setServerCancelTarget(null)}
       />
     </div>
   );

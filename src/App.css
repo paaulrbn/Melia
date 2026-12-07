@@ -1,22 +1,131 @@
 /* ==========================================================================
-   Melia Stylesheet — Cascade & Layer Organization
+   Melia Stylesheet: Tailwind theme and utilities, then the hand-written styles
    ========================================================================== */
 
+/* Layer order: Tailwind's theme variables, then the hand-written styles, then the
+   utilities, so a utility put on an element wins over the older rules it replaces. No
+   preflight: the hand-written base styles stay in charge of the reset. */
+@layer theme, legacy, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
 /* 1. Foundations */
-@import './styles/variables.css';
-@import './styles/base.css';
+@import './styles/variables.css' layer(legacy);
+@import './styles/base.css' layer(legacy);
 
 /* 2. UI Primitives & Design System */
-@import './styles/ui.css';
+@import './styles/ui.css' layer(legacy);
 
 /* 3. Structure & Layout */
-@import './styles/layout.css';
+@import './styles/layout.css' layer(legacy);
 
-/* 4. Functional Domains */
-@import './styles/movies.css';
-@import './styles/modals.css';
-@import './styles/downloads.css';
-@import './styles/settings.css';
-@import './styles/status.css';
-@import './styles/update.css';
-@import './styles/changelog.css';
+/* Variant for what changes inside a clickable download row (the episode number turning into a
+   play icon): the row is under the pointer, but not on one of its buttons, or its title has the
+   keyboard focus. */
+@custom-variant episode-active (:is(.dl-row.is-clickable:is(:hover:not(:has(.dl-row-actions>:hover)),:has(>.dl-row-text>.dl-row-hit:focus-visible))) &);
+
+/* States of the app shell (components/layout): the sidebar hidden, the macOS window material,
+   a window under 1000px, less transparency asked for, and a trackpad swipe back in progress
+   (its progress is written on an ancestor of the back button). */
+@custom-variant sidebar-collapsed (:is(.is-sidebar-collapsed) &);
+@custom-variant macos (:root.is-macos &);
+@custom-variant narrow (@media (max-width: 999px));
+@custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
+@custom-variant back-swipe (:where([data-back-swipe]) &);
+
+/* Narrow content area of a movie or series page, measured on its hero or body container */
+@custom-variant detail-narrow {
+  @container (max-width: 560px) {
+    @slot;
+  }
+}
+
+@custom-variant detail-medium {
+  @container (max-width: 720px) {
+    @slot;
+  }
+}
+
+/* Theme: Tailwind's defaults are dropped for colours, font sizes, radii, curves, fonts,
+   shadows and blurs, and replaced with the app's own. Spacing keeps Tailwind's 4px step
+   (p-2 = 8px, p-3 = 12px, p-4 = 16px, p-6 = 24px, p-8 = 32px, p-12 = 48px). */
+@theme static {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --ease-*: initial;
+  --font-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+
+  /* Fonts: the system font (SF Pro on macOS) */
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Font sizes (Major Third scale) */
+  --text-2xs: 0.75rem;    /* 12px: badges, micro labels */
+  --text-xs: 0.8125rem;   /* 13px */
+  --text-sm: 0.875rem;    /* 14px */
+  --text-base: 1rem;      /* 16px */
+  --text-md: 1.125rem;    /* 18px */
+  --text-lg: 1.25rem;     /* 20px: subtitles */
+  --text-xl: 1.5625rem;   /* 25px: section headings */
+  --text-2xl: 1.953rem;   /* 31px: main views */
+
+  /* Corner radii: rounder controls, capsules for toolbar items and buttons */
+  --radius-xs: 4px;     /* Checkboxes, key hints */
+  --radius-sm: 8px;     /* Small fields, small icon buttons */
+  --radius-md: 10px;    /* Fields, pop-up buttons */
+  --radius-lg: 14px;    /* Cards inside a sheet */
+  --radius-sheet: 26px; /* Modals and confirmations */
+  --radius-pill: 999px; /* Push buttons, search field, toolbar buttons */
+
+  /* Curves */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: ease-in-out;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --blur-small: 2px;
+}
+
+/* Colours, read from the design tokens (variables.css) so platform overrides still apply */
+@theme inline {
+  --color-page: var(--bg-base);
+  --color-sheet: var(--bg-surface-solid);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-tertiary: var(--text-tertiary);
+  --color-fg-placeholder: var(--text-placeholder);
+
+  --color-icon: var(--icon-primary);
+  --color-icon-hover: var(--icon-hover);
+  --color-icon-secondary: var(--icon-secondary);
+  --color-icon-tertiary: var(--icon-tertiary);
+  --color-icon-disabled: var(--icon-disabled);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-fill-primary: var(--fill-primary);
+  --color-fill-primary-hover: var(--fill-primary-hover);
+
+  --color-line-subtle: var(--border-subtle);
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+
+  --color-glass: var(--glass-fill);
+  --color-glass-hover: var(--glass-fill-hover);
+  --color-glass-active: var(--glass-fill-active);
+  --color-glass-edge: var(--glass-edge);
+
+  --shadow-glass: var(--glass-highlight), var(--glass-shadow);
+  --shadow-sheet: var(--sheet-shadow);
+}

@@ -130,6 +130,35 @@ pub async fn open_folder(state: tauri::State<'_, RuntimeState>, path: String) ->
     .await?
 }
 
+/// Letterboxd page of a movie, from its TMDB id: the only address the page can open.
+pub fn letterboxd_url(tmdb_id: u64) -> String {
+    format!("https://letterboxd.com/tmdb/{tmdb_id}/")
+}
+
+#[tauri::command]
+pub async fn open_letterboxd(tmdb_id: u64) -> Result<(), String> {
+    if tmdb_id == 0 {
+        return Err("Identifiant TMDB manquant".to_string());
+    }
+    let url = letterboxd_url(tmdb_id);
+    run_blocking(move || {
+        #[cfg(target_os = "macos")]
+        let mut command = Command::new("open");
+        #[cfg(target_os = "windows")]
+        let mut command = {
+            let mut command = Command::new("rundll32");
+            command.arg("url.dll,FileProtocolHandler");
+            command
+        };
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        let mut command = Command::new("xdg-open");
+
+        command.arg(&url).spawn().map_err(|e| e.to_string())?;
+        Ok(())
+    })
+    .await?
+}
+
 #[tauri::command]
 pub async fn check_file_exists(state: tauri::State<'_, RuntimeState>, path: String) -> Result<bool, String> {
     let roots = state.allowed_roots();
@@ -151,18 +180,6 @@ pub async fn delete_file(state: tauri::State<'_, RuntimeState>, path: String) ->
         Ok(())
     })
     .await?
-}
-
-#[tauri::command]
-pub async fn get_file_size(state: tauri::State<'_, RuntimeState>, path: String) -> Result<Option<u64>, String> {
-    let roots = state.allowed_roots();
-    run_blocking(move || {
-        ensure_under_roots(&path, &roots)
-            .ok()
-            .and_then(|p| std::fs::metadata(p).ok())
-            .map(|m| m.len())
-    })
-    .await
 }
 
 #[derive(serde::Serialize, Clone, Debug)]
@@ -319,6 +336,11 @@ fn parse_episode_info(file_name: &str, file_path: &std::path::Path) -> Option<(u
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn letterboxd_url_from_tmdb_id() {
+        assert_eq!(letterboxd_url(550), "https://letterboxd.com/tmdb/550/");
+    }
 
     #[test]
     fn parses_sxxexx_with_title() {

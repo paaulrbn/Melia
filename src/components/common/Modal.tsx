@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from '../ui';
+import { MODAL_BACKDROP_ANIMATED, MODAL_CLOSE, MODAL_CONTENT } from './modalClasses';
 
 interface ModalProps {
   readonly isOpen: boolean;
@@ -18,8 +19,8 @@ export function Modal({
   isOpen,
   onClose,
   children,
-  contentClassName = 'modal-content',
-  backdropClassName = '',
+  contentClassName = MODAL_CONTENT,
+  backdropClassName = MODAL_BACKDROP_ANIMATED,
   contentStyle,
   showCloseButton = true,
   closeOnEscape = true,
@@ -68,14 +69,14 @@ export function Modal({
       ref={dialogRef}
       open
       aria-modal="true"
-      className={`modal-backdrop ${backdropClassName}`.trim()}
+      className={backdropClassName}
     >
       {showCloseButton && (
         <IconButton
           icon={<X size={20} />}
           onClick={onClose}
           aria-label="Fermer"
-          className="close-btn"
+          className={MODAL_CLOSE}
           shape="circle"
           size="lg"
         />

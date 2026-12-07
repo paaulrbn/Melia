@@ -2,52 +2,69 @@
    Design Tokens & CSS Variables
    ========================================================================== */
 :root {
-  /* Colors & Surfaces */
-  --bg-base: #0a0a0a;
-  --bg-surface: rgba(10, 10, 10, 0.7);
-  --bg-surface-solid: #141414; /* Modals: lighter than the cards they cover */
-  --surface-1: #111111;   /* Cards */
-  --surface-2: #1a1a1a;   /* Fields, lists */
-  --surface-3: #242424;   /* Hover */
-  --surface-4: #2e2e2e;   /* Strong hover */
-  --border-strong: #5e5e5e; /* Field outlines, 3:1 on the background */
+  /* Colors & Surfaces: dark enough for the posters to stand out, neutral greys, each step
+     clearly apart */
+  --bg-base: #141414;     /* Window content */
+  --bg-base-rgb: 20 20 20; /* Same colour as channels, for scrims and translucent bars */
+  --bg-surface-solid: #262626; /* Modals: lighter than the cards they cover */
+  --surface-1: #1e1e1e;   /* Cards, grouped sections (settings, downloads) */
+  --surface-2: #2a2a2a;   /* Fields, lists, nested rows */
+  --surface-3: #343434;   /* Hover */
+  --surface-4: #3e3e3e;   /* Strong hover */
+  --border-strong: #6c6c6c; /* Field outlines, 3.2:1 on a card (--surface-1), 3.5:1 on the background */
   --border-default: rgba(255, 255, 255, 0.12); /* Quiet outline of a control at rest */
-  --border-subtle: rgba(255, 255, 255, 0.07);  /* Layout separators: sidebar edge, under the top row */
-  --text-primary: rgba(255, 255, 255, 0.95);
-  --text-secondary: rgba(255, 255, 255, 0.7);
-  --text-tertiary: rgba(255, 255, 255, 0.45);
-  --text-placeholder: rgba(255, 255, 255, 0.5); /* Placeholders and key hints, 5.2:1 on --surface-2 */
+  --border-subtle: rgba(255, 255, 255, 0.08);  /* Separators: card edges, rows inside a card, sidebar edge */
+  /* Text and icon greys are opaque: icons take the text colour, and a translucent stroke
+     gets darker where two of its lines cross */
+  --text-primary: #f3f3f3;
+  --text-secondary: #b9b9b9;    /* 6.4:1 on --surface-3 */
+  --text-tertiary: #9e9e9e;     /* 5.4:1 on --surface-2, 4.6:1 on --surface-3 */
+  --text-placeholder: #a2a2a2;  /* Placeholders and key hints, 5.6:1 on --surface-2 */
+  --icon-primary: #f3f3f3;   /* = --text-primary */
+  --icon-hover: #d0d0d0;     /* = --sidebar-text-hover */
+  --icon-secondary: #b9b9b9; /* = --text-secondary */
+  --icon-tertiary: #9e9e9e;  /* = --text-tertiary */
+  --icon-disabled: #525252;
   --accent-primary: #E50914; /* Cinematic Red */
-  --fill-primary: #ffffff;       /* Main action of a page (Play): --bg-base text, 19.8:1 */
-  --fill-primary-hover: #e0e0e0; /* Its hover: slightly grey, solid, --bg-base text 15:1 */
-  --accent-text: #ff3b44;    /* Red for small text, 4.5:1 on the background */
-  --danger: #ff4d4f;         /* Errors and destructive actions */
-  --accent-server: #0071eb;
+  --fill-primary: #ffffff;       /* Main action of a page (Play): --bg-base text, 16.7:1 */
+  --fill-primary-hover: #e0e0e0; /* Its hover: slightly grey, solid, --bg-base text 12.6:1 */
+  --accent-text: #ff6870;    /* Red for small text, 4.5:1 up to a sheet (--bg-surface-solid) */
+  --danger: #ff6b6d;         /* Errors and destructive actions, 4.6:1 on a sheet, 5:1 on a card */
 
   /* Status Colors */
   --status-local: #22c55e;
   --status-server: #3b82f6;
-  --status-unavailable: #6b7280;
 
-  /* Typography: Outfit in Sentence Case / Title Case */
-  --font-heading: 'Outfit Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Outfit Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Outfit Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Fonts, font sizes, corner radii and curves are Tailwind theme values (App.css) */
 
-  /* Modular Scale (Major Third 1.250) */
-  --text-2xs: 0.75rem;    /* 12px - badges, micro labels */
-  --text-xs: 0.8125rem;   /* 13px */
-  --text-sm: 0.875rem;    /* 14px */
-  --text-base: 1rem;      /* 16px */
-  --text-md: 1.125rem;    /* 18px */
-  --text-lg: 1.25rem;     /* 20px - h3/subtitles */
-  --text-xl: 1.5625rem;   /* 25px - h2/section headings */
-  --text-2xl: 1.953rem;   /* 31px - h1/main views */
-  --text-3xl: 2.441rem;   /* 39px - hero/modal title */
+  /* Glass: light translucent fills, a hairline edge and a soft highlight on top */
+  --glass-fill: rgb(255 255 255 / 0.07);
+  --glass-fill-hover: rgb(255 255 255 / 0.12);
+  --glass-fill-active: rgb(255 255 255 / 0.16);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  --sheet-shadow: 0 24px 64px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(255 255 255 / 0.16);
+
+  /* Keyboard focus: the system accent where WebKit exposes it, macOS blue otherwise */
+  --focus-ring-color: rgb(10 132 255 / 0.75);
+  --focus-ring: 3px solid var(--focus-ring-color);
+  --focus-ring-offset: 1px;
+
+  /* Sidebar flush with the window edges */
+  --sidebar-row-height: 32px;     /* Main entries (Films, Séries…): the whole row is the target */
+  --sidebar-subrow-height: 28px;  /* Library groups under "Films" and "Séries" */
+  --sidebar-row-inset: 8px;       /* Selection inset from the sidebar edges */
+  --sidebar-row-padding: 10px;    /* Inline padding inside a row, before the icon */
+  --sidebar-row-gap: 8px;         /* Icon to label */
+  --sidebar-row-radius: 8px;      /* Selected fill and focus ring */
+  --sidebar-fill: var(--surface-1);          /* Opaque by default (Windows, Linux) */
+  --sidebar-text: var(--text-tertiary);      /* Entries at rest */
+  --sidebar-text-hover: #d0d0d0;
+  --sidebar-text-active: var(--text-primary);
+  --sidebar-selected-fill: rgb(255 255 255 / 0.1); /* Selected row */
 
   /* Harmonic Spacing Grid (4/8 Base Scale) */
-  --space-micro: 4px;     /* Micro */
-  --space-xs: 8px;        /* XS */
   --space-sm: 12px;       /* SM */
   --space-md: 16px;       /* MD */
   --space-lg: 24px;       /* LG */
@@ -58,27 +75,43 @@
   --duration-fast: 200ms;   /* Colour, opacity */
   --duration-base: 400ms;   /* Hover, small moves */
   --duration-slow: 400ms;   /* Larger moves, panels */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --transition-smooth: all var(--duration-base) var(--ease-out);
 
-  /* Motion tokens (transitions.dev scale), used by the sidebar and its toggle */
+  /* Motion tokens, used by the sidebar and its toggle */
   --duration-micro: 80ms;    /* Hover in */
   --duration-quick: 150ms;   /* Hover out, colour of a navigation row, reduced-motion fade */
-  --duration-medium: 350ms;  /* Panel close */
-  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1); /* Panels: open, close, slide */
-  --ease-in-out: ease-in-out; /* Icon swap */
-  --blur-small: 2px;
-  --panel-open-dur: var(--duration-slow);    /* 400ms */
-  --panel-close-dur: var(--duration-medium); /* 350ms: closing is quicker than opening */
-  --panel-ease: var(--ease-smooth-out);
+  /* Multiplies the durations and delays of the sidebar toggle (layout.css and useSidebar):
+     raise it to watch the motion slowed down */
+  --motion-scale: 1;
+  /* Panel slide: moves from the first frame, softly, and slows down to land. Closing is
+     a little quicker than opening. */
+  --panel-open-dur: 400ms;
+  --panel-close-dur: 350ms;
+  --panel-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
   --icon-swap-dur: 250ms;    /* Same both ways */
   --icon-swap-blur: var(--blur-small);
   --icon-swap-start-scale: 0.25;
   --icon-swap-ease: var(--ease-in-out);
-  /* Text swap soft: page title <-> back button in the top row */
+  /* Text swap: page title <-> back button in the top row */
   --text-swap-dur: var(--duration-quick); /* 150ms */
   --text-swap-blur: var(--blur-small);
   --text-swap-ease: var(--ease-in-out);
+  /* Top tabs (sidebar hidden). They share the middle of the top row with the search and are
+     never drawn over it: they come in once the search has left the middle, and fold away
+     ahead of it when it comes back (useSidebar) */
+  --top-tabs-enter-dur: 300ms;
+  --top-tabs-enter-delay: 220ms;
+  --top-tabs-exit-dur: 220ms;
+  --top-tabs-ease: cubic-bezier(0.25, 1, 0.5, 1);     /* Out-quart: settles softly */
+  --top-tabs-exit-ease: var(--ease-in-out);           /* Seen leaving, not cut off */
+  --top-tabs-stagger: 25ms;
+  --top-tabs-distance: 6px;        /* The capsule settles from a little above... */
+  --top-tabs-hidden-scale: 0.96;   /* ...and a little smaller. Opacity and transform only: no blur on glass */
+  --top-tabs-label-distance: 4px;
+  --top-tabs-label-dur: 300ms;
+  /* Tabs sliding: active pill moving between tabs */
+  --tabs-dur: 250ms;
+  --tabs-ease: var(--ease-smooth-out);
   /* Page side-by-side: movie list and movie detail page */
   --page-slide-dur: 250ms;
   --page-fade-dur: 250ms;
@@ -88,12 +121,49 @@
   --page-exit-enabled: 1;
   --page-slide-ease: var(--ease-smooth-out);
   --page-fade-ease: var(--ease-smooth-out);
-  --titlebar-height: 52px;  /* Top row: traffic lights (trafficLightPosition x 20, y 22), logo, sidebar toggle, page title and search */
+  /* Trackpad swipe: the detail page follows the fingers 1:1 (to the right when going back,
+     in from the right when going forward); the page below sits a quarter to the left and
+     dimmed while the detail page covers it. The end (duration and curve) continues the
+     gesture's speed: computed by useBackForward. */
+  --swipe-parallax: -25%;      /* Page below, when the detail page covers it */
+  --swipe-dim: 0.6;            /* Its opacity then, over the dark content background */
+  --swipe-edge-shadow-alpha: 0.45;
+  --swipe-edge-shadow: -12px 0 32px rgb(0 0 0 / var(--swipe-edge-shadow-alpha)); /* Leading edge of the moving page */
+  --titlebar-height: 52px;  /* Top row: traffic lights (trafficLightPosition x 20, y 29), logo, sidebar toggle, page title and search */
   --content-max-width: 1600px; /* Content column of the libraries */
   --view-narrow-width: 900px;  /* Content column of the downloads and settings pages */
   --detail-max-width: 1120px;  /* Content column of the movie detail page (backdrop excluded) */
   --window-controls-width: 76px; /* Window edge to the end of the traffic lights: 20 inset + 3 buttons */
-  --sidebar-width: 232px;   /* Longest entry ("Téléchargements" + badge) with room to grow */
+  --sidebar-width: 232px;   /* Longest entry ("Téléchargements" + count) with room to grow */
   --search-max-width: 26rem;  /* Page search in the top row: 416px, shrinks down to --search-min-width */
   --search-min-width: 12rem;
+  --search-collapsed-min-width: 8rem; /* Next to the top tabs (sidebar hidden), on the narrowest window */
+  /* Trailing item inside the search capsule (shortcut hint, clear button): the same gap
+     above, below and after it, so it sits concentric with the field */
+  --search-height: 36px;       /* Same as the small field (Input, inputSize sm) */
+  --search-border-width: 1px;
+  --search-inset: 6px;         /* Outer edge of the field to the item */
+  --search-item-height: calc(var(--search-height) - 2 * var(--search-inset)); /* 24px */
+
+  /* Native scrollbars, form controls and selection drawn for a dark appearance */
+  color-scheme: dark;
+}
+
+@supports (color: color-mix(in srgb, AccentColor 75%, transparent)) {
+  :root {
+    --focus-ring-color: color-mix(in srgb, AccentColor 75%, transparent);
+  }
+}
+
+/* macOS with the native window material (vibrancy) behind a transparent webview:
+   the sidebar lets it through with a light tint */
+:root.is-macos {
+  --sidebar-fill: rgb(20 20 20 / 0.55);
+}
+
+/* Less transparency asked for: opaque sidebar, as on the other platforms */
+@media (prefers-reduced-transparency: reduce) {
+  :root.is-macos {
+    --sidebar-fill: var(--surface-1);
+  }
 }

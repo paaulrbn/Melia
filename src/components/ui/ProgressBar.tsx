@@ -8,6 +8,34 @@ export interface ProgressBarProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: 'xs' | 'sm' | 'md';
 }
 
+const CONTAINER_BASE = 'w-full bg-[rgba(255,255,255,0.08)] overflow-hidden box-border';
+
+const CONTAINER_SIZES = {
+  xs: 'h-[3px] rounded-[2px]',
+  sm: 'h-1 rounded-pill',
+  md: 'h-1.5 rounded-pill',
+} as const;
+
+const MIN_WIDTHS = { xs: '3px', sm: '4px', md: '6px' } as const;
+
+const BAR_BASE = 'relative h-full rounded-[inherit] overflow-hidden [transition:width_0.3s_ease]';
+
+const VARIANT_FILLS = {
+  accent: 'bg-accent',
+  server: 'bg-(--status-server)',
+  success: 'bg-(--status-local)',
+} as const;
+
+// Moving highlight over the bar, not drawn on the success bar or while paused
+const GLOW =
+  'after:content-[""] after:absolute after:inset-0 after:pointer-events-none ' +
+  'after:bg-[linear-gradient(90deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.22)_50%,rgba(255,255,255,0)_100%)] ' +
+  'after:bg-size-[160px_100%] after:animate-[progressGlow_2s_linear_infinite]';
+
+const INDETERMINATE =
+  'w-full animate-[indeterminate_1.5s_linear_infinite] ' +
+  'bg-[linear-gradient(90deg,transparent,var(--accent-primary),transparent)]';
+
 export function ProgressBar({
   value = 0,
   variant = 'accent',
@@ -18,31 +46,19 @@ export function ProgressBar({
   ...props
 }: Readonly<ProgressBarProps>) {
   const clampedValue = Math.min(100, Math.max(0, value));
+  const minWidth = clampedValue > 0 ? MIN_WIDTHS[size] : 0;
 
-  let minWidth: string | number = 0;
-  if (clampedValue > 0) {
-    if (size === 'xs') {
-      minWidth = '3px';
-    } else if (size === 'sm') {
-      minWidth = '4px';
-    } else {
-      minWidth = '6px';
-    }
-  }
+  const containerClasses = [CONTAINER_BASE, CONTAINER_SIZES[size], className].filter(Boolean).join(' ');
 
-  const containerClasses = [
-    'ui-progress-container',
-    `ui-progress-container--${size}`,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  let fill: string = VARIANT_FILLS[variant];
+  if (isPaused) fill = 'bg-[#555555]';
+  else if (indeterminate) fill = '';
 
   const barClasses = [
-    'ui-progress-bar',
-    `ui-progress-bar--${variant}`,
-    isPaused ? 'ui-progress-bar--paused' : '',
-    indeterminate ? 'ui-progress-bar--indeterminate' : '',
+    BAR_BASE,
+    fill,
+    variant !== 'success' && !isPaused ? GLOW : '',
+    indeterminate ? INDETERMINATE : '',
   ]
     .filter(Boolean)
     .join(' ');
