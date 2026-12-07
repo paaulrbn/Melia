@@ -109,10 +109,6 @@ export async function checkFileExists(path: string): Promise<boolean> {
   return invokeSynced<boolean>('check_file_exists', { path });
 }
 
-export async function getFileSize(path: string): Promise<number | null> {
-  return invokeSynced<number | null>('get_file_size', { path });
-}
-
 export async function deleteLocalFile(path: string): Promise<void> {
   await invokeSynced('delete_file', { path });
 }

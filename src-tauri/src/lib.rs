@@ -58,7 +58,6 @@ pub fn run() {
             open_letterboxd,
             check_file_exists,
             delete_file,
-            get_file_size,
             scan_local_episodes
         ])
         .run(tauri::generate_context!())

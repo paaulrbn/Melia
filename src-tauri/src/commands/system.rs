@@ -182,18 +182,6 @@ pub async fn delete_file(state: tauri::State<'_, RuntimeState>, path: String) ->
     .await?
 }
 
-#[tauri::command]
-pub async fn get_file_size(state: tauri::State<'_, RuntimeState>, path: String) -> Result<Option<u64>, String> {
-    let roots = state.allowed_roots();
-    run_blocking(move || {
-        ensure_under_roots(&path, &roots)
-            .ok()
-            .and_then(|p| std::fs::metadata(p).ok())
-            .map(|m| m.len())
-    })
-    .await
-}
-
 #[derive(serde::Serialize, Clone, Debug)]
 pub struct ScannedEpisode {
     pub series_folder: String,
