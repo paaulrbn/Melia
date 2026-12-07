@@ -1,21 +1,55 @@
+import {
+  ArrowLeftRight,
+  Clapperboard,
+  Download,
+  FilePlus,
+  Hash,
+  LayoutGrid,
+  ListVideo,
+  Maximize2,
+  PanelLeft,
+  Search,
+  SearchCheck,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  TimerOff,
+  Zap,
+} from 'lucide-react';
 import { ChangelogRelease } from '../types';
 
 export const LATEST_CHANGELOG: ChangelogRelease = {
-  version: '0.4.0',
+  version: '0.5.0',
   groups: [
+    {
+      title: 'Nouveautés',
+      items: [
+        { icon: Sparkles, text: 'Une interface entièrement redessinée' },
+        { icon: PanelLeft, text: 'Un menu sur le côté pour passer d’une catégorie à l’autre, que vous pouvez élargir ou masquer' },
+        { icon: LayoutGrid, text: 'De nouvelles catégories de films : en téléchargement, bientôt disponibles et introuvables' },
+        { icon: Maximize2, text: 'Les films et les séries s’ouvrent en pleine page' },
+        { icon: ArrowLeftRight, text: 'Retour et avance avec la souris, le trackpad ou le clavier' },
+        { icon: Search, text: 'La recherche s’ouvre au clavier avec ⌘K sur Mac, Ctrl K sur Windows' },
+        { icon: Clapperboard, text: 'Le nom du réalisateur et un lien Letterboxd sur la fiche des films' },
+      ],
+    },
     {
       title: 'Améliorations',
       items: [
-        'Chargement de la bibliothèque plus clair',
-        'Accès direct aux paramètres si Radarr ou Sonarr n’est pas configuré',
-        'Icône sur les films manquants sur le serveur',
-        'Textes et champs plus faciles à lire',
+        { icon: Zap, text: 'Les affiches et les fiches s’affichent plus vite' },
+        { icon: FilePlus, text: 'Après l’ajout d’un film ou d’une série, sa fiche s’ouvre directement' },
+        { icon: Download, text: 'Une page Téléchargements plus lisible' },
+        { icon: ShieldCheck, text: 'Une confirmation est demandée avant chaque annulation de téléchargement' },
+        { icon: TimerOff, text: 'Le temps restant des téléchargements n’est plus affiché' },
+        { icon: Settings, text: 'Une page Paramètres plus simple, avec les dossiers proposés dans une liste' },
       ],
     },
     {
       title: 'Corrections de bugs',
       items: [
-        'Sécurité de la connexion améliorée',
+        { icon: SearchCheck, text: 'Un film continue d’être recherché après un changement de qualité' },
+        { icon: ListVideo, text: 'Les épisodes d’une série tout juste ajoutée finissent bien par s’afficher' },
+        { icon: Hash, text: 'Les tailles et les vitesses s’écrivent avec une virgule' },
       ],
     },
   ],
