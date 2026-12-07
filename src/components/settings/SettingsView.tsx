@@ -206,7 +206,7 @@ export function SettingsView({
   };
 
   const isUpdateError = Boolean(updateStatusText?.startsWith('Erreur'));
-  const version = appInfo?.version || '0.4.0';
+  const version = appInfo?.version || '0.5.0';
 
   const serverGroups = SERVER_GROUPS.map(group => {
     const titleId = `settings-${group.id}-title`;
