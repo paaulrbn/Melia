@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   ArrowLeftRight,
   Clapperboard,
   Download,
@@ -19,7 +20,7 @@ import {
 import { ChangelogRelease } from '../types';
 
 export const LATEST_CHANGELOG: ChangelogRelease = {
-  version: '0.5.0',
+  version: '0.5.1',
   groups: [
     {
       title: 'Nouveautés',
@@ -31,6 +32,7 @@ export const LATEST_CHANGELOG: ChangelogRelease = {
         { icon: ArrowLeftRight, text: 'Retour et avance avec la souris, le trackpad ou le clavier' },
         { icon: Search, text: 'La recherche s’ouvre au clavier avec ⌘K sur Mac, Ctrl K sur Windows' },
         { icon: Clapperboard, text: 'Le nom du réalisateur et un lien Letterboxd sur la fiche des films' },
+        { icon: AppWindow, text: 'Sur Windows, une nouvelle barre de titre intégrée à l’application' },
       ],
     },
     {
