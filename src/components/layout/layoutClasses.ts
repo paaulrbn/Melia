@@ -61,12 +61,12 @@ export const PAGE_LIST =
 // towards the trailing side; it never covers them. Sidebar hidden: lead | tabs | trail.
 export const TOPBAR =
   'app-topbar relative z-50 row-1 col-[1/-1] grid h-(--titlebar-height) min-w-0 items-center ' +
-  'grid-cols-[var(--sidebar-docked-width)_1fr_minmax(var(--search-min-width),var(--search-max-width))_minmax(var(--content-gutter),1fr)] ' +
+  'grid-cols-[var(--sidebar-docked-width)_1fr_minmax(var(--search-min-width),var(--search-max-width))_minmax(max(var(--content-gutter),calc(var(--caption-buttons-width)+var(--space-sm))),1fr)] ' +
   // Hidden sidebar: lead and trail share the space, the tabs sit on the window's axis; when
   // the lead needs more than its half, the tabs move over instead of covering it. The trail
   // never gets narrower than the smallest search. Trailing edge of the content column
   // (shared by the search) in --topbar-trail-edge.
-  'sidebar-collapsed:[--topbar-trail-edge:max(var(--content-gutter),calc((100vw_-_var(--content-max-width))_/_2))] ' +
+  'sidebar-collapsed:[--topbar-trail-edge:max(var(--content-gutter),calc(var(--caption-buttons-width)_+_var(--space-sm)),calc((100vw_-_var(--content-max-width))_/_2))] ' +
   'sidebar-collapsed:grid-cols-[var(--sidebar-docked-width)_minmax(min-content,1fr)_auto_minmax(min-content,1fr)]';
 
 /**
@@ -100,6 +100,20 @@ export const WINDOW_BAR_TOGGLE =
   '[transition:background-color_var(--duration-quick)_var(--ease-out),color_var(--duration-quick)_var(--ease-out),scale_var(--duration-quick)_var(--ease-smooth-out)] ' +
   'hover:[transition-duration:var(--duration-micro)] enabled:active:[scale:0.96] ' +
   'motion-reduce:enabled:active:[scale:none] [&_svg]:[stroke-width:1.75]';
+
+/** Windows caption buttons, above the dialogs so the window can always be closed. */
+export const CAPTION_BUTTONS = 'fixed top-0 right-0 z-300 flex h-(--titlebar-height)';
+
+const CAPTION_BUTTON =
+  'inline-flex w-[46px] cursor-default items-center justify-center border-none bg-transparent p-0 text-fg ' +
+  "[font-family:'Segoe_Fluent_Icons','Segoe_MDL2_Assets'] text-[10px] " +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:-outline-offset-2';
+
+export const CAPTION_BUTTON_NEUTRAL =
+  `${CAPTION_BUTTON} hover:bg-[rgb(255_255_255/0.08)] active:bg-[rgb(255_255_255/0.05)]`;
+
+export const CAPTION_BUTTON_CLOSE =
+  `${CAPTION_BUTTON} hover:bg-[#c42b1c] hover:text-[#ffffff] active:bg-[#b22a1b]`;
 
 /**
  * Slot of the back button. The slot lets clicks fall through to the drag area; only the
