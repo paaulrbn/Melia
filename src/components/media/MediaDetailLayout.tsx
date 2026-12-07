@@ -29,7 +29,7 @@ import {
   bodyClasses,
   creditClasses,
   factsClasses,
-  qualityClasses,
+  QUALITY,
 } from './mediaDetailClasses';
 
 interface QualityPickerProps {
@@ -37,8 +37,6 @@ interface QualityPickerProps {
   readonly value: number | null | undefined;
   readonly onChange: (id: number) => void;
   readonly disabled?: boolean;
-  /** On the Add page the capsule matches the taller row and its text matches Add's */
-  readonly large?: boolean;
 }
 
 /**
@@ -52,12 +50,11 @@ export function QualityPicker({
   value,
   onChange,
   disabled = false,
-  large = false,
 }: Readonly<QualityPickerProps>) {
   const current = profiles.find(qp => qp.id === value);
 
   return (
-    <div className={qualityClasses(large)} data-disabled={disabled ? '' : undefined}>
+    <div className={QUALITY} data-disabled={disabled ? '' : undefined}>
       <span className={QUALITY_TEXT} aria-hidden="true">
         <span className={QUALITY_LABEL}>Qualité</span>
         <span className={QUALITY_VALUE}>{current?.name ?? 'Choisir'}</span>

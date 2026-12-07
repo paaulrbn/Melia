@@ -82,7 +82,6 @@ export function AddSeriesView({
                 value={selectedQuality}
                 onChange={setSelectedQuality}
                 disabled={isAdding}
-                large
               />
             )}
           </div>

@@ -177,18 +177,15 @@ export const DETAIL_SEARCH =
  * the capsule shows its states. Disabled while adding or searching: dimmed, no hover or press
  * feedback.
  */
-export function qualityClasses(large: boolean): string {
-  return [
-    CAPSULE,
-    GLASS,
-    GLASS_HOVER,
-    'relative max-w-full ps-4 pe-3 font-medium text-fg active:[scale:0.96]',
-    large ? 'text-base' : 'text-sm',
-    'data-disabled:opacity-50 data-disabled:hover:bg-glass-hover data-disabled:active:[scale:none]',
-    '[@media(prefers-reduced-transparency:reduce)]:data-disabled:hover:bg-surface-3',
-    'has-[select:focus-visible]:[outline:var(--focus-ring)] has-[select:focus-visible]:outline-offset-(--focus-ring-offset)',
-  ].join(' ');
-}
+export const QUALITY = [
+  CAPSULE,
+  GLASS,
+  GLASS_HOVER,
+  'relative max-w-full ps-4 pe-3 text-sm font-medium text-fg active:[scale:0.96]',
+  'data-disabled:opacity-50 data-disabled:hover:bg-glass-hover data-disabled:active:[scale:none]',
+  '[@media(prefers-reduced-transparency:reduce)]:data-disabled:hover:bg-surface-3',
+  'has-[select:focus-visible]:[outline:var(--focus-ring)] has-[select:focus-visible]:outline-offset-(--focus-ring-offset)',
+].join(' ');
 
 export const QUALITY_TEXT = 'inline-flex min-w-0 items-baseline gap-2';
 export const QUALITY_LABEL = 'flex-none text-fg-secondary';

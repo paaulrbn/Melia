@@ -83,7 +83,6 @@ export function AddMovieView({
                 value={selectedQuality}
                 onChange={setSelectedQuality}
                 disabled={isAdding}
-                large
               />
             )}
           </div>
