@@ -135,9 +135,25 @@ const near = (a: number, b: number) => Math.abs(a - b) < 0.5;
 /** Poster grids: held at their final layout while the sidebar slides. */
 const GRID_SELECTOR = '.movie-grid';
 
-// One slide at a time: its frame loop and the grids it holds
+/** Top tabs, fading out as the sidebar comes back, and the room kept before the search. */
+const TOP_TABS_SELECTOR = '.top-tabs';
+const TABS_GAP = 8;
+
+/** Cuts the tabs short just before the search, so the two are never drawn over each other. */
+function clipTabs(tabs: HTMLElement, searchLeft: number): void {
+  const rect = tabs.getBoundingClientRect();
+  // The tabs shrink a little while they leave: the inset is in their own, unscaled, pixels
+  const scale = rect.width / tabs.offsetWidth || 1;
+  const hidden = Math.max(0, (rect.right - searchLeft + TABS_GAP) / scale);
+  tabs.style.clipPath = hidden > 0 ? `inset(0 ${hidden}px 0 0 round 999px)` : '';
+}
+
+// One slide at a time: its frame loop, the grids it holds, the search it moves and the tabs
+// it clips
 let frame = 0;
 let heldGrids: HTMLElement[] = [];
+let movedSearch: HTMLElement | null = null;
+let clippedTabs: HTMLElement | null = null;
 
 function stopLoop(): void {
   cancelAnimationFrame(frame);
@@ -149,10 +165,21 @@ function releaseGrids(): void {
   heldGrids = [];
 }
 
+function releaseSearch(): void {
+  movedSearch?.style.removeProperty('translate');
+  if (movedSearch?.firstElementChild instanceof HTMLElement) {
+    movedSearch.firstElementChild.style.removeProperty('width');
+  }
+  movedSearch = null;
+  clippedTabs?.style.removeProperty('clip-path');
+  clippedTabs = null;
+}
+
 /** Ends any slide at once: the class value takes the layout back. */
 function finishNow(app: HTMLElement | null): void {
   stopLoop();
   releaseGrids();
+  releaseSearch();
   app?.style.removeProperty(DOCKED_WIDTH_VAR);
 }
 
@@ -165,19 +192,19 @@ interface Job {
 /**
  * The layout follows the sidebar frame by frame: the docked width is written to the shell
  * every frame, from where it is to its target, along the panel curve. Poster grids are held
- * at their final layout for the whole slide. The search and back button change grid with the sidebar
- * state: they are moved from where they were on screen, FLIP style, with Web Animations
- * on the same clock and curve.
+ * at their final layout for the whole slide. The search and back button change grid with the
+ * sidebar state: they are moved from where they were on screen, FLIP style. The back button
+ * and the posters use Web Animations on the same clock and curve. The search is placed by the
+ * frame loop, in the same frame as the width, since its columns move under it. When the
+ * sidebar comes back, the top tabs fade out while the loop folds them away ahead of it.
  * The class has already switched when this runs; the inline width holds the start value.
  */
 function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean): void {
   const followers = Array.from(before.followers.keys()).filter(element => element.isConnected);
 
   // Writes first: drop what still runs from a previous toggle...
-  followers.forEach(element => {
-    cancelSlide(element);
-    if (element.firstElementChild instanceof HTMLElement) cancelSlide(element.firstElementChild);
-  });
+  followers.forEach(cancelSlide);
+  releaseSearch();
 
   // ...then the reads: followers in the start layout
   const starts = followers.map(element => {
@@ -193,7 +220,7 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
   // resize, then only slide with the content: no poster changes size during the slide.
   releaseGrids();
   app.style.setProperty(DOCKED_WIDTH_VAR, `${to}px`);
-  const finalWidths = starts.map(({ element, resizes }) => (resizes ? boxOf(element).width : 0));
+  const finals = starts.map(({ element }) => boxOf(element));
   const grids = Array.from(document.querySelectorAll<HTMLElement>(GRID_SELECTOR));
   const finalColumns = grids.map(grid => getComputedStyle(grid).gridTemplateColumns);
   app.style.setProperty(DOCKED_WIDTH_VAR, `${from}px`);
@@ -239,17 +266,10 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
   const t0 = typeof timelineTime === 'number' ? timelineTime : performance.now();
   const animations: Animation[] = [];
 
-  starts.forEach(({ element, old, start, resizes, holdsRight }, index) => {
-    const shift = holdsRight ? old.right - start.right : old.left - start.left;
-    if (near(shift, 0) && !resizes) return;
+  starts.forEach(({ element, old, start }) => {
+    const shift = old.left - start.left;
+    if (isResizing(element) || near(shift, 0)) return;
     animations.push(element.animate([{ translate: `${shift}px 0` }, { translate: '0px 0' }], timing));
-    // The width goes on the field inside: it is out of the top row's column sizing
-    const field = element.firstElementChild;
-    if (resizes && field instanceof HTMLElement) {
-      animations.push(
-        field.animate([{ width: `${old.width}px` }, { width: `${finalWidths[index]}px` }], timing)
-      );
-    }
   });
 
   cardMoves.forEach(({ card, changesRow, dx, dy, sx, sy }) => {
@@ -272,20 +292,48 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
   // Same start time as the frame loop
   if (typeof timelineTime === 'number') animations.forEach(animation => (animation.startTime = t0));
 
-  // Only the width variable is written in the loop: no reads
+  const searchIndex = starts.findIndex(({ element }) => isResizing(element));
+  const search = starts[searchIndex];
+  const tabs = isOpening ? app.querySelector<HTMLElement>(TOP_TABS_SELECTOR) : null;
+
+  // Where the search belongs at this point, less where the layout has it right now
+  let applied = 0;
+  const placeSearch = (eased: number) => {
+    if (!search) return;
+    const { element, old, resizes, holdsRight } = search;
+    const final = finals[searchIndex];
+    const field = element.firstElementChild;
+    // The width goes on the field inside: it is out of the top row's column sizing
+    if (resizes && field instanceof HTMLElement) {
+      field.style.width = `${old.width + (final.width - old.width) * eased}px`;
+    }
+    const box = boxOf(element);
+    const layoutEdge = (holdsRight ? box.right : box.left) - applied;
+    const oldEdge = holdsRight ? old.right : old.left;
+    const finalEdge = holdsRight ? final.right : final.left;
+    applied = oldEdge + (finalEdge - oldEdge) * eased - layoutEdge;
+    element.style.translate = `${applied}px 0`;
+    if (tabs && field) clipTabs(tabs, field.getBoundingClientRect().left);
+  };
+
   const tick = (now: number) => {
     const progress = Math.min(1, Math.max(0, (now - t0) / duration));
     if (progress >= 1) {
       finishNow(app);
       return;
     }
-    app.style.setProperty(DOCKED_WIDTH_VAR, `${from + (to - from) * ease(progress)}px`);
+    const eased = ease(progress);
+    app.style.setProperty(DOCKED_WIDTH_VAR, `${from + (to - from) * eased}px`);
+    placeSearch(eased);
     frame = requestAnimationFrame(tick);
   };
   if (duration <= 0) {
     finishNow(app);
     return;
   }
+  movedSearch = search?.element ?? null;
+  clippedTabs = tabs;
+  placeSearch(0);
   frame = requestAnimationFrame(tick);
 }
 

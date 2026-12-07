@@ -189,7 +189,7 @@
    Opacity and transform only (no blur: it would turn the glass capsule into an offscreen
    filter layer on every frame). In (sidebar leaving): once the search has left the middle,
    the capsule settles from a little above and smaller, then the labels rise one after the
-   other (40ms apart). Out (sidebar coming back): quicker, all at once, same way back.
+   other. Out (sidebar coming back): much quicker, all at once, same way back.
    Visibility flips once the fade is over. useSidebar never moves it. */
 .top-tabs {
   --tabs-in-dur: calc(var(--top-tabs-enter-dur) * var(--motion-scale));
@@ -215,7 +215,7 @@
 
 .top-tab {
   --tab-enter-delay: calc(
-    (var(--top-tabs-enter-delay) + 60ms + var(--tab-index, 0) * var(--top-tabs-stagger)) * var(--motion-scale)
+    (var(--top-tabs-enter-delay) + 40ms + var(--tab-index, 0) * var(--top-tabs-stagger)) * var(--motion-scale)
   );
   --tab-label-dur: calc(var(--top-tabs-label-dur) * var(--motion-scale));
 
@@ -229,11 +229,13 @@
 .top-tabs[data-shown='false'] .top-tab {
   opacity: 0;
   transform: translateY(var(--top-tabs-label-distance));
+  /* The labels leave with the capsule and are only reset once it is gone: a fade of their
+     own would multiply with it */
   transition:
     color var(--duration-quick) var(--ease-out),
     scale var(--duration-quick) var(--ease-out),
-    opacity var(--tabs-out-dur) var(--top-tabs-exit-ease),
-    transform var(--tabs-out-dur) var(--top-tabs-exit-ease);
+    opacity 0s linear var(--tabs-out-dur),
+    transform 0s linear var(--tabs-out-dur);
 }
 
 /* Reduced motion: no slide or scale, no delay; the global rule makes the change
