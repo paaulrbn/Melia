@@ -1092,6 +1092,7 @@ function App() {
         version={changelogManager.version}
         groups={changelogManager.groups}
         date={changelogManager.date}
+        olderReleases={changelogManager.olderReleases}
         onClose={changelogManager.closeChangelog}
       />
     </div>
