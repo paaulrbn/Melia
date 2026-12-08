@@ -64,9 +64,14 @@ function ReleaseGroups({
         <section key={group.title} className={cls.GROUP}>
           <Heading className={older ? cls.GROUP_TITLE_OLDER : cls.GROUP_TITLE_CURRENT}>{group.title}</Heading>
           <ul className={cls.LIST}>
-            {group.items.map(item => (
-              <li key={item} className={older ? cls.ITEM_OLDER : cls.ITEM_CURRENT}>
-                <InlineText text={item} />
+            {group.items.map(({ icon: Icon, text }) => (
+              <li key={text} className={older ? cls.ITEM_OLDER : cls.ITEM_CURRENT}>
+                <span className={older ? cls.ITEM_ICON_OLDER : cls.ITEM_ICON_CURRENT}>
+                  <Icon size={older ? 14 : 17} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <InlineText text={text} />
+                </span>
               </li>
             ))}
           </ul>

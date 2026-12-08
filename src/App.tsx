@@ -13,6 +13,7 @@ import { AnimatedBackdrop } from './components/backgrounds/AnimatedBackdrop';
 import { useBackForward } from './hooks/useBackForward';
 import { isEditableTarget, useSidebar } from './hooks/useSidebar';
 import { playVideo } from './services/player';
+import { dismissOverlay } from './utils/overlays';
 import { MovieGroupKey, movieGroupHeadingId, movieGroupSectionId } from './utils/movieGroups';
 import {
   SeriesGroupKey,
@@ -29,6 +30,7 @@ import { CONTENT, PAGE, PAGE_LIST, appClass } from './components/layout/layoutCl
 import { DETAIL_BACK_LABELS, PAGE_HEADING_ID, PAGE_TITLES } from './components/layout/navigation';
 import { UpdateBanner } from './components/layout/UpdateBanner';
 import { WindowBar } from './components/layout/WindowBar';
+import { WindowControls } from './components/layout/WindowControls';
 import { MoviesView } from './components/movies/MoviesView';
 import { MovieDetailView } from './components/movies/MovieDetailView';
 import { MEDIA_DETAIL_HEADING_ID } from './components/media/MediaDetailLayout';
@@ -451,6 +453,7 @@ function App() {
 
   // One path for every "back": header button, Escape, mouse button, trackpad swipe
   const goBack = useCallback(() => {
+    if (dismissOverlay()) return;
     if (!openPage) return;
     closeDetail(true);
     forwardPageRef.current = { page: openPage, from: detailFrom };
@@ -529,6 +532,7 @@ function App() {
   const appRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   useBackForward({
+    interceptBack: dismissOverlay,
     onBack: source => {
       goBack();
       // Trackpad swipe: the page already slid out under the fingers, no fade-out left
@@ -927,6 +931,8 @@ function App() {
         search={pageSearch}
       />
 
+      <WindowControls />
+
       <Sidebar
         id={SIDEBAR_ID}
         isCollapsed={sidebar.isCollapsed}
@@ -1092,6 +1098,7 @@ function App() {
         version={changelogManager.version}
         groups={changelogManager.groups}
         date={changelogManager.date}
+        olderReleases={changelogManager.olderReleases}
         onClose={changelogManager.closeChangelog}
       />
     </div>

@@ -9,6 +9,7 @@ pub mod secrets;
 pub mod settings;
 pub mod sonarr;
 pub mod system;
+pub mod tmdb;
 pub mod updater;
 
 pub use config::*;
@@ -21,4 +22,5 @@ pub use secrets::*;
 pub use settings::*;
 pub use sonarr::*;
 pub use system::*;
+pub use tmdb::*;
 pub use updater::*;

@@ -1,5 +1,5 @@
 import { Config } from '../types';
-import { RADARR_CONFIG_FIELDS, SONARR_CONFIG_FIELDS, STREAMING_CONFIG_FIELDS } from '../utils/constants';
+import { RADARR_CONFIG_FIELDS, SONARR_CONFIG_FIELDS, TMDB_CONFIG_FIELDS, STREAMING_CONFIG_FIELDS } from '../utils/constants';
 
 function safeAtob(base64: string): string {
   let b64 = base64;
@@ -11,7 +11,7 @@ function safeAtob(base64: string): string {
 
 /**
  * Déchiffre une charge utile de configuration Melia (format salt:iv:authTag:encrypted)
- * chiffrée avec PBKDF2 (SHA-256, 100 000 itérations) et AES-GCM (256 bits).
+ * chiffrée avec PBKDF2 (SHA-256, 600 000 itérations) et AES-GCM (256 bits).
  */
 export async function decryptConfigPayload(payload: string, password: string): Promise<Config> {
   const [saltB64, ivB64, authTagB64, encryptedB64] = payload.split(':');
@@ -34,7 +34,7 @@ export async function decryptConfigPayload(payload: string, password: string): P
   );
 
   const key = await window.crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
     keyMaterial,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -59,6 +59,7 @@ export async function decryptConfigPayload(payload: string, password: string): P
 const ALLOWED_CONFIG_KEYS = new Set<string>([
   ...RADARR_CONFIG_FIELDS,
   ...SONARR_CONFIG_FIELDS,
+  ...TMDB_CONFIG_FIELDS,
   ...STREAMING_CONFIG_FIELDS,
 ].map(field => field.key));
 

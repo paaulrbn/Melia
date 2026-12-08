@@ -9,7 +9,7 @@ const SERVICE: &str = "com.melia.app";
 const ENTRY_NAME: &str = "secrets";
 
 /// Only these keys can be stored.
-const SECRET_KEYS: [&str; 3] = ["RADARR_API_KEY", "SONARR_API_KEY", "MEDIA_SERVER_PASSWORD"];
+const SECRET_KEYS: [&str; 4] = ["RADARR_API_KEY", "SONARR_API_KEY", "TMDB_API_KEY", "MEDIA_SERVER_PASSWORD"];
 
 fn secrets_entry() -> Result<Entry, String> {
     Entry::new(SERVICE, ENTRY_NAME).map_err(|e| e.to_string())
@@ -132,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn three_secrets_stay_far_below_the_windows_entry_limit() {
+    fn the_secrets_stay_far_below_the_windows_entry_limit() {
         let long = "x".repeat(200);
         let values = SECRET_KEYS.iter().map(|k| (k.to_string(), long.clone())).collect();
         let json = serde_json::to_string(&filter_secrets(values)).unwrap();
