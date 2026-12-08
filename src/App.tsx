@@ -955,7 +955,7 @@ function App() {
         data-page={isDetailOpen ? '2' : '1'}
         ref={contentRef}
       >
-        <AnimatedBackdrop choice={backdrop} />
+        <AnimatedBackdrop choice={backdrop} isHidden={isDetailOpen} />
         <div className={`${PAGE} ${PAGE_LIST}`} data-page-id="1" ref={listPaneRef} inert={isDetailOpen}>
           {/* Page name for screen readers only: on screen, the sidebar or the tabs show it */}
           <h2 className="sr-only" id={PAGE_HEADING_ID} tabIndex={-1}>

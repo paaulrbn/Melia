@@ -51,8 +51,14 @@ function useWindowFocus(): boolean {
   return isFocused;
 }
 
-function Backdrop({ choice }: Readonly<{ choice: Exclude<BackdropChoice, 'none'> }>) {
+type BackdropProps = Readonly<{
+  choice: Exclude<BackdropChoice, 'none'>;
+  isHidden: boolean;
+}>;
+
+function Backdrop({ choice, isHidden }: BackdropProps) {
   const isFocused = useWindowFocus();
+  const isPaused = !isFocused || isHidden;
   const poster = usePosterColors();
 
   let target = REST[choice];
@@ -63,8 +69,11 @@ function Backdrop({ choice }: Readonly<{ choice: Exclude<BackdropChoice, 'none'>
   }
   const colors = useFadedColors(target).map(toCss);
 
+  let opacity = poster ? 'opacity-60' : 'opacity-35';
+  if (isHidden) opacity = 'opacity-0';
+
   return (
-    <div className={`${LAYER} ${poster ? 'opacity-60' : 'opacity-35'}`} aria-hidden="true">
+    <div className={`${LAYER} ${opacity}`} aria-hidden="true">
       {choice === 'waves' && (
         <PatternWaves
           color={colors[0]}
@@ -73,7 +82,7 @@ function Backdrop({ choice }: Readonly<{ choice: Exclude<BackdropChoice, 'none'>
           speed={0.12}
           intro={false}
           interactive={false}
-          paused={!isFocused}
+          paused={isPaused}
         />
       )}
       {choice === 'lightfall' && (
@@ -85,17 +94,19 @@ function Backdrop({ choice }: Readonly<{ choice: Exclude<BackdropChoice, 'none'>
           intro={false}
           mouseInteraction={false}
           holdToWarp={false}
-          paused={!isFocused}
+          paused={isPaused}
         />
       )}
       {choice === 'prism' && (
-        <Prism colors={colors} dpr={1} scale={2.2} timeScale={0.2} interactive={false} paused={!isFocused} />
+        <Prism colors={colors} dpr={1} scale={2.2} timeScale={0.2} interactive={false} paused={isPaused} />
       )}
     </div>
   );
 }
 
-export function AnimatedBackdrop({ choice }: Readonly<{ choice: BackdropChoice }>) {
+type AnimatedBackdropProps = Readonly<{ choice: BackdropChoice; isHidden: boolean }>;
+
+export function AnimatedBackdrop({ choice, isHidden }: AnimatedBackdropProps) {
   // A new one per background: each has its own number of colours
-  return choice === 'none' ? null : <Backdrop key={choice} choice={choice} />;
+  return choice === 'none' ? null : <Backdrop key={choice} choice={choice} isHidden={isHidden} />;
 }
