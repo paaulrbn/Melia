@@ -11,6 +11,7 @@ import { useScrollSpy } from './hooks/useScrollSpy';
 import { useBackForward } from './hooks/useBackForward';
 import { isEditableTarget, useSidebar } from './hooks/useSidebar';
 import { playVideo } from './services/player';
+import { dismissOverlay } from './utils/overlays';
 import { MovieGroupKey, movieGroupHeadingId, movieGroupSectionId } from './utils/movieGroups';
 import {
   SeriesGroupKey,
@@ -449,6 +450,7 @@ function App() {
 
   // One path for every "back": header button, Escape, mouse button, trackpad swipe
   const goBack = useCallback(() => {
+    if (dismissOverlay()) return;
     if (!openPage) return;
     closeDetail(true);
     forwardPageRef.current = { page: openPage, from: detailFrom };
@@ -527,6 +529,7 @@ function App() {
   const appRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   useBackForward({
+    interceptBack: dismissOverlay,
     onBack: source => {
       goBack();
       // Trackpad swipe: the page already slid out under the fingers, no fade-out left
