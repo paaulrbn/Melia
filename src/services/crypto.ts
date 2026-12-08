@@ -1,5 +1,5 @@
 import { Config } from '../types';
-import { RADARR_CONFIG_FIELDS, SONARR_CONFIG_FIELDS, STREAMING_CONFIG_FIELDS } from '../utils/constants';
+import { RADARR_CONFIG_FIELDS, SONARR_CONFIG_FIELDS, TMDB_CONFIG_FIELDS, STREAMING_CONFIG_FIELDS } from '../utils/constants';
 
 function safeAtob(base64: string): string {
   let b64 = base64;
@@ -59,6 +59,7 @@ export async function decryptConfigPayload(payload: string, password: string): P
 const ALLOWED_CONFIG_KEYS = new Set<string>([
   ...RADARR_CONFIG_FIELDS,
   ...SONARR_CONFIG_FIELDS,
+  ...TMDB_CONFIG_FIELDS,
   ...STREAMING_CONFIG_FIELDS,
 ].map(field => field.key));
 
