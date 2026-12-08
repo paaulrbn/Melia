@@ -98,19 +98,27 @@ const placeOf = (box: Box) => ({
 });
 
 /**
- * Moves an element from where it was drawn to where it now is. Position, size, corners and shadow
- * are animated for real (no transform), so nothing is stretched. `endScale` is the scale the
- * element keeps once it has arrived (hovered posters).
+ * Moves an element from where it was drawn to where it now is. Position, size and corners are
+ * animated for real (no transform), so nothing is stretched. The shadow is animated only for
+ * the big poster: the small ones get theirs, and their hover scale, from CSS transitions.
  */
-function glideFrom(element: HTMLElement, from: Box, to: Box, fromLook?: Look, endScale = 1) {
+function glideFrom(element: HTMLElement, from: Box, to: Box, fromLook?: Look, withShadow = false) {
   element.getAnimations().forEach(animation => animation.cancel());
   if (prefersReducedMotion()) return;
   const own = lookOf(element);
   const start = fromLook ?? own;
   element.animate(
     [
-      { ...placeOf(from), scale: '1', borderRadius: `${start.radius}px`, boxShadow: start.shadow },
-      { ...placeOf(to), scale: String(endScale), borderRadius: `${own.radius}px`, boxShadow: own.shadow },
+      {
+        ...placeOf(from),
+        borderRadius: `${start.radius}px`,
+        ...(withShadow && { boxShadow: start.shadow }),
+      },
+      {
+        ...placeOf(to),
+        borderRadius: `${own.radius}px`,
+        ...(withShadow && { boxShadow: own.shadow }),
+      },
     ],
     { duration: SWAP_MS, easing: EASING }
   );
@@ -383,7 +391,7 @@ export function PosterPicker({
       const element = tiles.current.get(id);
       const from = swap.from.get(id);
       const to = boxOf(id);
-      if (element && from && to) glideFrom(element, from, to, swap.looks.get(id), id === swap.hovered ? HOVER_SCALE : 1);
+      if (element && from && to) glideFrom(element, from, to, swap.looks.get(id), id === centerId);
       animations.push(...(element?.getAnimations() ?? []));
     }
     setSwap(null);
@@ -450,6 +458,10 @@ export function PosterPicker({
       onClick={requestClose}
       onPointerMove={event => {
         pointer.current = { x: event.clientX, y: event.clientY };
+        if (movingIds.length > 0) {
+          const index = slotAt(event.clientX, event.clientY);
+          setHoveredId(index >= 0 ? (ring?.[index] ?? null) : null);
+        }
       }}
     >
       {/* Only this layer fades: the posters above it keep their full colour while closing */}
@@ -493,9 +505,7 @@ export function PosterPicker({
             className={`absolute block overflow-hidden bg-surface-1 p-0 [border:none] ${isCenter ? CENTER_LOOK : POSTER_LOOK} ${
               isCenter
                 ? 'cursor-default'
-                : `focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-2 ${
-                    movingIds.length === 0 ? 'transition-[scale,box-shadow] duration-200' : ''
-                  }`
+                : 'transition-[scale,box-shadow] duration-200 focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-2'
             }`}
             style={tileStyle(id)}
             onPointerEnter={() => {
@@ -509,7 +519,8 @@ export function PosterPicker({
             onFocus={() => !isCenter && preload(id)}
             onClick={event => {
               event.stopPropagation();
-              if (!isCenter) choose(ring?.indexOf(id) ?? -1, event.clientX, event.clientY);
+              if (isCenter) requestClose();
+              else choose(ring?.indexOf(id) ?? -1, event.clientX, event.clientY);
             }}
           >
             <img src={src} alt="" draggable={false} decoding="async" className="block size-full select-none object-cover" />

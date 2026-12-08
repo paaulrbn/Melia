@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   CalendarClock,
   Download,
@@ -98,12 +98,6 @@ export function MovieDetailView({
   const [showCancelServerQueueConfirm, setShowCancelServerQueueConfirm] = useState(false);
   const [showPosterPicker, setShowPosterPicker] = useState(false);
   usePosterOverrides();
-  const hasTmdbKey = Boolean(config['TMDB_API_KEY']);
-  useEffect(() => {
-    if (!movie.tmdbId || !hasTmdbKey) return;
-    const timer = setTimeout(() => void loadPosterChoices(movie.tmdbId!).catch(() => undefined), 800);
-    return () => clearTimeout(timer);
-  }, [movie.tmdbId, hasTmdbKey]);
 
   const isLocalMovie = movieStatus === 'local' || (download?.status === 'completed' && !!download.path);
   const isServerAvailable = movie.hasFile && !!movie.movieFile;
@@ -339,6 +333,9 @@ export function MovieDetailView({
       fanartUrl={fanartUrl}
       posterUrl={posterUrl}
       onPosterClick={movie.tmdbId ? () => setShowPosterPicker(true) : undefined}
+      onPosterIntent={
+        movie.tmdbId && config['TMDB_API_KEY'] ? () => void loadPosterChoices(movie.tmdbId!).catch(() => undefined) : undefined
+      }
       credit={
         directors.names.length > 0 ? (
           <>
