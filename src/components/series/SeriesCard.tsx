@@ -4,6 +4,7 @@ import { getImageUrl } from '../../utils/media';
 import { preloadImage } from '../../utils/preloadImages';
 import { formatSeasonCount } from '../../utils/series';
 import { Play, Plus } from 'lucide-react';
+import { usePosterOverrides } from '../../hooks/usePosterOverrides';
 import { Poster, ProgressBar } from '../ui';
 import {
   MEDIA_ADD_HINT,
@@ -34,6 +35,7 @@ export function SeriesCard({
   onClick,
   onPrepare,
 }: Readonly<SeriesCardProps>) {
+  usePosterOverrides();
   const posterUrl = getImageUrl(series, 'poster');
 
   // What the series' page shows is asked for as soon as the poster is aimed at, so it is

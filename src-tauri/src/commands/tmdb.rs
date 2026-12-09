@@ -7,9 +7,12 @@ use super::settings::RuntimeState;
 const TMDB_API: &str = "https://api.themoviedb.org/3";
 const TMDB_THUMBNAIL: &str = "https://image.tmdb.org/t/p/w92";
 
-/// Only `/movie/{id}` and `/movie/{id}/images` are reachable: no other endpoint, host or traversal.
+/// Only `/movie/{id}`, `/tv/{id}` and their `/images` are reachable: no other endpoint, host or traversal.
 fn validate_tmdb_path(path: &str) -> Result<(), String> {
-    let rest = path.strip_prefix("/movie/").unwrap_or("");
+    let rest = path
+        .strip_prefix("/movie/")
+        .or_else(|| path.strip_prefix("/tv/"))
+        .unwrap_or("");
     let id = rest.strip_suffix("/images").unwrap_or(rest);
     if !id.is_empty() && id.len() <= 12 && id.chars().all(|c| c.is_ascii_digit()) {
         Ok(())
@@ -107,6 +110,12 @@ mod tests {
     }
 
     #[test]
+    fn accepts_the_series_and_images_paths() {
+        assert!(validate_tmdb_path("/tv/603/images").is_ok());
+        assert!(validate_tmdb_path("/tv/603").is_ok());
+    }
+
+    #[test]
     fn rejects_everything_else() {
         for path in [
             "/movie/",
@@ -114,7 +123,8 @@ mod tests {
             "/movie//images",
             "/movie/6 3/images",
             "/movie/../images",
-            "/tv/603/images",
+            "/tv/603/credits",
+            "/tv//images",
             "/movie/603/images?x=1",
             "https://evil.example/movie/1/images",
         ] {

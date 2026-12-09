@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { hasPosterChoices, loadPosterChoices } from '../../services/posterChoices';
-import { tmdbPosterUrl } from '../../services/tmdb';
+import { tmdbPosterUrl, type PosterKind } from '../../services/tmdb';
 import { DISMISSIBLE_OVERLAY_ATTRIBUTE, OVERLAY_DISMISS_EVENT } from '../../utils/overlays';
 import { layoutPosterRing, type Box } from '../../utils/posterRing';
 
 interface PosterPickerProps {
   readonly isOpen: boolean;
+  readonly kind: PosterKind;
   readonly tmdbId: number;
   readonly title: string;
-  /** Poster Radarr hands out: what "no choice" means */
+  /** Poster Radarr or Sonarr hands out: what "no choice" means */
   readonly originalUrl: string | null;
   /** TMDB file path of the original poster, when it is a TMDB image */
   readonly originalPath: string | null;
@@ -124,7 +125,7 @@ function glideFrom(element: HTMLElement, from: Box, to: Box, fromLook?: Look, wi
   );
 }
 
-/** The poster of the movie's page, which the big one grows from and goes back to. */
+/** The poster of the page, which the big one grows from and goes back to. */
 function pageAnchor(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-poster-anchor]');
 }
@@ -137,7 +138,7 @@ interface Swap {
 }
 
 /**
- * The poster in use big in the middle of the content area, every other poster of the film
+ * The poster in use big in the middle of the content area, every other poster of the title
  * smaller around it; the content is only dimmed, there is no panel. The small posters fly out
  * from the centre when the picker opens. A click on a small poster swaps it with the big one:
  * both slide from where they are drawn to the other's place and the rest does not move. Each
@@ -146,6 +147,7 @@ interface Swap {
  */
 export function PosterPicker({
   isOpen,
+  kind,
   tmdbId,
   title,
   originalUrl,
@@ -255,8 +257,8 @@ export function PosterPicker({
     const openedAt = performance.now();
     (async () => {
       // The heavy work must not run while the big poster glides in
-      if (!hasPosterChoices(tmdbId)) await new Promise(resolve => setTimeout(resolve, SWAP_MS));
-      const ids = [...(await loadPosterChoices(tmdbId))];
+      if (!hasPosterChoices(kind, tmdbId)) await new Promise(resolve => setTimeout(resolve, SWAP_MS));
+      const ids = [...(await loadPosterChoices(kind, tmdbId))];
       const wait = SWAP_MS - (performance.now() - openedAt);
       if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
       // The original poster is always reachable, even when a similar one stood in for it

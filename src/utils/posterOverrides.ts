@@ -1,3 +1,4 @@
+import type { PosterKind } from '../services/tmdb';
 import { STORAGE_KEYS } from './constants';
 
 type Overrides = Record<string, string>;
@@ -16,17 +17,23 @@ function load(): Overrides {
   return overrides;
 }
 
-/** TMDB file path of the poster chosen for a movie, if any. */
-export function getPosterOverride(tmdbId: number | undefined): string | null {
-  if (!tmdbId) return null;
-  return load()[tmdbId] ?? null;
+/** Movie ids stay bare numbers, as stored before series had a choice; a TV id would clash with them. */
+export function posterKey(kind: PosterKind, tmdbId: number): string {
+  return kind === 'movie' ? String(tmdbId) : `${kind}:${tmdbId}`;
 }
 
-/** Remembers the chosen poster (`null` goes back to the Radarr one) and tells the subscribers. */
-export function setPosterOverride(tmdbId: number, path: string | null): void {
+/** TMDB file path of the poster chosen for a movie or a series, if any. */
+export function getPosterOverride(tmdbId: number | undefined, kind: PosterKind = 'movie'): string | null {
+  if (!tmdbId) return null;
+  return load()[posterKey(kind, tmdbId)] ?? null;
+}
+
+/** Remembers the chosen poster (`null` goes back to the Radarr or Sonarr one) and tells the subscribers. */
+export function setPosterOverride(tmdbId: number, path: string | null, kind: PosterKind = 'movie'): void {
   const next = { ...load() };
-  if (path) next[tmdbId] = path;
-  else delete next[tmdbId];
+  const key = posterKey(kind, tmdbId);
+  if (path) next[key] = path;
+  else delete next[key];
   overrides = next;
   try {
     localStorage.setItem(STORAGE_KEYS.POSTER_OVERRIDES, JSON.stringify(next));
