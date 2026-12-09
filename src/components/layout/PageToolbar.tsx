@@ -11,7 +11,6 @@ import {
   SEARCH_FIELD,
   SEARCH_HINT,
   SEARCH_INPUT,
-  SEARCH_SIZER,
   SEARCH_SLOT,
   SEARCH_TRIGGER,
   TOPBAR,
@@ -21,6 +20,8 @@ import {
 const SHORTCUT_HINT = IS_MAC ? '⌘K' : 'Ctrl K';
 /** Gap kept between the open field and the window's edge. */
 const OPEN_SEARCH_GAP = 12;
+/** Closed capsule: the magnifier alone, as high as the tabs (h-9). */
+const CLOSED_SEARCH_WIDTH = 36;
 const SHORTCUT_ARIA = IS_MAC ? 'Meta+K' : 'Control+K';
 
 export interface PageToolbarSearch {
@@ -57,7 +58,7 @@ interface PageToolbarProps {
 
 /**
  * Top row of the window: window bar (and on a sub-page the back button) on the leading
- * side, the search trigger on the trailing edge of the content below: one element that slides and resizes with the sidebar: the text field while it is docked, a capsule after the centred tabs while it is hidden. The page has no visible title here:
+ * side, the search trigger on the trailing edge of the content below: one element that slides and resizes with the sidebar: the text field while it is docked, a magnifier capsule after the centred tabs while it is hidden. The page has no visible title here:
  * the sidebar, or the tabs that replace it, already say where you are. While the sidebar
  * is hidden, the tabs sit in the middle.
  * The empty space stays a window drag area.
@@ -116,19 +117,13 @@ export function PageToolbar({ leading, back, tabs, areTabsShown = false, search 
 function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearch; isCollapsed: boolean }>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const sizerRef = useRef<HTMLSpanElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const [isOpened, setIsOpened] = useState(false);
-  const [closedWidth, setClosedWidth] = useState<number>();
   const [openWidth, setOpenWidth] = useState<number>();
   // The field is a plain text field while the sidebar is docked; hidden, a capsule that stays
   // open as long as it holds a search
   const isOpen = !isCollapsed || isOpened || search.query !== '';
-
-  useLayoutEffect(() => {
-    setClosedWidth(sizerRef.current ? sizerRef.current.offsetWidth + 2 : undefined);
-  }, []);
 
   useEffect(() => {
     if (isCollapsed && isOpened) inputRef.current?.focus();
@@ -158,15 +153,15 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const maxWidth = parseFloat(getComputedStyle(slot).getPropertyValue('--search-max-width')) * rem;
       const room = window.innerWidth - slot.getBoundingClientRect().left - OPEN_SEARCH_GAP;
-      setOpenWidth(Math.max(closedWidth ?? 0, Math.min(maxWidth, room)));
+      setOpenWidth(Math.max(CLOSED_SEARCH_WIDTH, Math.min(maxWidth, room)));
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [isCollapsed, isOpen, closedWidth]);
+  }, [isCollapsed, isOpen]);
 
   // The capsule grows and shrinks on its own clock; the sidebar slide drives the field itself
-  const width = isOpen ? (openWidth ?? closedWidth) : closedWidth;
+  const width = isOpen ? (openWidth ?? CLOSED_SEARCH_WIDTH) : CLOSED_SEARCH_WIDTH;
   const previousWidth = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     const before = previousWidth.current;
@@ -184,7 +179,7 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
     inputRef.current?.focus();
   };
 
-  const isHintShown = !isOpen || (!isCollapsed && !search.query);
+  const isHintShown = !isCollapsed && !search.query;
 
   return (
     <div
@@ -192,7 +187,7 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
       className={SEARCH_SLOT}
       role="search"
       data-sidebar-follow="resize"
-      style={{ '--search-width': width ? `${width}px` : undefined } as CSSProperties}
+      style={{ '--search-width': `${width}px` } as CSSProperties}
     >
       <div
         ref={fieldRef}
@@ -249,10 +244,6 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
           />
         )}
       </div>
-      <span ref={sizerRef} className={SEARCH_SIZER} aria-hidden="true">
-        <span className="w-4" />
-        {SHORTCUT_HINT}
-      </span>
     </div>
   );
 }

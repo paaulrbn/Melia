@@ -151,7 +151,7 @@ export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
 
 /**
  * Search slot, one element for both sidebar states: the text field in the middle column
- * while the sidebar is docked; hidden, a capsule right after the top tabs, which stay
+ * while the sidebar is docked; hidden, a magnifier capsule right after the top tabs, which stay
  * centred on their own, that widens into the field when opened. useSidebar slides and
  * resizes it with the sidebar: its first child is the field, whose width it drives. The
  * field's width never counts for the columns: hidden, the slot has none and the field
@@ -159,11 +159,7 @@ export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
  */
 export const SEARCH_SLOT =
   'search-slot relative col-3 sidebar-collapsed:col-4 flex h-9 min-w-0 justify-start [contain:inline-size] ' +
-  'sidebar-collapsed:ms-3 sidebar-collapsed:w-0';
-
-/** Same box as the closed capsule, invisible: gives the slot its closed width. */
-export const SEARCH_SIZER =
-  'invisible absolute inline-flex h-9 items-center gap-2 ps-3 pe-2.5 text-2xs font-medium whitespace-nowrap';
+  'sidebar-collapsed:ms-1 sidebar-collapsed:w-0';
 
 /**
  * The field: a glass capsule with the magnifier and the shortcut. Closed (sidebar hidden) it
@@ -171,11 +167,11 @@ export const SEARCH_SIZER =
  */
 export const SEARCH_FIELD =
   'search-field group/search relative box-border flex h-9 w-full sidebar-collapsed:w-(--search-width) sidebar-collapsed:shrink-0 items-center overflow-hidden rounded-pill ' +
-  'border border-solid border-glass-edge bg-glass ps-3 ' +
+  'border border-solid border-glass-edge bg-glass ps-[9px] data-[open=true]:ps-3 ' +
   '[box-shadow:var(--glass-highlight),var(--glass-shadow)] hover:bg-glass-hover ' +
   'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
   '[-webkit-backdrop-filter:blur(24px)_saturate(180%)] [backdrop-filter:blur(24px)_saturate(180%)] ' +
-  'transition-[background-color] duration-(--duration-fast) ease-out data-[open=true]:bg-glass-hover ' +
+  'transition-[background-color,padding-inline-start] duration-(--duration-fast) ease-out data-[open=true]:bg-glass-hover ' +
   'focus-within:[outline:var(--focus-ring)] focus-within:outline-offset-(--focus-ring-offset)';
 
 /** Invisible button over the closed capsule: the click target and the focusable trigger. */
@@ -184,7 +180,7 @@ export const SEARCH_TRIGGER =
   'group-data-[open=true]/search:pointer-events-none ' +
   'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset)';
 
-/** Shortcut hint: shown on the closed capsule, and on the empty docked field. */
+/** Shortcut hint, on the empty docked field only. */
 export const SEARCH_HINT =
   'pointer-events-none absolute end-2.5 font-body text-2xs leading-none font-medium whitespace-nowrap ' +
   'text-fg-placeholder transition-opacity duration-(--panel-close-dur) ease-(--panel-ease) data-[visible=false]:opacity-0';
