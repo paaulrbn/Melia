@@ -30,7 +30,7 @@ export const LATEST_CHANGELOG: ChangelogRelease = {
       title: 'Nouveautés',
       items: [
         { icon: Palette, text: 'Des fonds animés au choix dans les réglages, qui prennent les couleurs de l’affiche survolée' },
-        { icon: Images, text: 'Choisissez une autre affiche pour chaque film' },
+        { icon: Images, text: 'Choisissez une autre affiche pour chaque film et chaque série' },
       ],
     },
     {
