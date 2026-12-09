@@ -14,14 +14,16 @@ interface TmdbImagesResponse {
 
 export interface MoviePosters {
   posters: TmdbPoster[];
-  /** ISO 639-1 code of the film's original language */
+  /** ISO 639-1 code of the original language */
   originalLanguage: string | null;
 }
 
-export async function fetchMoviePosters(tmdbId: number): Promise<MoviePosters> {
+export type PosterKind = 'movie' | 'tv';
+
+export async function fetchPosters(kind: PosterKind, tmdbId: number): Promise<MoviePosters> {
   const [images, details] = await Promise.all([
-    invokeSynced<string>('tmdb_request', { path: `/movie/${tmdbId}/images` }),
-    invokeSynced<string>('tmdb_request', { path: `/movie/${tmdbId}` }),
+    invokeSynced<string>('tmdb_request', { path: `/${kind}/${tmdbId}/images` }),
+    invokeSynced<string>('tmdb_request', { path: `/${kind}/${tmdbId}` }),
   ]);
   const data: TmdbImagesResponse = JSON.parse(images);
   const original: { original_language?: string } = JSON.parse(details);

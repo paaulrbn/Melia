@@ -15,10 +15,10 @@ const TMDB_SIZE_PATTERN = /^(https?:\/\/image\.tmdb\.org\/t\/p\/)[^/]+\//;
 
 type ImageSource = { images?: MovieImage[]; tmdbId?: number } | null | undefined;
 
-/** Poster or backdrop chosen by the user for a movie, else the one Radarr and Sonarr hand out. */
+/** Poster or backdrop chosen by the user for a movie or a series, else the one Radarr and Sonarr hand out. */
 export function getImageUrl(movie: ImageSource, type: string): string | null {
-  if (type === 'poster' && movie && !('tvdbId' in movie)) {
-    const chosen = getPosterOverride(movie.tmdbId);
+  if (type === 'poster' && movie) {
+    const chosen = getPosterOverride(movie.tmdbId, 'tvdbId' in movie ? 'tv' : 'movie');
     if (chosen) return tmdbPosterUrl(chosen, 'w500');
   }
   return getOriginalImageUrl(movie, type);

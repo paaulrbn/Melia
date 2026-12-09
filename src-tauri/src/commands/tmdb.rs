@@ -7,9 +7,12 @@ use super::settings::RuntimeState;
 const TMDB_API: &str = "https://api.themoviedb.org/3";
 const TMDB_THUMBNAIL: &str = "https://image.tmdb.org/t/p/w92";
 
-/// Only `/movie/{id}` and `/movie/{id}/images` are reachable: no other endpoint, host or traversal.
+/// Only `/movie/{id}`, `/tv/{id}` and their `/images` are reachable: no other endpoint, host or traversal.
 fn validate_tmdb_path(path: &str) -> Result<(), String> {
-    let rest = path.strip_prefix("/movie/").unwrap_or("");
+    let rest = path
+        .strip_prefix("/movie/")
+        .or_else(|| path.strip_prefix("/tv/"))
+        .unwrap_or("");
     let id = rest.strip_suffix("/images").unwrap_or(rest);
     if !id.is_empty() && id.len() <= 12 && id.chars().all(|c| c.is_ascii_digit()) {
         Ok(())

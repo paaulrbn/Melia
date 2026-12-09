@@ -37,7 +37,7 @@ import {
   statusClasses,
 } from '../media/mediaDetailClasses';
 import { LetterboxdLink } from './LetterboxdLink';
-import { PosterPicker } from './PosterPicker';
+import { PosterPicker } from '../media/PosterPicker';
 
 interface MovieDetailViewProps {
   readonly movie: Movie;
@@ -334,7 +334,7 @@ export function MovieDetailView({
       posterUrl={posterUrl}
       onPosterClick={movie.tmdbId ? () => setShowPosterPicker(true) : undefined}
       onPosterIntent={
-        movie.tmdbId && config['TMDB_API_KEY'] ? () => void loadPosterChoices(movie.tmdbId!).catch(() => undefined) : undefined
+        movie.tmdbId && config['TMDB_API_KEY'] ? () => void loadPosterChoices('movie', movie.tmdbId!).catch(() => undefined) : undefined
       }
       credit={
         directors.names.length > 0 ? (
@@ -361,6 +361,7 @@ export function MovieDetailView({
       {movie.tmdbId && (
         <PosterPicker
           isOpen={showPosterPicker}
+          kind="movie"
           tmdbId={movie.tmdbId}
           title={movie.title}
           originalUrl={getOriginalImageUrl(movie, 'poster')}
