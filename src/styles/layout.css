@@ -380,29 +380,17 @@
   }
 }
 
-/* Menu of the folded tabs */
-.tabs-menu {
-  transform-origin: top left;
-  animation: tabs-menu-in calc(var(--tabs-menu-open-dur) * var(--motion-scale)) var(--tabs-menu-ease) both;
+/* Search capsule: one progress (0 closed, 1 open) for everything that morphs with it, animated
+   by PageToolbar; and the docked / hidden state of the search input, which fades on the
+   sidebar's clock */
+@property --fold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
 
-.tabs-menu[data-state='closing'] {
-  animation: tabs-menu-out calc(var(--tabs-menu-close-dur) * var(--motion-scale)) var(--tabs-menu-ease) both;
-  pointer-events: none;
-}
-
-@keyframes tabs-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(calc(var(--tabs-menu-distance) * -1)) scale(var(--tabs-menu-scale));
-    filter: blur(var(--tabs-menu-blur));
-  }
-}
-
-@keyframes tabs-menu-out {
-  to {
-    opacity: 0;
-    transform: translateY(calc(var(--tabs-menu-distance) * -1)) scale(var(--tabs-menu-scale));
-    filter: blur(var(--tabs-menu-blur));
-  }
+@property --search-docked {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
 }
