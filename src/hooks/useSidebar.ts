@@ -67,6 +67,15 @@ function isResizing(element: HTMLElement): boolean {
   return element.dataset.sidebarFollow === 'resize';
 }
 
+/**
+ * Box of a follower. The search's width is the field's, its slot has none while the sidebar
+ * is hidden (the field overflows it).
+ */
+function followerBoxOf(element: HTMLElement): Box {
+  const field = isResizing(element) ? element.firstElementChild : null;
+  return boxOf(field instanceof HTMLElement ? field : element);
+}
+
 /** Posters and section titles of the libraries: they move when the grids change columns. */
 const CARD_SELECTOR = '.movie-card';
 const TITLE_SELECTOR = '.category-title';
@@ -87,7 +96,7 @@ function takeSnapshot(): Snapshot {
   const followers = new Map<HTMLElement, Box>();
   document
     .querySelectorAll<HTMLElement>(FOLLOW_SELECTOR)
-    .forEach(element => followers.set(element, boxOf(element)));
+    .forEach(element => followers.set(element, followerBoxOf(element)));
   const cards = new Map<HTMLElement, Box>();
   document.querySelectorAll<HTMLElement>(`${CARD_SELECTOR}, ${TITLE_SELECTOR}`).forEach(element => {
     if (isNearScreen(element)) cards.set(element, boxOf(element));
@@ -209,7 +218,7 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
 
   // ...then the reads: followers in the start layout
   const starts = followers.map(element => {
-    const start = boxOf(element);
+    const start = followerBoxOf(element);
     const old = before.followers.get(element)!;
     const resizes = isResizing(element) && !near(old.width, start.width);
     const holdsRight = resizes && getComputedStyle(element).justifySelf === 'end';
@@ -221,7 +230,7 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
   // resize, then only slide with the content: no poster changes size during the slide.
   releaseGrids();
   app.style.setProperty(DOCKED_WIDTH_VAR, `${to}px`);
-  const finals = starts.map(({ element }) => boxOf(element));
+  const finals = starts.map(({ element }) => followerBoxOf(element));
   const grids = Array.from(document.querySelectorAll<HTMLElement>(GRID_SELECTOR));
   const finalColumns = grids.map(grid => getComputedStyle(grid).gridTemplateColumns);
   app.style.setProperty(DOCKED_WIDTH_VAR, `${from}px`);

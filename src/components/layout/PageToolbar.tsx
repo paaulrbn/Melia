@@ -1,6 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronLeft, Search, X } from 'lucide-react';
-import { IconButton, Input } from '../ui';
+import { IconButton } from '../ui';
 import { IS_MAC } from '../../hooks/useSidebar';
 import {
   BACK_BUTTON,
@@ -8,13 +8,19 @@ import {
   BACK_LABEL,
   BACK_SLOT,
   SEARCH_CLEAR,
-  SEARCH_SHORTCUT,
+  SEARCH_FIELD,
+  SEARCH_HINT,
+  SEARCH_INPUT,
+  SEARCH_SIZER,
   SEARCH_SLOT,
+  SEARCH_TRIGGER,
   TOPBAR,
   TOPBAR_LEAD,
 } from './layoutClasses';
 
 const SHORTCUT_HINT = IS_MAC ? '⌘K' : 'Ctrl K';
+/** Gap kept between the open field and the window's edge. */
+const OPEN_SEARCH_GAP = 12;
 const SHORTCUT_ARIA = IS_MAC ? 'Meta+K' : 'Control+K';
 
 export interface PageToolbarSearch {
@@ -51,9 +57,9 @@ interface PageToolbarProps {
 
 /**
  * Top row of the window: window bar (and on a sub-page the back button) on the leading
- * side, the page search centred on the content below. The page has no visible title here:
+ * side, the search trigger on the trailing edge of the content below: one element that slides and resizes with the sidebar: the text field while it is docked, a capsule after the centred tabs while it is hidden. The page has no visible title here:
  * the sidebar, or the tabs that replace it, already say where you are. While the sidebar
- * is hidden, the tabs sit in the middle and the search moves to the trailing side.
+ * is hidden, the tabs sit in the middle.
  * The empty space stays a window drag area.
  */
 export function PageToolbar({ leading, back, tabs, areTabsShown = false, search }: Readonly<PageToolbarProps>) {
@@ -102,13 +108,31 @@ export function PageToolbar({ leading, back, tabs, areTabsShown = false, search 
       {tabs}
 
       {/* Remounted per page so the field never carries one page's state to the other */}
-      {search && <PageSearch key={search.label} search={search} />}
+      {search && <PageSearch key={search.label} search={search} isCollapsed={areTabsShown} />}
     </header>
   );
 }
 
-function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
+function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearch; isCollapsed: boolean }>) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const sizerRef = useRef<HTMLSpanElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const [isOpened, setIsOpened] = useState(false);
+  const [closedWidth, setClosedWidth] = useState<number>();
+  const [openWidth, setOpenWidth] = useState<number>();
+  // The field is a plain text field while the sidebar is docked; hidden, a capsule that stays
+  // open as long as it holds a search
+  const isOpen = !isCollapsed || isOpened || search.query !== '';
+
+  useLayoutEffect(() => {
+    setClosedWidth(sizerRef.current ? sizerRef.current.offsetWidth + 2 : undefined);
+  }, []);
+
+  useEffect(() => {
+    if (isCollapsed && isOpened) inputRef.current?.focus();
+  }, [isCollapsed, isOpened]);
 
   // Cmd+K (macOS) / Ctrl+K elsewhere puts the keyboard in the search, unless a dialog is open
   useEffect(() => {
@@ -117,6 +141,7 @@ function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
       if (!modifier || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
       if (document.querySelector('dialog[open]')) return;
       event.preventDefault();
+      setIsOpened(true);
       inputRef.current?.focus();
       inputRef.current?.select();
     };
@@ -124,45 +149,110 @@ function PageSearch({ search }: Readonly<{ search: PageToolbarSearch }>) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Open capsule: up to the maximum width, from the end of the tabs to the window's edge
+  useLayoutEffect(() => {
+    if (!isCollapsed || !isOpen) return;
+    const measure = () => {
+      const slot = slotRef.current;
+      if (!slot) return;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const maxWidth = parseFloat(getComputedStyle(slot).getPropertyValue('--search-max-width')) * rem;
+      const room = window.innerWidth - slot.getBoundingClientRect().left - OPEN_SEARCH_GAP;
+      setOpenWidth(Math.max(closedWidth ?? 0, Math.min(maxWidth, room)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [isCollapsed, isOpen, closedWidth]);
+
+  // The capsule grows and shrinks on its own clock; the sidebar slide drives the field itself
+  const width = isOpen ? (openWidth ?? closedWidth) : closedWidth;
+  const previousWidth = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const before = previousWidth.current;
+    previousWidth.current = isCollapsed ? width : undefined;
+    if (!isCollapsed || !before || !width || before === width) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    fieldRef.current?.animate(
+      [{ width: `${before}px` }, { width: `${width}px` }],
+      { duration: 300, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' }
+    );
+  }, [isCollapsed, width]);
+
   const handleClear = () => {
     search.onClear();
-    // The clear button disappears with the text: keep the keyboard in the field
     inputRef.current?.focus();
   };
 
+  const isHintShown = !isOpen || (!isCollapsed && !search.query);
+
   return (
-    <div className={SEARCH_SLOT} role="search" data-sidebar-follow="resize">
-      <Input
-        ref={inputRef}
-        type="text"
-        inputSize="sm"
-        variant="search"
-        fullWidth
-        className={search.query ? '' : 'has-shortcut-hint'}
-        aria-label={search.label}
-        aria-keyshortcuts={SHORTCUT_ARIA}
-        placeholder={search.placeholder}
-        value={search.query}
-        onChange={e => search.onChange(e.target.value)}
-        leftIcon={<Search size={16} aria-hidden="true" />}
-        rightElement={
-          search.query ? (
-            <IconButton
-              icon={<X size={14} aria-hidden="true" />}
-              onClick={handleClear}
-              aria-label="Effacer la recherche"
-              size="sm"
-              shape="circle"
-              variant="ghost"
-              className={SEARCH_CLEAR}
-            />
-          ) : (
-            <kbd className={SEARCH_SHORTCUT} aria-hidden="true">
-              {SHORTCUT_HINT}
-            </kbd>
-          )
-        }
-      />
+    <div
+      ref={slotRef}
+      className={SEARCH_SLOT}
+      role="search"
+      data-sidebar-follow="resize"
+      style={{ '--search-width': width ? `${width}px` : undefined } as CSSProperties}
+    >
+      <div
+        ref={fieldRef}
+        className={SEARCH_FIELD}
+        data-open={isOpen}
+        onKeyDown={event => {
+          if (event.key !== 'Escape' || !isCollapsed || !isOpened || search.query) return;
+          event.stopPropagation();
+          setIsOpened(false);
+          triggerRef.current?.focus();
+        }}
+      >
+        <Search
+          size={16}
+          aria-hidden="true"
+          className={`shrink-0 ${search.query ? 'text-accent' : 'text-icon-tertiary'}`}
+        />
+        <button
+          ref={triggerRef}
+          type="button"
+          className={SEARCH_TRIGGER}
+          aria-label={search.label}
+          aria-expanded={isOpen}
+          aria-keyshortcuts={SHORTCUT_ARIA}
+          tabIndex={isOpen ? -1 : 0}
+          onClick={() => setIsOpened(true)}
+        />
+        <input
+          ref={inputRef}
+          type="text"
+          className={`${SEARCH_INPUT} ${isHintShown && isOpen ? 'pe-14' : ''}`}
+          aria-label={search.label}
+          aria-keyshortcuts={SHORTCUT_ARIA}
+          placeholder={search.placeholder}
+          value={search.query}
+          inert={!isOpen}
+          onChange={e => search.onChange(e.target.value)}
+          onBlur={() => {
+            if (!search.query) setIsOpened(false);
+          }}
+        />
+        <span className={SEARCH_HINT} data-visible={isHintShown} aria-hidden="true">
+          {SHORTCUT_HINT}
+        </span>
+        {search.query && (
+          <IconButton
+            icon={<X size={14} aria-hidden="true" />}
+            onClick={handleClear}
+            aria-label="Effacer la recherche"
+            size="sm"
+            shape="circle"
+            variant="ghost"
+            className={`${SEARCH_CLEAR} me-1.5`}
+          />
+        )}
+      </div>
+      <span ref={sizerRef} className={SEARCH_SIZER} aria-hidden="true">
+        <span className="w-4" />
+        {SHORTCUT_HINT}
+      </span>
     </div>
   );
 }

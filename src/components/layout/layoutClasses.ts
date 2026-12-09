@@ -6,7 +6,7 @@
 //
 // Kept as hooks, because scripts or layout.css reach for them: melia-app, melia-page,
 // sidebar, t-page, t-page-slide, app-topbar, page-toolbar-heading, page-toolbar-back,
-// page-toolbar-back-icon, search-shortcut, top-tabs, top-tab, top-tabs-list, top-tabs-pill.
+// page-toolbar-back-icon, search-slot, search-field, top-tabs, top-tab, top-tabs-list, top-tabs-pill.
 // layout.css holds what the utilities express badly: the timed in and out of the back button
 // and top tabs, the swipe and the top row material.
 
@@ -75,7 +75,7 @@ export const TOPBAR =
  * button paints above the translucent backdrop. An item spanning a flexible column has no
  * automatic minimum: min-w-min keeps the whole title.
  */
-export const TOPBAR_LEAD = 'relative col-[1/3] flex min-w-min items-center self-stretch';
+export const TOPBAR_LEAD = 'topbar-lead relative col-[1/3] flex min-w-min items-center self-stretch';
 
 /**
  * Traffic lights, logo and toggle. Pinned to the window corner so it never moves between
@@ -150,27 +150,52 @@ export const BACK_ICON =
 export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
 
 /**
- * Search field slot. The field inside is anchored to the edge the column holds still, and
- * may be given another width while the sidebar slides without moving the columns. Hidden
- * sidebar: it moves to the trailing side, its edge on the content's edge (useSidebar reads
- * justify-self to know which edge holds still, so it is written with the `end` keyword).
+ * Search slot, one element for both sidebar states: the text field in the middle column
+ * while the sidebar is docked; hidden, a capsule right after the top tabs, which stay
+ * centred on their own, that widens into the field when opened. useSidebar slides and
+ * resizes it with the sidebar: its first child is the field, whose width it drives. The
+ * field's width never counts for the columns: hidden, the slot has none and the field
+ * overflows it, with its width in --search-width.
  */
 export const SEARCH_SLOT =
-  'col-3 flex min-w-0 justify-start [contain:inline-size] ' +
-  'sidebar-collapsed:col-4 sidebar-collapsed:[justify-self:end] sidebar-collapsed:justify-end ' +
-  'sidebar-collapsed:box-content sidebar-collapsed:w-[calc(100%_-_var(--space-sm)_-_var(--topbar-trail-edge))] ' +
-  'sidebar-collapsed:min-w-(--search-collapsed-min-width) sidebar-collapsed:max-w-(--search-max-width) ' +
-  'sidebar-collapsed:ms-3 sidebar-collapsed:me-(--topbar-trail-edge)';
+  'search-slot relative col-3 sidebar-collapsed:col-4 flex h-9 min-w-0 justify-start [contain:inline-size] ' +
+  'sidebar-collapsed:ms-3 sidebar-collapsed:w-0';
+
+/** Same box as the closed capsule, invisible: gives the slot its closed width. */
+export const SEARCH_SIZER =
+  'invisible absolute inline-flex h-9 items-center gap-2 ps-3 pe-2.5 text-2xs font-medium whitespace-nowrap';
 
 /**
- * Shortcut hint, only while the field is empty. Concentric with the capsule: field radius
- * (18px) - gap (6px) = 12px, half its 24px height, so a capsule too. Hidden on a narrow
- * window with the sidebar hidden.
+ * The field: a glass capsule with the magnifier and the shortcut. Closed (sidebar hidden) it
+ * is the capsule; otherwise the input shows. Same blur as the top row: posters pass under it.
  */
-export const SEARCH_SHORTCUT =
-  'search-shortcut box-border inline-flex h-(--search-item-height) items-center rounded-pill border ' +
-  'border-solid border-line px-2 font-body text-2xs leading-none font-medium whitespace-nowrap ' +
-  'text-fg-placeholder narrow:sidebar-collapsed:hidden';
+export const SEARCH_FIELD =
+  'search-field group/search relative box-border flex h-9 w-full sidebar-collapsed:w-(--search-width) sidebar-collapsed:shrink-0 items-center overflow-hidden rounded-pill ' +
+  'border border-solid border-glass-edge bg-glass ps-3 ' +
+  '[box-shadow:var(--glass-highlight),var(--glass-shadow)] hover:bg-glass-hover ' +
+  'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
+  '[-webkit-backdrop-filter:blur(24px)_saturate(180%)] [backdrop-filter:blur(24px)_saturate(180%)] ' +
+  'transition-[background-color] duration-(--duration-fast) ease-out data-[open=true]:bg-glass-hover ' +
+  'focus-within:[outline:var(--focus-ring)] focus-within:outline-offset-(--focus-ring-offset)';
+
+/** Invisible button over the closed capsule: the click target and the focusable trigger. */
+export const SEARCH_TRIGGER =
+  'absolute inset-0 z-1 cursor-default rounded-pill border-none bg-transparent p-0 ' +
+  'group-data-[open=true]/search:pointer-events-none ' +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset)';
+
+/** Shortcut hint: shown on the closed capsule, and on the empty docked field. */
+export const SEARCH_HINT =
+  'pointer-events-none absolute end-2.5 font-body text-2xs leading-none font-medium whitespace-nowrap ' +
+  'text-fg-placeholder transition-opacity duration-(--panel-close-dur) ease-(--panel-ease) data-[visible=false]:opacity-0';
+
+/** Input: takes no room while the capsule is closed. Fades on the sidebar's clock and curve, in once the field has room. */
+export const SEARCH_INPUT =
+  'm-0 h-full min-w-0 flex-1 border-none bg-transparent p-0 ps-2 pe-3 font-body text-sm font-normal text-fg ' +
+  '[outline:none] placeholder:text-fg-placeholder placeholder:opacity-100 ' +
+  'opacity-0 transition-opacity duration-(--panel-close-dur) ease-(--panel-ease) ' +
+  'group-data-[open=true]/search:opacity-100 group-data-[open=true]/search:delay-[calc(var(--panel-open-dur)*0.3)] ' +
+  'narrow:sidebar-collapsed:text-ellipsis';
 
 /** Clear button: same 24px box and place as the hint it replaces, 32px hit area. */
 export const SEARCH_CLEAR =
