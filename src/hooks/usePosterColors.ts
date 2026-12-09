@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { posterPalette, type Rgb } from '../utils/posterColor';
+import { mixColors, posterPalette, type Rgb } from '../utils/posterColor';
 
 const RESET_DELAY_MS = 180;
 const FADE_MS = 450;
@@ -97,18 +97,13 @@ export function useFadedColors(target: readonly Rgb[]): readonly Rgb[] {
     let frame = 0;
     const start = performance.now();
     const step = (now: number) => {
-      const t = isInstant ? 1 : Math.min(1, Math.max(0, (now - start) / FADE_MS));
-      const next: Rgb[] = to.map((color, i) => {
-        const origin = from[i] ?? color;
-        return [
-          Math.round(origin[0] + (color[0] - origin[0]) * t),
-          Math.round(origin[1] + (color[1] - origin[1]) * t),
-          Math.round(origin[2] + (color[2] - origin[2]) * t),
-        ];
-      });
+      const linear = isInstant ? 1 : Math.min(1, Math.max(0, (now - start) / FADE_MS));
+      // Eased at both ends: no sudden start or stop of the colour change
+      const t = linear * linear * (3 - 2 * linear);
+      const next = to.map((color, i) => mixColors(from[i] ?? color, color, t));
       shownRef.current = next;
       setColors(next);
-      if (t < 1) frame = requestAnimationFrame(step);
+      if (linear < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);

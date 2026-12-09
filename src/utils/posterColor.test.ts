@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { posterPalette, type Rgb } from './posterColor';
+import { mixColors, posterPalette, type Rgb } from './posterColor';
+
+describe('mixColors', () => {
+  const grey: Rgb = [136, 146, 170];
+  const orange: Rgb = [255, 120, 90];
+
+  it('gives back each end exactly', () => {
+    expect(mixColors(grey, orange, 0)).toEqual(grey);
+    expect(mixColors(grey, orange, 1)).toEqual(orange);
+  });
+
+  it('keeps the red-to-blue order of the two ends on the way, with no channel leaving their range', () => {
+    const middle = mixColors(grey, orange, 0.5);
+    expect(middle[0]).toBeGreaterThan(grey[0]);
+    expect(middle[0]).toBeLessThan(orange[0] + 1);
+    expect(middle[2]).toBeLessThan(grey[2]);
+    expect(middle[2]).toBeGreaterThan(orange[2] - 1);
+  });
+});
 
 function pixels(...runs: [Rgb, number][]): number[] {
   return runs.flatMap(([color, count]) => Array.from({ length: count }, () => [...color, 255]).flat());

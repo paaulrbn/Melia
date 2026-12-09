@@ -6,13 +6,17 @@ export const BACKDROP_OPTIONS = [
   { value: 'lightfall', label: 'Lightfall' },
   { value: 'prism', label: 'Prism' },
   { value: 'waves', label: 'Pattern Waves' },
+  { value: 'metaballs', label: 'Lampe à lave' },
 ] as const;
 
 export type BackdropChoice = (typeof BACKDROP_OPTIONS)[number]['value'];
 
+/** Used until a background has been picked in the settings ("Aucun" is a pick too). */
+const DEFAULT_BACKDROP: BackdropChoice = 'metaballs';
+
 function readChoice(): BackdropChoice {
   const saved = localStorage.getItem(STORAGE_KEYS.BACKDROP);
-  return BACKDROP_OPTIONS.find(option => option.value === saved)?.value ?? 'none';
+  return BACKDROP_OPTIONS.find(option => option.value === saved)?.value ?? DEFAULT_BACKDROP;
 }
 
 export function useBackdrop() {

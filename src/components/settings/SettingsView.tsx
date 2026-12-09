@@ -419,7 +419,7 @@ export function SettingsView({
         <div className={GROUP}>
           <div className={ROW.wrap}>
             <span className={ROW_LABEL} id="settings-backdrop-label">
-              Fond animé (essai)
+              Fond animé
             </span>
             <div className={ROW_ACTIONS} role="group" aria-labelledby="settings-backdrop-label">
               {BACKDROP_OPTIONS.map(option => (

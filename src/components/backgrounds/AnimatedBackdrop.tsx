@@ -3,6 +3,7 @@ import type { BackdropChoice } from '../../hooks/useBackdrop';
 import { useFadedColors, usePosterColors } from '../../hooks/usePosterColors';
 import type { Rgb } from '../../utils/posterColor';
 import Lightfall from './Lightfall';
+import MetaBalls from './MetaBalls';
 import PatternWaves from './PatternWaves';
 import Prism from './Prism';
 
@@ -31,10 +32,18 @@ const REST: Record<Exclude<BackdropChoice, 'none'>, readonly Rgb[]> = {
   lightfall: LIGHTFALL_REST,
   prism: PRISM_REST,
   waves: [[166, 200, 255]],
+  metaballs: [
+    [196, 202, 216],
+    [136, 146, 170],
+  ],
 };
 
 function toCss([r, g, b]: Rgb): string {
   return `rgb(${r} ${g} ${b})`;
+}
+
+function toHex([r, g, b]: Rgb): string {
+  return `#${[r, g, b].map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
 }
 
 function useWindowFocus(): boolean {
@@ -67,15 +76,39 @@ function Backdrop({ choice, isHidden }: BackdropProps) {
       choice === 'prism' ? poster[Math.floor((i * 3) / PRISM_STOPS)] : poster[i % 3]
     );
   }
-  const colors = useFadedColors(target).map(toCss);
+  const faded = useFadedColors(target);
+  const colors = faded.map(toCss);
 
+  // Blurred backgrounds are fainter than the other two: they get a stronger layer
   let opacity = poster ? 'opacity-60' : 'opacity-35';
+  if (choice === 'waves') opacity = poster ? 'opacity-100' : 'opacity-70';
+  // Same layer with or without a poster: a jump in opacity on top of the colour change flashes
+  if (choice === 'metaballs') opacity = 'opacity-40';
   if (isHidden) opacity = 'opacity-0';
 
   return (
     <div className={`${LAYER} ${opacity}`} aria-hidden="true">
+      {choice === 'metaballs' && (
+        <MetaBalls
+          className="scale-125 blur-[72px] saturate-150"
+          color={toHex(faded[0])}
+          cursorBallColor={toHex(faded[1])}
+          variant="solid"
+          motion="lava"
+          speed={0.05}
+          ballCount={12}
+          animationSize={18}
+          enableTransparency
+          enableMouseInteraction={false}
+          clickBurst={false}
+          intro={false}
+          dpr={1}
+          paused={isPaused}
+        />
+      )}
       {choice === 'waves' && (
         <PatternWaves
+          className="scale-110 blur-[14px] saturate-150"
           color={colors[0]}
           // Not quite transparent: over a fully clear one, a dark colour switches to ink rendering
           backgroundColor="rgba(0, 0, 0, 0.03)"
