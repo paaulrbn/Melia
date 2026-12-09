@@ -34,6 +34,9 @@ export function WindowBar({ isSidebarCollapsed, sidebarId, onToggleSidebar }: Re
         aria-expanded={!isSidebarCollapsed}
         aria-controls={sidebarId}
         aria-keyshortcuts={IS_MAC ? 'Meta+B' : 'Control+B'}
+        // Keeps the focus where it is: an empty search open in the header would otherwise close
+        // on the press, a beat before the click, and fold away mid-toggle
+        onMouseDown={event => event.preventDefault()}
         onClick={onToggleSidebar}
       />
     </div>
