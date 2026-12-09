@@ -91,11 +91,16 @@ export function PageToolbar({ leading, back, tabs, areTabsShown = false, search 
   const [isOpened, setIsOpened] = useState(false);
   // Hidden sidebar: the capsule stays open as long as it holds a search
   const isSearchOpen = areTabsShown && !!search && (isOpened || search.query !== '');
-  useSearchFold(headerRef, isSearchOpen);
+  // The fold keeps its value while the sidebar is docked: the tabs fade out folded, menu icon
+  // included, instead of unfolding as they leave
+  const lastWanted = useRef(isSearchOpen);
+  if (areTabsShown) lastWanted.current = isSearchOpen;
+  const foldStyle = useSearchFold(headerRef, areTabsShown ? isSearchOpen : lastWanted.current, areTabsShown);
 
-  // A new page starts with a closed search
+  // A new page starts with a closed search, and so does the docked sidebar: the capsule was
+  // opened by hand, it must not come back open the next time the sidebar is hidden
   const label = search?.label;
-  useEffect(() => setIsOpened(false), [label]);
+  useEffect(() => setIsOpened(false), [label, areTabsShown]);
 
   const onClear = search?.onClear;
   const closeSearch = useCallback(() => {
@@ -113,7 +118,7 @@ export function PageToolbar({ leading, back, tabs, areTabsShown = false, search 
       <header
         ref={headerRef}
         className={TOPBAR}
-        style={{ '--fold': isSearchOpen ? 1 : 0 } as CSSProperties}
+        style={foldStyle}
         data-tauri-drag-region="true"
         data-empty={isEmpty ? 'true' : 'false'}
         data-bare={isBare ? 'true' : 'false'}
@@ -158,12 +163,14 @@ export function PageToolbar({ leading, back, tabs, areTabsShown = false, search 
  * The capsule search and the tabs folding into their menu button are one motion: --fold on the
  * top row, 0 closed to 1 open, animated here once, the same way in both directions. Widths and
  * fades are functions of it (layoutClasses), so nothing starts late or runs on its own clock,
- * and closing is the opening played back. Also measures what the motion needs: the width of the
- * unfolded tabs and of the open field.
+ * and closing is the opening played back. Also measures what the motion needs, the width of the
+ * unfolded tabs and of the open field, and returns it with --fold as the row's style.
  */
-function useSearchFold(headerRef: RefObject<HTMLElement | null>, isFolded: boolean): void {
+function useSearchFold(headerRef: RefObject<HTMLElement | null>, isFolded: boolean, areTabsShown: boolean): CSSProperties {
   const wasFolded = useRef(isFolded);
+  const wereTabsShown = useRef(areTabsShown);
   const animation = useRef<Animation | null>(null);
+  const [metrics, setMetrics] = useState<{ tabsFull?: number; openWidth?: number }>({});
 
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -171,8 +178,11 @@ function useSearchFold(headerRef: RefObject<HTMLElement | null>, isFolded: boole
     const measure = () => {
       const lead = header.querySelector('.topbar-lead');
       const list = header.querySelector<HTMLElement>('.top-tabs-list');
-      if (list) header.style.setProperty('--tabs-full', `${list.scrollWidth + 8}px`);
-      if (!lead) return;
+      const tabsFull = list ? list.scrollWidth + 8 : undefined;
+      if (!lead) {
+        setMetrics(previous => (previous.tabsFull === tabsFull ? previous : { ...previous, tabsFull }));
+        return;
+      }
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const maxWidth = parseFloat(getComputedStyle(header).getPropertyValue('--search-max-width')) * rem;
       const bounds = header.getBoundingClientRect();
@@ -181,7 +191,10 @@ function useSearchFold(headerRef: RefObject<HTMLElement | null>, isFolded: boole
       // where its last child does
       const leadEnd = Array.from(lead.children).reduce((end, child) => Math.max(end, child.getBoundingClientRect().right), 0);
       const room = bounds.width - 2 * (leadEnd - bounds.left + OPEN_SEARCH_GAP) - FOLDED_TABS_SPACE;
-      header.style.setProperty('--search-open-w', `${Math.max(CLOSED_SEARCH_WIDTH, Math.min(maxWidth, room))}px`);
+      const openWidth = Math.max(CLOSED_SEARCH_WIDTH, Math.min(maxWidth, room));
+      setMetrics(previous =>
+        previous.tabsFull === tabsFull && previous.openWidth === openWidth ? previous : { tabsFull, openWidth }
+      );
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -189,13 +202,23 @@ function useSearchFold(headerRef: RefObject<HTMLElement | null>, isFolded: boole
     observer.observe(header);
     header.querySelectorAll('.topbar-lead, .top-tabs-list').forEach(element => observer.observe(element));
     return () => observer.disconnect();
-  }, [headerRef]);
+  }, [headerRef, areTabsShown]);
 
   useLayoutEffect(() => {
     const header = headerRef.current;
     const was = wasFolded.current;
     wasFolded.current = isFolded;
-    if (!header || was === isFolded) return;
+    const hasSidebarToggled = wereTabsShown.current !== areTabsShown;
+    wereTabsShown.current = areTabsShown;
+    if (!header) return;
+    // The sidebar toggling moves the search itself (useSidebar): the fold only snaps to its
+    // value there, two motions would pull the field two ways
+    if (hasSidebarToggled) {
+      animation.current?.cancel();
+      animation.current = null;
+      return;
+    }
+    if (was === isFolded) return;
     // Started again mid-motion: from where it is
     const isRunning = animation.current?.playState === 'running';
     const from = isRunning ? parseFloat(getComputedStyle(header).getPropertyValue('--fold')) : was ? 1 : 0;
@@ -204,7 +227,13 @@ function useSearchFold(headerRef: RefObject<HTMLElement | null>, isFolded: boole
     const timing = motionTiming('search-morph');
     if (!timing) return;
     animation.current = header.animate({ '--fold': [`${from}`, isFolded ? '1' : '0'] }, timing);
-  }, [headerRef, isFolded]);
+  }, [headerRef, isFolded, areTabsShown]);
+
+  return {
+    '--fold': isFolded ? 1 : 0,
+    '--tabs-full': metrics.tabsFull === undefined ? undefined : `${metrics.tabsFull}px`,
+    '--search-open-w': metrics.openWidth === undefined ? undefined : `${metrics.openWidth}px`,
+  } as CSSProperties;
 }
 
 function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearch; isCollapsed: boolean }>) {

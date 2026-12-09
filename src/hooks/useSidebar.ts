@@ -148,6 +148,24 @@ const GRID_SELECTOR = '.movie-grid';
 /** Top tabs, fading out as the sidebar comes back, and the room kept before the search. */
 const TOP_TABS_SELECTOR = '.top-tabs';
 const TABS_GAP = 8;
+/** Written on the tabs while they follow the search: their x translation, in px. */
+const TABS_FOLLOW_VAR = '--tabs-follow-x';
+
+/** Tabs folded into the menu button: it leaves with the search, not in place. */
+function isFolded(tabs: HTMLElement): boolean {
+  return Number.parseFloat(getComputedStyle(tabs).getPropertyValue('--fold')) > 0.5;
+}
+
+/**
+ * Keeps the folded tabs the same distance before the search's left edge. The translation is
+ * taken from the layout place (offsets ignore transforms), so it is never fed back into itself.
+ */
+function followSearch(tabs: HTMLElement, searchLeft: number, gap: number): void {
+  const parent = tabs.offsetParent;
+  const parentLeft = parent ? parent.getBoundingClientRect().left + parent.clientLeft : 0;
+  const target = searchLeft - gap - tabs.offsetWidth;
+  tabs.style.setProperty(TABS_FOLLOW_VAR, `${target - parentLeft - tabs.offsetLeft}px`);
+}
 
 /** Cuts the tabs short just before the search, so the two are never drawn over each other. */
 function clipTabs(tabs: HTMLElement, searchLeft: number): void {
@@ -182,6 +200,7 @@ function releaseSearch(): void {
   }
   movedSearch = null;
   clippedTabs?.style.removeProperty('clip-path');
+  clippedTabs?.style.removeProperty(TABS_FOLLOW_VAR);
   clippedTabs = null;
 }
 
@@ -306,6 +325,11 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
   const search = starts[searchIndex];
   const tabs = isOpening ? app.querySelector<HTMLElement>(TOP_TABS_SELECTOR) : null;
 
+  const followsSearch = !!tabs && !!search && isFolded(tabs);
+  const tabsGap = followsSearch
+    ? search.old.left - (tabs.getBoundingClientRect().right)
+    : 0;
+
   // Where the search belongs at this point, less where the layout has it right now
   let applied = 0;
   const placeSearch = (eased: number) => {
@@ -323,7 +347,10 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
     const finalEdge = holdsRight ? final.right : final.left;
     applied = oldEdge + (finalEdge - oldEdge) * eased - layoutEdge;
     element.style.translate = `${applied}px 0`;
-    if (tabs && field) clipTabs(tabs, field.getBoundingClientRect().left);
+    if (!tabs || !field) return;
+    const searchLeft = field.getBoundingClientRect().left;
+    if (followsSearch) followSearch(tabs, searchLeft, tabsGap);
+    else clipTabs(tabs, searchLeft);
   };
 
   const tick = (now: number) => {

@@ -218,13 +218,16 @@ export const SEARCH_CLEAR =
  * slides. 36px high, the same as the search field.
  */
 export const TOP_TABS =
-  'top-tabs absolute top-1/2 left-1/2 z-1 box-border h-9 overflow-clip [translate:-50%_-50%] rounded-pill border ' +
+  'top-tabs absolute top-1/2 left-1/2 z-1 box-border h-9 overflow-clip [translate:var(--tabs-follow-x,calc(-50%_-_var(--search-open-w,0px)_*_var(--fold)_/_2))_-50%] rounded-pill border ' +
   'border-solid border-glass-edge bg-glass p-[3px] shadow-glass ' +
   'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
   'sidebar-collapsed:relative sidebar-collapsed:top-auto sidebar-collapsed:left-auto sidebar-collapsed:col-3 ' +
-  'sidebar-collapsed:mx-3 sidebar-collapsed:[translate:calc(var(--sidebar-docked-width)_/_-2)_0] ' +
-  // Folds into the menu button with the search (--fold, see PageToolbar)
-  'sidebar-collapsed:[width:calc(var(--tabs-full)_+_(var(--search-capsule-size)_-_var(--tabs-full))_*_var(--fold))]';
+  'sidebar-collapsed:mx-3 sidebar-collapsed:[translate:var(--tabs-follow-x,calc(var(--sidebar-docked-width)_/_-2_+_2px))_0] ' +
+  // Folds into the menu button with the search (--fold, see PageToolbar); also docked, where it
+  // fades out as folded as it was and where it was: in the row, the capsule and the search are
+  // centred together, so folded it sits half the open field (and the 2px of its margin) left of
+  // the axis. Docked, it is placed there by hand, so toggling the sidebar never moves it
+  '[width:calc(var(--tabs-full)_+_(var(--search-capsule-size)_-_var(--tabs-full))_*_var(--fold))]';
 
 export const TOP_TABS_LIST =
   'top-tabs-list m-0 flex h-full list-none gap-0.5 p-0 [opacity:clamp(0,calc(1_-_var(--fold)_*_5),1)]';
