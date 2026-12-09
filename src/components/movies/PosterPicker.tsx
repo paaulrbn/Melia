@@ -429,9 +429,7 @@ export function PosterPicker({
 
   const host = document.querySelector('.melia-app') ?? document.body;
 
-  let status: string | null = null;
-  if (!hasKey) status = 'Ajoutez une clé API TMDB dans les réglages pour choisir une affiche.';
-  else if (error) status = error;
+  const status: string | null = error;
 
   const tileStyle = (id: string): CSSProperties => {
     const box = boxOf(id);
