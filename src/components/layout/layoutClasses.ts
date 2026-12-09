@@ -89,8 +89,8 @@ export const WINDOW_BAR =
 
 /** Clicks fall through to the drag area. */
 export const WINDOW_BAR_LOGO =
-  'm-0 pointer-events-none font-heading text-lg leading-none font-bold tracking-[-0.3px] ' +
-  'whitespace-nowrap text-accent';
+  'm-0 flex items-center gap-1 pointer-events-none select-none ' +
+  'font-heading text-md leading-none font-extrabold tracking-[-0.015em] [font-stretch:extra-expanded] whitespace-nowrap text-fg';
 
 /**
  * Toggle: colour and scale only, not IconButton's own transition, with a quick hover in

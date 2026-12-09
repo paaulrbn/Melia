@@ -135,13 +135,13 @@
   --swipe-dim: 0.6;            /* Its opacity then, over the dark content background */
   --swipe-edge-shadow-alpha: 0.45;
   --swipe-edge-shadow: -12px 0 32px rgb(0 0 0 / var(--swipe-edge-shadow-alpha)); /* Leading edge of the moving page */
-  --titlebar-height: 52px;  /* Top row: traffic lights (trafficLightPosition x 20, y 29), logo, sidebar toggle, page title and search */
+  --titlebar-height: 52px;  /* Top row: traffic lights (trafficLightPosition x 20, y 28: centered at 26px), logo, sidebar toggle, page title and search */
   --content-max-width: 1600px; /* Content column of the libraries */
   --view-narrow-width: 900px;  /* Content column of the downloads and settings pages */
   --detail-max-width: 1120px;  /* Content column of the movie detail page (backdrop excluded) */
   --window-controls-width: 76px; /* Window edge to the end of the traffic lights: 20 inset + 3 buttons */
   --caption-buttons-width: 0px;
-  --sidebar-width: 232px;   /* Longest entry ("Téléchargements" + count) with room to grow */
+  --sidebar-width: 240px;   /* = SIDEBAR_DEFAULT_WIDTH: fits the top row (traffic lights, logo, name, toggle) */
   --search-max-width: 26rem;  /* Page search in the top row: 416px, shrinks down to --search-min-width */
   --search-min-width: 12rem;
   --search-collapsed-min-width: 8rem; /* Next to the top tabs (sidebar hidden), on the narrowest window */

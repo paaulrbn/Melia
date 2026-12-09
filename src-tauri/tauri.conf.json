@@ -19,7 +19,7 @@
         "minHeight": 600,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 20, "y": 29 },
+        "trafficLightPosition": { "x": 20, "y": 28 },
         "transparent": true,
         "theme": "Dark",
         "windowEffects": {
@@ -46,6 +46,7 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
+      "icons/icon.icon",
       "icons/icon.ico"
     ]
   },
