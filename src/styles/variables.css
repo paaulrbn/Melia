@@ -113,18 +113,11 @@
   --tabs-dur: 250ms;
   --tabs-ease: var(--ease-smooth-out);
   /* Search capsule (sidebar hidden): the field widening and the tabs folding into a menu button
-     share one clock; the text and the menu icon fade in after the shape has made room */
+     are one progress, played forwards and back. A symmetric curve makes closing the opening
+     in reverse, frame for frame */
   --search-morph-dur: 300ms;
-  --search-morph-ease: var(--ease-smooth-out);
-  --search-content-dur: var(--duration-fast);
-  --search-content-delay: var(--duration-quick);
-  /* Menu of the folded tabs: settles from a little above, leaves faster than it came */
-  --tabs-menu-open-dur: 250ms;
-  --tabs-menu-close-dur: 150ms;
-  --tabs-menu-ease: var(--ease-smooth-out);
-  --tabs-menu-distance: 4px;
-  --tabs-menu-scale: 0.97;
-  --tabs-menu-blur: 2px;
+  --search-morph-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --search-capsule-size: 36px; /* The closed capsule and the folded tabs: as high as they are wide */
   /* Page side-by-side: movie list and movie detail page */
   --page-slide-dur: 250ms;
   --page-fade-dur: 250ms;
