@@ -379,3 +379,30 @@
     transform: none;
   }
 }
+
+/* Menu of the folded tabs */
+.tabs-menu {
+  transform-origin: top left;
+  animation: tabs-menu-in calc(var(--tabs-menu-open-dur) * var(--motion-scale)) var(--tabs-menu-ease) both;
+}
+
+.tabs-menu[data-state='closing'] {
+  animation: tabs-menu-out calc(var(--tabs-menu-close-dur) * var(--motion-scale)) var(--tabs-menu-ease) both;
+  pointer-events: none;
+}
+
+@keyframes tabs-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--tabs-menu-distance) * -1)) scale(var(--tabs-menu-scale));
+    filter: blur(var(--tabs-menu-blur));
+  }
+}
+
+@keyframes tabs-menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--tabs-menu-distance) * -1)) scale(var(--tabs-menu-scale));
+    filter: blur(var(--tabs-menu-blur));
+  }
+}

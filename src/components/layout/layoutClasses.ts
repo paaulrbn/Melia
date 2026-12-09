@@ -67,7 +67,7 @@ export const TOPBAR =
   // never gets narrower than the smallest search. Trailing edge of the content column
   // (shared by the search) in --topbar-trail-edge.
   'sidebar-collapsed:[--topbar-trail-edge:max(var(--content-gutter),calc(var(--caption-buttons-width)_+_var(--space-sm)),calc((100vw_-_var(--content-max-width))_/_2))] ' +
-  'sidebar-collapsed:grid-cols-[var(--sidebar-docked-width)_minmax(min-content,1fr)_auto_minmax(min-content,1fr)]';
+  'sidebar-collapsed:grid-cols-[var(--sidebar-docked-width)_minmax(min-content,1fr)_auto_auto_minmax(min-content,1fr)]';
 
 /**
  * Window bar then back button. Spans the sidebar column too: docked, the window bar fills
@@ -154,12 +154,14 @@ export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
  * while the sidebar is docked; hidden, a magnifier capsule right after the top tabs, which stay
  * centred on their own, that widens into the field when opened. useSidebar slides and
  * resizes it with the sidebar: its first child is the field, whose width it drives. The
- * field's width never counts for the columns: hidden, the slot has none and the field
- * overflows it, with its width in --search-width.
+ * field's width counts for the columns only through the slot: hidden, it has none while the
+ * capsule is closed (the field overflows it, its width in --search-width) and the field's
+ * width once open (--search-slot), so the tabs, folded into a menu, and the field are
+ * centred together.
  */
 export const SEARCH_SLOT =
   'search-slot relative col-3 sidebar-collapsed:col-4 flex h-9 min-w-0 justify-start [contain:inline-size] ' +
-  'sidebar-collapsed:ms-1 sidebar-collapsed:w-0';
+  'sidebar-collapsed:ms-1 sidebar-collapsed:w-(--search-slot,0px)';
 
 /**
  * The field: a glass capsule with the magnifier and the shortcut. Closed (sidebar hidden) it
@@ -209,13 +211,35 @@ export const SEARCH_CLEAR =
  * slides. 36px high, the same as the search field.
  */
 export const TOP_TABS =
-  'top-tabs absolute top-1/2 left-1/2 z-1 box-border h-9 [translate:-50%_-50%] rounded-pill border ' +
+  'top-tabs group/tabs absolute top-1/2 left-1/2 z-1 box-border h-9 overflow-clip [translate:-50%_-50%] rounded-pill border ' +
   'border-solid border-glass-edge bg-glass p-[3px] shadow-glass ' +
   'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
   'sidebar-collapsed:relative sidebar-collapsed:top-auto sidebar-collapsed:left-auto sidebar-collapsed:col-3 ' +
   'sidebar-collapsed:mx-3 sidebar-collapsed:[translate:calc(var(--sidebar-docked-width)_/_-2)_0]';
 
-export const TOP_TABS_LIST = 'top-tabs-list m-0 flex h-full list-none gap-0.5 p-0';
+export const TOP_TABS_LIST =
+  'top-tabs-list m-0 flex h-full list-none gap-0.5 p-0 transition-opacity duration-(--search-content-dur) ease-out ' +
+  'group-data-[compact=true]/tabs:opacity-0';
+
+/** Menu button the tabs fold into while the search is open: fills the capsule, fades in once it has shrunk. */
+export const TOP_TABS_MENU =
+  'absolute inset-0 z-2 inline-flex items-center justify-center rounded-pill border-none bg-transparent p-0 ' +
+  'text-icon-secondary opacity-0 pointer-events-none transition-[opacity,color] duration-(--search-content-dur) ease-out ' +
+  'group-data-[compact=true]/tabs:pointer-events-auto group-data-[compact=true]/tabs:opacity-100 ' +
+  'group-data-[compact=true]/tabs:delay-(--search-content-delay) hover:text-fg ' +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:-outline-offset-2';
+
+/** List of pages under the menu button. */
+export const TOP_TABS_MENU_PANEL =
+  'tabs-menu absolute z-10 box-border flex min-w-44 flex-col gap-0.5 rounded-xl border border-solid border-glass-edge ' +
+  'bg-glass p-1 shadow-glass [-webkit-backdrop-filter:blur(24px)_saturate(180%)] [backdrop-filter:blur(24px)_saturate(180%)] ' +
+  'reduced-transparency:border-line reduced-transparency:bg-surface-2';
+
+export const TOP_TABS_MENU_ITEM =
+  'inline-flex h-8 items-center justify-between gap-3 rounded-lg border-none bg-transparent px-3 text-start ' +
+  'font-body text-xs leading-none whitespace-nowrap text-fg-secondary hover:bg-glass-hover hover:text-fg ' +
+  'aria-[current=page]:bg-glass-active aria-[current=page]:text-fg ' +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:-outline-offset-2';
 
 /**
  * Tabs: 28px high capsules, label only, regular weight; grey at rest, brighter under the
@@ -236,7 +260,8 @@ export const TOP_TAB_COUNT = 'text-inherit tabular-nums';
 export const TOP_TABS_PILL =
   'top-tabs-pill pointer-events-none absolute top-[3px] left-0 h-7 w-0 rounded-pill bg-glass-active ' +
   '[box-shadow:var(--glass-highlight)] [transform:translateX(0)] ' +
-  '[transition:transform_var(--tabs-dur)_var(--tabs-ease),width_var(--tabs-dur)_var(--tabs-ease)] ' +
+  '[transition:transform_var(--tabs-dur)_var(--tabs-ease),width_var(--tabs-dur)_var(--tabs-ease),opacity_var(--search-content-dur)] ' +
+  'group-data-[compact=true]/tabs:opacity-0 ' +
   'reduced-transparency:bg-surface-4 motion-reduce:[transition:none]!';
 
 /**
