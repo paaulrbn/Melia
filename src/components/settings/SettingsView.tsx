@@ -1,5 +1,6 @@
 import { useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { Check } from 'lucide-react';
+import tmdbLogo from '../../assets/tmdb-logo.svg';
 import { AppInfo, Config, ConfigField } from '../../types';
 import {
   RADARR_CONFIG_FIELDS,
@@ -491,6 +492,15 @@ export function SettingsView({
               </div>
             </div>
           )}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection id="settings-about" title="À propos">
+        <div className="flex items-center gap-4 px-4">
+          <img src={tmdbLogo} alt="TMDB" className="h-4 w-auto shrink-0" />
+          <span className={ROW_DETAIL}>
+            This product uses the TMDB API but is not endorsed or certified by TMDB.
+          </span>
         </div>
       </SettingsSection>
     </div>

@@ -11,6 +11,7 @@ import {
   LockKeyhole,
   ListVideo,
   Maximize2,
+  Palette,
   PanelLeft,
   Search,
   SearchCheck,
@@ -28,12 +29,14 @@ export const LATEST_CHANGELOG: ChangelogRelease = {
     {
       title: 'Nouveautés',
       items: [
+        { icon: Palette, text: 'Des fonds animés au choix dans les réglages, qui prennent les couleurs de l’affiche survolée' },
         { icon: Images, text: 'Choisissez une autre affiche pour chaque film' },
       ],
     },
     {
       title: 'Améliorations',
       items: [
+        { icon: Search, text: 'Quand le menu latéral est masqué, la recherche se réduit à une loupe et les onglets se replient en menu' },
         { icon: KeyRound, text: 'La clé TMDB peut être incluse dans le lien de configuration' },
         { icon: LockKeyhole, text: 'Les liens de configuration sont mieux protégés' },
       ],
