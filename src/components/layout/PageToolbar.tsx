@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronLeft, Search, X } from 'lucide-react';
 import { IconButton } from '../ui';
 import { IS_MAC } from '../../hooks/useSidebar';
+import { motionTiming } from '../../utils/motion';
+import { SearchOpenContext } from './searchState';
 import {
   BACK_BUTTON,
   BACK_ICON,
@@ -22,6 +24,8 @@ const SHORTCUT_HINT = IS_MAC ? '⌘K' : 'Ctrl K';
 const OPEN_SEARCH_GAP = 12;
 /** Closed capsule: the magnifier alone, as high as the tabs (h-9). */
 const CLOSED_SEARCH_WIDTH = 36;
+/** Gaps around the tabs folded into their menu button: margins of the capsule and of the slot. */
+const FOLDED_TABS_SPACE = 36 + 24 + 4;
 const SHORTCUT_ARIA = IS_MAC ? 'Meta+K' : 'Control+K';
 
 export interface PageToolbarSearch {
@@ -72,45 +76,50 @@ export function PageToolbar({ leading, back, tabs, areTabsShown = false, search 
   // bar, so a swipe fades the material in and out with the detail page
   const isBare = !search && !areTabsShown;
 
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchOpen = useMemo(() => ({ isOpen: isSearchOpen, setIsOpen: setIsSearchOpen }), [isSearchOpen]);
+
   return (
-    <header
-      className={TOPBAR}
-      data-tauri-drag-region="true"
-      data-empty={isEmpty ? 'true' : 'false'}
-      data-bare={isBare ? 'true' : 'false'}
-    >
-      {/* Translucent material over the content column */}
-      <div className="app-topbar-backdrop" aria-hidden="true" />
-      <div className={TOPBAR_LEAD} data-tauri-drag-region="true">
-        {leading}
-        {/* No drag attribute on the button: in Tauri only the clicked element counts, so it
-            never moves the window. Kept mounted so it can fade out. */}
-        {back && (
-          <div
-            className={BACK_SLOT}
-            data-state={isBackShown ? 'back' : 'none'}
-            data-sidebar-follow=""
-          >
-            <button
-              type="button"
-              className={BACK_BUTTON}
-              aria-label={back.label}
-              aria-keyshortcuts="Escape"
-              inert={!isBackShown}
-              onClick={back.onBack}
+    <SearchOpenContext value={searchOpen}>
+      <header
+        className={TOPBAR}
+        data-tauri-drag-region="true"
+        data-empty={isEmpty ? 'true' : 'false'}
+        data-bare={isBare ? 'true' : 'false'}
+      >
+        {/* Translucent material over the content column */}
+        <div className="app-topbar-backdrop" aria-hidden="true" />
+        <div className={TOPBAR_LEAD} data-tauri-drag-region="true">
+          {leading}
+          {/* No drag attribute on the button: in Tauri only the clicked element counts, so it
+              never moves the window. Kept mounted so it can fade out. */}
+          {back && (
+            <div
+              className={BACK_SLOT}
+              data-state={isBackShown ? 'back' : 'none'}
+              data-sidebar-follow=""
             >
-              <ChevronLeft className={BACK_ICON} size={18} aria-hidden="true" />
-              <span className={BACK_LABEL}>{back.text}</span>
-            </button>
-          </div>
-        )}
-      </div>
+              <button
+                type="button"
+                className={BACK_BUTTON}
+                aria-label={back.label}
+                aria-keyshortcuts="Escape"
+                inert={!isBackShown}
+                onClick={back.onBack}
+              >
+                <ChevronLeft className={BACK_ICON} size={18} aria-hidden="true" />
+                <span className={BACK_LABEL}>{back.text}</span>
+              </button>
+            </div>
+          )}
+        </div>
 
-      {tabs}
+        {tabs}
 
-      {/* Remounted per page so the field never carries one page's state to the other */}
-      {search && <PageSearch key={search.label} search={search} isCollapsed={areTabsShown} />}
-    </header>
+        {/* Remounted per page so the field never carries one page's state to the other */}
+        {search && <PageSearch key={search.label} search={search} isCollapsed={areTabsShown} />}
+      </header>
+    </SearchOpenContext>
   );
 }
 
@@ -144,7 +153,7 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Open capsule: up to the maximum width, from the end of the tabs to the window's edge
+  // Open capsule: up to the maximum width, but never into the window bar
   useLayoutEffect(() => {
     if (!isCollapsed || !isOpen) return;
     const measure = () => {
@@ -152,7 +161,13 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
       if (!slot) return;
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const maxWidth = parseFloat(getComputedStyle(slot).getPropertyValue('--search-max-width')) * rem;
-      const room = window.innerWidth - slot.getBoundingClientRect().left - OPEN_SEARCH_GAP;
+      const header = slot.closest('header');
+      const lead = header?.querySelector('.topbar-lead');
+      if (!header || !lead) return;
+      const bounds = header.getBoundingClientRect();
+      const leadEnd = lead.getBoundingClientRect().right;
+      // The tabs, folded, and the field are centred together: the same room on both sides
+      const room = bounds.width - 2 * (leadEnd - bounds.left + OPEN_SEARCH_GAP) - FOLDED_TABS_SPACE;
       setOpenWidth(Math.max(CLOSED_SEARCH_WIDTH, Math.min(maxWidth, room)));
     };
     measure();
@@ -167,12 +182,20 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
     const before = previousWidth.current;
     previousWidth.current = isCollapsed ? width : undefined;
     if (!isCollapsed || !before || !width || before === width) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    fieldRef.current?.animate(
-      [{ width: `${before}px` }, { width: `${width}px` }],
-      { duration: 300, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' }
-    );
+    const timing = motionTiming('search-morph');
+    if (!timing) return;
+    fieldRef.current?.animate([{ width: `${before}px` }, { width: `${width}px` }], timing);
+    // The slot is what the columns see: nothing while closed, the field's width once open
+    const slotBefore = before > CLOSED_SEARCH_WIDTH ? before : 0;
+    const slotAfter = width > CLOSED_SEARCH_WIDTH ? width : 0;
+    slotRef.current?.animate([{ width: `${slotBefore}px` }, { width: `${slotAfter}px` }], timing);
   }, [isCollapsed, width]);
+
+  const { setIsOpen: setSearchOpen } = useContext(SearchOpenContext);
+  useEffect(() => {
+    setSearchOpen(isCollapsed && isOpen);
+    return () => setSearchOpen(false);
+  }, [isCollapsed, isOpen, setSearchOpen]);
 
   const handleClear = () => {
     search.onClear();
@@ -187,7 +210,7 @@ function PageSearch({ search, isCollapsed }: Readonly<{ search: PageToolbarSearc
       className={SEARCH_SLOT}
       role="search"
       data-sidebar-follow="resize"
-      style={{ '--search-width': `${width}px` } as CSSProperties}
+      style={{ '--search-width': `${width}px`, '--search-slot': isOpen ? `${width}px` : '0px' } as CSSProperties}
     >
       <div
         ref={fieldRef}
