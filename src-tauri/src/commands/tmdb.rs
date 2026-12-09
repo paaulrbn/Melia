@@ -110,6 +110,12 @@ mod tests {
     }
 
     #[test]
+    fn accepts_the_series_and_images_paths() {
+        assert!(validate_tmdb_path("/tv/603/images").is_ok());
+        assert!(validate_tmdb_path("/tv/603").is_ok());
+    }
+
+    #[test]
     fn rejects_everything_else() {
         for path in [
             "/movie/",
@@ -117,7 +123,8 @@ mod tests {
             "/movie//images",
             "/movie/6 3/images",
             "/movie/../images",
-            "/tv/603/images",
+            "/tv/603/credits",
+            "/tv//images",
             "/movie/603/images?x=1",
             "https://evil.example/movie/1/images",
         ] {
