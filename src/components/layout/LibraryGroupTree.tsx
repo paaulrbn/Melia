@@ -1,4 +1,11 @@
-import { SIDEBAR_COUNT, SIDEBAR_LINK_LABEL, SIDEBAR_TREE, sidebarSublinkClass } from './layoutClasses';
+import type { ReactNode } from 'react';
+import {
+  SIDEBAR_COUNT,
+  SIDEBAR_LINK_LABEL,
+  SIDEBAR_TREE,
+  sidebarLinkIconClass,
+  sidebarSublinkClass,
+} from './layoutClasses';
 
 /** One section of a library screen, as the sidebar lists it. */
 export interface LibraryGroupItem<K extends string = string> {
@@ -9,6 +16,7 @@ export interface LibraryGroupItem<K extends string = string> {
 
 interface LibraryGroupTreeProps<K extends string> {
   readonly groups: readonly LibraryGroupItem<K>[];
+  readonly icons: Readonly<Record<K, ReactNode>>;
   /** Group being read on its screen; null elsewhere. */
   readonly activeKey: K | null;
   readonly onSelect: (key: K) => void;
@@ -19,11 +27,12 @@ interface LibraryGroupTreeProps<K extends string> {
 }
 
 /**
- * Sections of a library screen (movies, series) listed under its sidebar entry, indented
- * to the entry's label. The group on screen is highlighted like any selected row.
+ * Sections of a library screen (movies, series) listed under its sidebar entry, each
+ * with its icon. The group on screen is highlighted like any selected row.
  */
 export function LibraryGroupTree<K extends string>({
   groups,
+  icons,
   activeKey,
   onSelect,
   label,
@@ -42,6 +51,7 @@ export function LibraryGroupTree<K extends string>({
               aria-label={`${group.title}, ${group.count} ${group.count > 1 ? noun.many : noun.one}`}
               onClick={() => onSelect(group.key)}
             >
+              <span className={sidebarLinkIconClass(isCurrent)} aria-hidden="true">{icons[group.key]}</span>
               <span className={SIDEBAR_LINK_LABEL}>{group.title}</span>
               <span className={SIDEBAR_COUNT}>{group.count}</span>
             </button>

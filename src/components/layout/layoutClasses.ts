@@ -329,7 +329,7 @@ function rowFill(isFilled: boolean): string {
 }
 
 /**
- * Main entry: 32px row, 16px icon, 13px label. The whole row (the button) is the click
+ * Main entry: 32px row, 13px label, 16px icon when it has one. The whole row (the button) is the click
  * target. `isActive` is the page on screen; `isFilled` is the fill, which moves to the group
  * on screen when there is one.
  */
@@ -354,13 +354,11 @@ export function sidebarLinkIconClass(isActive: boolean): string {
 export const SIDEBAR_LINK_LABEL = 'min-w-0';
 
 /**
- * Library group: full-width row; the label is aligned with the parent label (row padding +
- * icon + gap).
+ * Library group: full-width row, icon then label then count.
  */
 export function sidebarSublinkClass(isCurrent: boolean): string {
   return (
-    `gap-2 min-h-(--sidebar-subrow-height) py-1 pe-(--sidebar-row-padding) ` +
-    `ps-[calc(var(--sidebar-row-padding)+var(--sidebar-icon-size)+var(--sidebar-row-gap))] font-normal ` +
+    `group/link gap-(--sidebar-row-gap) min-h-(--sidebar-subrow-height) py-1 px-(--sidebar-row-padding) font-normal ` +
     `${ROW} ${ROW_TEXT[isCurrent ? 'selected' : 'rest']} ${rowFill(isCurrent)}`
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { Download, Film, Settings, Tv } from 'lucide-react';
+import { CalendarClock, Clock, Download, HardDrive, SearchX, Server, Settings } from 'lucide-react';
 import { TabType } from '../../types';
 import { MovieGroup, MovieGroupKey } from '../../utils/movieGroups';
 import { SeriesGroupKey, SeriesLibraryGroup } from '../../utils/seriesGroups';
@@ -20,6 +20,20 @@ import {
 
 /** macOS sidebar icon size (medium rows), matches --sidebar-icon-size. */
 const ICON_SIZE = 16;
+
+const MOVIE_GROUP_ICONS: Record<MovieGroupKey, ReactNode> = {
+  local: <HardDrive size={ICON_SIZE} />,
+  downloading: <Download size={ICON_SIZE} />,
+  server: <Server size={ICON_SIZE} />,
+  upcoming: <CalendarClock size={ICON_SIZE} />,
+  missing: <SearchX size={ICON_SIZE} />,
+};
+
+const SERIES_GROUP_ICONS: Record<SeriesGroupKey, ReactNode> = {
+  local: <HardDrive size={ICON_SIZE} />,
+  server: <Server size={ICON_SIZE} />,
+  waiting: <Clock size={ICON_SIZE} />,
+};
 
 interface SidebarProps {
   readonly id: string;
@@ -42,7 +56,7 @@ interface SidebarProps {
 
 interface NavItemProps {
   readonly label: string;
-  readonly icon: ReactNode;
+  readonly icon?: ReactNode;
   readonly isActive: boolean;
   /** Carries the selection fill: the page on screen, unless one of its groups has it. */
   readonly isFilled: boolean;
@@ -60,7 +74,7 @@ function NavItem({ label, icon, isActive, isFilled, onClick, ariaLabel, trailing
       aria-label={ariaLabel}
       onClick={onClick}
     >
-      <span className={sidebarLinkIconClass(isActive)} aria-hidden="true">{icon}</span>
+      {icon && <span className={sidebarLinkIconClass(isActive)} aria-hidden="true">{icon}</span>}
       <span className={SIDEBAR_LINK_LABEL}>{label}</span>
       {trailing}
     </button>
@@ -116,7 +130,6 @@ export function Sidebar({
           <li>
             <NavItem
               label="Films"
-              icon={<Film size={ICON_SIZE} />}
               isActive={activeTab === 'movies'}
               isFilled={activeTab === 'movies' && !hasCurrentMovieGroup}
               onClick={() => onSelectTab('movies')}
@@ -124,6 +137,7 @@ export function Sidebar({
             {movieItems.length > 0 && (
               <LibraryGroupTree
                 groups={movieItems}
+                icons={MOVIE_GROUP_ICONS}
                 activeKey={activeMovieGroup}
                 onSelect={onSelectMovieGroup}
                 label="Groupes de films"
@@ -134,7 +148,6 @@ export function Sidebar({
           <li>
             <NavItem
               label="Séries"
-              icon={<Tv size={ICON_SIZE} />}
               isActive={activeTab === 'series'}
               isFilled={activeTab === 'series' && !hasCurrentSeriesGroup}
               onClick={() => onSelectTab('series')}
@@ -142,6 +155,7 @@ export function Sidebar({
             {seriesItems.length > 0 && (
               <LibraryGroupTree
                 groups={seriesItems}
+                icons={SERIES_GROUP_ICONS}
                 activeKey={activeSeriesGroup}
                 onSelect={onSelectSeriesGroup}
                 label="Groupes de séries"
