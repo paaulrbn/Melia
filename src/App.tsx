@@ -8,7 +8,8 @@ import { useSearch } from './hooks/useSearch';
 import { useUpdater } from './hooks/useUpdater';
 import { useChangelog } from './hooks/useChangelog';
 import { useScrollSpy } from './hooks/useScrollSpy';
-import { useBackForward } from './hooks/useBackForward';
+import { useBackdrop } from './hooks/useBackdrop';
+import { AnimatedBackdrop } from './components/backgrounds/AnimatedBackdrop';import { useBackForward } from './hooks/useBackForward';
 import { isEditableTarget, useSidebar } from './hooks/useSidebar';
 import { playVideo } from './services/player';
 import { dismissOverlay } from './utils/overlays';
@@ -304,6 +305,7 @@ function App() {
   }, [downloadsManager.activeCount, moviesManager.radarrQueue, seriesManager.sonarrQueue]);
 
   const sidebar = useSidebar();
+  const { backdrop, setBackdrop } = useBackdrop();
 
   // Detail page: shown in the content area in place of the list, which stays mounted (and
   // scrolled where it was) underneath. A library movie or series, or one found by the
@@ -952,6 +954,7 @@ function App() {
         data-page={isDetailOpen ? '2' : '1'}
         ref={contentRef}
       >
+        <AnimatedBackdrop choice={backdrop} isHidden={isDetailOpen} />
         <div className={`${PAGE} ${PAGE_LIST}`} data-page-id="1" ref={listPaneRef} inert={isDetailOpen}>
           {/* Page name for screen readers only: on screen, the sidebar or the tabs show it */}
           <h2 className="sr-only" id={PAGE_HEADING_ID} tabIndex={-1}>
@@ -1050,6 +1053,8 @@ function App() {
               radarrError={moviesManager.loadError}
               sonarrError={seriesManager.loadError}
               onShowChangelog={changelogManager.openChangelog}
+              backdrop={backdrop}
+              onSelectBackdrop={setBackdrop}
             />
           </div>
         </div>

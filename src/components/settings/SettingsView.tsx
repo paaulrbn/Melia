@@ -8,6 +8,7 @@ import {
   TMDB_CONFIG_FIELDS,
 } from '../../utils/constants';
 import { Button, Input } from '../ui';
+import { BACKDROP_OPTIONS, type BackdropChoice } from '../../hooks/useBackdrop';
 import {
   ConnectionStatus,
   SettingsGroupHead,
@@ -60,6 +61,8 @@ interface SettingsViewProps {
   readonly sonarrError?: string | null;
   /** Opens the "Nouveautés" sheet of the installed version */
   readonly onShowChangelog?: () => void;
+  readonly backdrop: BackdropChoice;
+  readonly onSelectBackdrop: (choice: BackdropChoice) => void;
 }
 
 function isSecretField(field: ConfigField): boolean {
@@ -179,6 +182,8 @@ export function SettingsView({
   radarrError,
   sonarrError,
   onShowChangelog,
+  backdrop,
+  onSelectBackdrop,
 }: Readonly<SettingsViewProps>) {
   const currentDownloadDir = downloadDir || appInfo?.default_download_dir || 'Chargement…';
   const isCustomFolder = Boolean(
@@ -412,6 +417,24 @@ export function SettingsView({
 
       <SettingsSection id="settings-app" title="Application">
         <div className={GROUP}>
+          <div className={ROW.wrap}>
+            <span className={ROW_LABEL} id="settings-backdrop-label">
+              Fond animé
+            </span>
+            <div className={ROW_ACTIONS} role="group" aria-labelledby="settings-backdrop-label">
+              {BACKDROP_OPTIONS.map(option => (
+                <Button
+                  key={option.value}
+                  variant={backdrop === option.value ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={backdrop === option.value}
+                  onClick={() => onSelectBackdrop(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </div>
           <div className={ROW.wrap}>
             <div className={ROW_TEXT}>
               <span className={ROW_LABEL} id="settings-version-label">

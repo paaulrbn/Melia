@@ -53,6 +53,7 @@ export function MovieCard({
       className={MEDIA_CARD}
       // Library poster: found again to take back the focus when its detail page closes
       data-movie-id={'id' in movie ? movie.id : undefined}
+      data-poster={posterUrl ?? undefined}
       onClick={onClick}
       onPointerEnter={prepareDetail}
       onFocus={prepareDetail}

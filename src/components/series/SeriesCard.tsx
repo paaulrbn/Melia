@@ -63,6 +63,7 @@ export function SeriesCard({
       className={MEDIA_CARD}
       // Library poster: found again to take back the focus when its detail page closes
       data-series-id={'id' in series ? series.id : undefined}
+      data-poster={posterUrl ?? undefined}
       onClick={onClick}
       onPointerEnter={prepareDetail}
       onFocus={prepareDetail}
