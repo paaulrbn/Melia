@@ -98,6 +98,15 @@ export function ChangelogModal({
   const titleId = useId();
   const olderId = useId();
   const [showOlder, setShowOlder] = useState(false);
+  const olderRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const body = bodyRef.current;
+    const older = olderRef.current;
+    if (!showOlder || !body || !older) return;
+    const top = body.scrollTop + older.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    body.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [showOlder]);
 
   // Follow the parent's isOpen while keeping the sheet mounted during its exit.
   if (isOpen && (state === 'closed' || state === 'closing')) {
@@ -236,7 +245,7 @@ export function ChangelogModal({
           <ReleaseGroups groups={groups} headingLevel="h3" />
 
           {showOlder && (
-            <div id={olderId} className={cls.OLDER}>
+            <div ref={olderRef} id={olderId} className={cls.OLDER}>
               <div className={cls.OLDER_LIST}>
                 {olderReleases.map(release => {
                   const releaseDate = release.date ? formatReleaseDate(release.date) : null;
