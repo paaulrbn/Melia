@@ -119,12 +119,13 @@ export const CAPTION_BUTTON_CLOSE =
  * Slot of the back button. The slot lets clicks fall through to the drag area; only the
  * visible button catches them. Never squeezed: the row keeps room for the whole button, the
  * search gives way. Same edge as the content below (100vw is the window, the docked sidebar
- * is taken out); hidden sidebar: it follows the toggle, 24px from its edge.
+ * is taken out); hidden sidebar: it follows the toggle, 24px from its edge. There, while the
+ * button is hidden, the slot takes no room, so its label never pushes the tabs.
  */
 export const BACK_SLOT =
   'page-toolbar-heading pointer-events-none inline-grid flex-none items-center ' +
   'ms-[max(var(--content-gutter),calc((100vw_-_var(--sidebar-docked-width)_-_var(--content-max-width))_/_2))] ' +
-  'sidebar-collapsed:ms-4';
+  'sidebar-collapsed:ms-4 sidebar-collapsed:data-[state=none]:w-0 sidebar-collapsed:data-[state=none]:-me-4';
 
 /**
  * Back button: plain chevron and word, no fill or outline. Its label lands on the content's
@@ -160,7 +161,7 @@ export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
  */
 export const SEARCH_SLOT =
   'search-slot relative col-3 sidebar-collapsed:col-4 flex h-9 min-w-0 justify-start [contain:inline-size] ' +
-  'sidebar-collapsed:ms-1 sidebar-collapsed:[width:calc(var(--search-open-w,0px)_*_var(--fold))]';
+  'sidebar-collapsed:[width:calc(var(--search-open-w,0px)_*_var(--fold))]';
 
 /**
  * The field: a glass capsule with the magnifier and the shortcut. Closed (sidebar hidden) it
@@ -222,7 +223,7 @@ export const TOP_TABS =
   'border-solid border-glass-edge bg-glass p-[3px] shadow-glass ' +
   'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
   'sidebar-collapsed:relative sidebar-collapsed:top-auto sidebar-collapsed:left-auto sidebar-collapsed:col-3 ' +
-  'sidebar-collapsed:mx-3 sidebar-collapsed:[translate:var(--tabs-follow-x,calc(var(--sidebar-docked-width)_/_-2_+_2px))_0] ' +
+  'sidebar-collapsed:ms-3 sidebar-collapsed:me-4 sidebar-collapsed:[translate:var(--tabs-follow-x,calc(var(--sidebar-docked-width)_/_-2_+_2px))_0] ' +
   // Folds into the menu button with the search (--fold, see PageToolbar); also docked, where it
   // fades out as folded as it was and where it was: in the row, the capsule and the search are
   // centred together, so folded it sits half the open field (and the 2px of its margin) left of
