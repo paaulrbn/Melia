@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { Check } from 'lucide-react';
 import tmdbLogo from '../../assets/tmdb-logo.svg';
-import { AppInfo, Config, ConfigField } from '../../types';
+import { AppInfo, Config, ConfigField, PlayerApp } from '../../types';
 import {
   RADARR_CONFIG_FIELDS,
   SONARR_CONFIG_FIELDS,
@@ -17,6 +17,7 @@ import {
   type ConnectionState,
 } from './SettingsGroup';
 import { RootFolderPicker, type RootFolderUnavailable } from './RootFolderPicker';
+import { PlayerPicker } from './PlayerPicker';
 import {
   GROUP,
   ROW,
@@ -64,6 +65,11 @@ interface SettingsViewProps {
   readonly onShowChangelog?: () => void;
   readonly backdrop: BackdropChoice;
   readonly onSelectBackdrop: (choice: BackdropChoice) => void;
+  readonly player: string;
+  readonly players: readonly PlayerApp[] | null;
+  readonly playerError: string | null;
+  readonly onChoosePlayer: (path: string) => void;
+  readonly onChooseOtherPlayer: () => void;
 }
 
 function isSecretField(field: ConfigField): boolean {
@@ -185,6 +191,11 @@ export function SettingsView({
   onShowChangelog,
   backdrop,
   onSelectBackdrop,
+  player,
+  players,
+  playerError,
+  onChoosePlayer,
+  onChooseOtherPlayer,
 }: Readonly<SettingsViewProps>) {
   const currentDownloadDir = downloadDir || appInfo?.default_download_dir || 'Chargement…';
   const isCustomFolder = Boolean(
@@ -418,6 +429,14 @@ export function SettingsView({
 
       <SettingsSection id="settings-app" title="Application">
         <div className={GROUP}>
+          <PlayerPicker
+            value={player}
+            players={players}
+            error={playerError}
+            isMac={appInfo?.os === 'macos'}
+            onChange={onChoosePlayer}
+            onPickOther={onChooseOtherPlayer}
+          />
           <div className={ROW.wrap}>
             <span className={ROW_LABEL} id="settings-backdrop-label">
               Fond animé

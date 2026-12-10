@@ -35,6 +35,7 @@ export const STORAGE_KEYS = {
   SIDEBAR_COLLAPSED: 'melia_sidebar_collapsed',
   SIDEBAR_WIDTH: 'melia_sidebar_width',
   BACKDROP: 'melia_backdrop',
+  PLAYER: 'melia_player',
   POSTER_OVERRIDES: 'melia_poster_overrides',
   POSTER_CHOICES: 'melia_poster_choices',
 } as const;

@@ -33,6 +33,13 @@ export function syncDownloadDir(dir: string, previousDirs: string[] = []): Promi
   return enqueue('set_download_dir', { dir: dir || null, previousDirs });
 }
 
+/** Empty path: automatic choice. Rejects when Rust refuses the player. */
+export function syncPlayer(path: string): Promise<void> {
+  const push = pending.then(() => invoke<void>('set_player', { path: path || null }));
+  pending = push.catch(() => undefined);
+  return push;
+}
+
 export async function invokeSynced<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   await pending;
   return invoke<T>(command, args);

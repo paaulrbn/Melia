@@ -11,7 +11,7 @@ import { useScrollSpy } from './hooks/useScrollSpy';
 import { useBackdrop } from './hooks/useBackdrop';
 import { AnimatedBackdrop } from './components/backgrounds/AnimatedBackdrop';import { useBackForward } from './hooks/useBackForward';
 import { isEditableTarget, useSidebar } from './hooks/useSidebar';
-import { playVideo } from './services/player';
+import { usePlayer } from './hooks/usePlayer';
 import { dismissOverlay } from './utils/overlays';
 import { MovieGroupKey, movieGroupHeadingId, movieGroupSectionId } from './utils/movieGroups';
 import {
@@ -306,6 +306,7 @@ function App() {
 
   const sidebar = useSidebar();
   const { backdrop, setBackdrop } = useBackdrop();
+  const playerManager = usePlayer();
 
   // Detail page: shown in the content area in place of the list, which stays mounted (and
   // scrolled where it was) underneath. A library movie or series, or one found by the
@@ -785,6 +786,13 @@ function App() {
           onDismiss={configManager.dismissKeychainWarning}
         />
       )}
+      {playerManager.playError && (
+        <StatusBanner
+          title="Lecture impossible"
+          detail={playerManager.playError}
+          onDismiss={playerManager.clearPlayError}
+        />
+      )}
       {(moviesManager.actionError || seriesManager.actionError) && (
         <StatusBanner
           title="L'action a échoué"
@@ -851,7 +859,7 @@ function App() {
             onBack={() => closeDetail(true)}
             onDownload={m => downloadsManager.handleDownloadMovie(m, configManager.config)}
             onCancelDownload={downloadsManager.handleCancelDownload}
-            onPlay={playVideo}
+            onPlay={playerManager.play}
             onDeleteDownload={downloadsManager.handleDeleteDownload}
             onDeleteServerMovie={moviesManager.handleDeleteServerMovie}
             onCancelServerQueue={moviesManager.handleCancelQueueItem}
@@ -874,7 +882,7 @@ function App() {
             notices={notices}
             // After a deletion: back to the list, nothing to reopen
             onBack={() => closeDetail(true)}
-            onPlay={playVideo}
+            onPlay={playerManager.play}
             onDownloadEpisode={(s, ep) =>
               downloadsManager.handleDownloadEpisode(s, ep, configManager.config)
             }
@@ -1011,7 +1019,7 @@ function App() {
               series={seriesManager.series}
               onPause={downloadsManager.handleCancelDownload}
               onResume={handleResumeDownload}
-              onPlay={playVideo}
+              onPlay={playerManager.play}
               onDelete={downloadsManager.handleDeleteDownload}
               onCancelServerQueue={handleCancelServerQueueItem}
               onSelectMovie={openMovieDetailFromDownloads}
@@ -1055,6 +1063,11 @@ function App() {
               onShowChangelog={changelogManager.openChangelog}
               backdrop={backdrop}
               onSelectBackdrop={setBackdrop}
+              player={playerManager.player}
+              players={playerManager.players}
+              playerError={playerManager.playerError}
+              onChoosePlayer={path => void playerManager.choosePlayer(path)}
+              onChooseOtherPlayer={() => void playerManager.chooseOtherPlayer()}
             />
           </div>
         </div>

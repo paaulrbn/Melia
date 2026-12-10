@@ -37,6 +37,9 @@ pub fn run() {
         .manage(runtime)
         .invoke_handler(tauri::generate_handler![
             play_video,
+            list_players,
+            pick_player,
+            set_player,
             download_video,
             get_config,
             get_secrets,
