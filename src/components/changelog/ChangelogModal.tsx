@@ -96,6 +96,17 @@ export function ChangelogModal({
   const primaryRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const olderId = useId();
+  const [showOlder, setShowOlder] = useState(false);
+  const olderRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const body = bodyRef.current;
+    const older = olderRef.current;
+    if (!showOlder || !body || !older) return;
+    const top = body.scrollTop + older.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    body.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [showOlder]);
 
   // Follow the parent's isOpen while keeping the sheet mounted during its exit.
   if (isOpen && (state === 'closed' || state === 'closing')) {
@@ -233,12 +244,8 @@ export function ChangelogModal({
         <div ref={bodyRef} className={cls.BODY} onScroll={updateScrollEdges}>
           <ReleaseGroups groups={groups} headingLevel="h3" />
 
-          {olderReleases.length > 0 && (
-            <details className={cls.OLDER} onToggle={updateScrollEdges}>
-              <summary className={cls.OLDER_SUMMARY}>
-                Versions précédentes
-                <ChevronDown className={cls.OLDER_CHEVRON} size={16} strokeWidth={1.75} aria-hidden="true" />
-              </summary>
+          {showOlder && (
+            <div ref={olderRef} id={olderId} className={cls.OLDER}>
               <div className={cls.OLDER_LIST}>
                 {olderReleases.map(release => {
                   const releaseDate = release.date ? formatReleaseDate(release.date) : null;
@@ -257,11 +264,23 @@ export function ChangelogModal({
                   );
                 })}
               </div>
-            </details>
+            </div>
           )}
         </div>
 
         <footer className={cls.FOOTER} data-scrolled={!scrollEdges.bottom}>
+          {olderReleases.length > 0 && (
+            <button
+              type="button"
+              className={cls.OLDER_SUMMARY}
+              aria-expanded={showOlder}
+              aria-controls={olderId}
+              onClick={() => setShowOlder(open => !open)}
+            >
+              Versions précédentes
+              <ChevronDown className={cls.OLDER_CHEVRON} data-open={showOlder} size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
           <Button
             ref={primaryRef}
             type="button"

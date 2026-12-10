@@ -89,6 +89,52 @@ textarea:disabled,
   cursor: not-allowed;
 }
 
+/* Outside macOS the list of a <select> is drawn by the web view, not the system: drawn
+   here as a menu of the app. Its own colours, or the options would take the transparent
+   text of the select laid over a capsule. */
+:root:not(.is-macos) select,
+:root:not(.is-macos) ::picker(select) {
+  appearance: base-select;
+}
+
+:root:not(.is-macos) ::picker(select) {
+  position-try-order: normal; /* Below the field, above it only when it does not fit */
+  margin-block: 6px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+  padding: 4px;
+  background-color: var(--bg-surface-solid);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+:root:not(.is-macos) option {
+  border-radius: 8px;
+  padding: 6px 10px;
+  background-color: var(--bg-surface-solid);
+  color: var(--text-primary);
+}
+
+/* The check of the app's icons (lucide), not the font's glyph that sits off its line */
+:root:not(.is-macos) option::checkmark {
+  content: '';
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+:root:not(.is-macos) option:is(:hover, :focus-visible) {
+  outline: none;
+  background-color: var(--surface-3);
+}
+
+:root:not(.is-macos) option:disabled {
+  color: var(--text-tertiary);
+}
+
 /* Scrollbars. macOS: WebKit's native overlay scrollbars (thin, shown while scrolling,
    following the system setting), drawn dark through color-scheme. Elsewhere: thin and
    quiet instead of the platform's wide default. Strips that scroll sideways (season

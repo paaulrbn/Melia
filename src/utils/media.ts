@@ -1,4 +1,6 @@
 import { Config, MovieImage } from '../types';
+import { getPosterOverride } from './posterOverrides';
+import { tmdbPosterUrl } from '../services/tmdb';
 
 /**
  * TMDB size per cover type: Radarr and Sonarr hand out the original file (often 2000 x 3000 px),
@@ -11,10 +13,24 @@ const TMDB_SIZES: Record<string, string> = {
 
 const TMDB_SIZE_PATTERN = /^(https?:\/\/image\.tmdb\.org\/t\/p\/)[^/]+\//;
 
-export function getImageUrl(
-  movie: { images?: MovieImage[] } | null | undefined,
-  type: string
-): string | null {
+type ImageSource = { images?: MovieImage[]; tmdbId?: number } | null | undefined;
+
+/** Poster or backdrop chosen by the user for a movie or a series, else the one Radarr and Sonarr hand out. */
+export function getImageUrl(movie: ImageSource, type: string): string | null {
+  if (type === 'poster' && movie) {
+    const chosen = getPosterOverride(movie.tmdbId, 'tvdbId' in movie ? 'tv' : 'movie');
+    if (chosen) return tmdbPosterUrl(chosen, 'w500');
+  }
+  return getOriginalImageUrl(movie, type);
+}
+
+/** TMDB file path (`/abc.jpg`) of a TMDB image URL, whatever its size. */
+export function tmdbPathOf(url: string | null): string | null {
+  return url?.match(/^https?:\/\/image\.tmdb\.org\/t\/p\/[^/]+(\/[^/]+)$/)?.[1] ?? null;
+}
+
+/** The image Radarr and Sonarr hand out, whatever the user chose. */
+export function getOriginalImageUrl(movie: ImageSource, type: string): string | null {
   if (!Array.isArray(movie?.images)) return null;
   const img = movie.images.find(i => i.coverType === type);
   if (!img?.remoteUrl) return null;

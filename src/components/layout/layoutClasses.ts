@@ -6,7 +6,7 @@
 //
 // Kept as hooks, because scripts or layout.css reach for them: melia-app, melia-page,
 // sidebar, t-page, t-page-slide, app-topbar, page-toolbar-heading, page-toolbar-back,
-// page-toolbar-back-icon, search-shortcut, top-tabs, top-tab, top-tabs-list, top-tabs-pill.
+// page-toolbar-back-icon, search-slot, search-field, top-tabs, top-tab, top-tabs-list, top-tabs-pill.
 // layout.css holds what the utilities express badly: the timed in and out of the back button
 // and top tabs, the swipe and the top row material.
 
@@ -35,7 +35,7 @@ export function appClass(isSidebarCollapsed: boolean): string {
 /** Main content: two pages stacked in the same grid cell, from the window's top edge. */
 export const CONTENT =
   'melia-content t-page-slide row-[1/-1] col-[-2/-1] grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] ' +
-  'min-h-0 min-w-0 overflow-clip macos:bg-page';
+  'isolate min-h-0 min-w-0 overflow-clip macos:bg-page';
 
 /**
  * One page. The top row covers the first --titlebar-height of each page: scrolling to a
@@ -67,7 +67,7 @@ export const TOPBAR =
   // never gets narrower than the smallest search. Trailing edge of the content column
   // (shared by the search) in --topbar-trail-edge.
   'sidebar-collapsed:[--topbar-trail-edge:max(var(--content-gutter),calc(var(--caption-buttons-width)_+_var(--space-sm)),calc((100vw_-_var(--content-max-width))_/_2))] ' +
-  'sidebar-collapsed:grid-cols-[var(--sidebar-docked-width)_minmax(min-content,1fr)_auto_minmax(min-content,1fr)]';
+  'sidebar-collapsed:grid-cols-[var(--sidebar-docked-width)_minmax(min-content,1fr)_auto_auto_minmax(min-content,1fr)]';
 
 /**
  * Window bar then back button. Spans the sidebar column too: docked, the window bar fills
@@ -75,7 +75,7 @@ export const TOPBAR =
  * button paints above the translucent backdrop. An item spanning a flexible column has no
  * automatic minimum: min-w-min keeps the whole title.
  */
-export const TOPBAR_LEAD = 'relative col-[1/3] flex min-w-min items-center self-stretch';
+export const TOPBAR_LEAD = 'topbar-lead relative col-[1/3] flex min-w-min items-center self-stretch';
 
 /**
  * Traffic lights, logo and toggle. Pinned to the window corner so it never moves between
@@ -89,8 +89,8 @@ export const WINDOW_BAR =
 
 /** Clicks fall through to the drag area. */
 export const WINDOW_BAR_LOGO =
-  'm-0 pointer-events-none font-heading text-lg leading-none font-bold tracking-[-0.3px] ' +
-  'whitespace-nowrap text-accent';
+  'm-0 flex items-center gap-1 pointer-events-none select-none ' +
+  'font-heading text-md leading-none font-extrabold tracking-[-0.015em] [font-stretch:extra-expanded] whitespace-nowrap text-fg';
 
 /**
  * Toggle: colour and scale only, not IconButton's own transition, with a quick hover in
@@ -119,12 +119,13 @@ export const CAPTION_BUTTON_CLOSE =
  * Slot of the back button. The slot lets clicks fall through to the drag area; only the
  * visible button catches them. Never squeezed: the row keeps room for the whole button, the
  * search gives way. Same edge as the content below (100vw is the window, the docked sidebar
- * is taken out); hidden sidebar: it follows the toggle, 24px from its edge.
+ * is taken out); hidden sidebar: it follows the toggle, 24px from its edge. There, while the
+ * button is hidden, the slot takes no room, so its label never pushes the tabs.
  */
 export const BACK_SLOT =
   'page-toolbar-heading pointer-events-none inline-grid flex-none items-center ' +
   'ms-[max(var(--content-gutter),calc((100vw_-_var(--sidebar-docked-width)_-_var(--content-max-width))_/_2))] ' +
-  'sidebar-collapsed:ms-4';
+  'sidebar-collapsed:ms-4 sidebar-collapsed:data-[state=none]:w-0 sidebar-collapsed:data-[state=none]:-me-4';
 
 /**
  * Back button: plain chevron and word, no fill or outline. Its label lands on the content's
@@ -150,27 +151,57 @@ export const BACK_ICON =
 export const BACK_LABEL = 'narrow:sidebar-collapsed:hidden';
 
 /**
- * Search field slot. The field inside is anchored to the edge the column holds still, and
- * may be given another width while the sidebar slides without moving the columns. Hidden
- * sidebar: it moves to the trailing side, its edge on the content's edge (useSidebar reads
- * justify-self to know which edge holds still, so it is written with the `end` keyword).
+ * Search slot, one element for both sidebar states: the text field in the middle column
+ * while the sidebar is docked; hidden, a magnifier capsule right after the top tabs (which
+ * stay centred on their own) that widens into the field when opened. useSidebar slides and
+ * resizes it with the sidebar: its first child is the field, whose width it drives.
+ * Hidden, everything that morphs is a function of --fold (0 closed, 1 open; PageToolbar
+ * animates it once): the slot's width in the columns, the field's, the tabs', and what fades.
+ * One progress for both directions, so closing is the opening played back.
  */
 export const SEARCH_SLOT =
-  'col-3 flex min-w-0 justify-start [contain:inline-size] ' +
-  'sidebar-collapsed:col-4 sidebar-collapsed:[justify-self:end] sidebar-collapsed:justify-end ' +
-  'sidebar-collapsed:box-content sidebar-collapsed:w-[calc(100%_-_var(--space-sm)_-_var(--topbar-trail-edge))] ' +
-  'sidebar-collapsed:min-w-(--search-collapsed-min-width) sidebar-collapsed:max-w-(--search-max-width) ' +
-  'sidebar-collapsed:ms-3 sidebar-collapsed:me-(--topbar-trail-edge)';
+  'search-slot relative col-3 sidebar-collapsed:col-4 flex h-9 min-w-0 justify-start [contain:inline-size] ' +
+  'sidebar-collapsed:[width:calc(var(--search-open-w,0px)_*_var(--fold))]';
 
 /**
- * Shortcut hint, only while the field is empty. Concentric with the capsule: field radius
- * (18px) - gap (6px) = 12px, half its 24px height, so a capsule too. Hidden on a narrow
- * window with the sidebar hidden.
+ * The field: a glass capsule with the magnifier and the shortcut. Closed (sidebar hidden) it
+ * is the capsule; otherwise the input shows. Same blur as the top row: posters pass under it.
  */
-export const SEARCH_SHORTCUT =
-  'search-shortcut box-border inline-flex h-(--search-item-height) items-center rounded-pill border ' +
-  'border-solid border-line px-2 font-body text-2xs leading-none font-medium whitespace-nowrap ' +
-  'text-fg-placeholder narrow:sidebar-collapsed:hidden';
+export const SEARCH_FIELD =
+  'search-field group/search relative box-border flex h-9 w-full items-center overflow-hidden rounded-pill ' +
+  'sidebar-collapsed:shrink-0 ' +
+  'sidebar-collapsed:[width:calc(var(--search-capsule-size)_+_(var(--search-open-w,var(--search-capsule-size))_-_var(--search-capsule-size))_*_var(--fold))] ' +
+  'border border-solid border-glass-edge bg-glass ps-3 ' +
+  'sidebar-collapsed:[padding-inline-start:calc(9px_+_3px_*_var(--fold))] ' +
+  '[box-shadow:var(--glass-highlight),var(--glass-shadow)] hover:bg-glass-hover ' +
+  'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
+  '[-webkit-backdrop-filter:blur(24px)_saturate(180%)] [backdrop-filter:blur(24px)_saturate(180%)] ' +
+  'transition-[background-color] duration-(--duration-fast) ease-out data-[open=true]:bg-glass-hover ' +
+  'focus-within:[outline:var(--focus-ring)] focus-within:outline-offset-(--focus-ring-offset)';
+
+/** Invisible button over the closed capsule: the click target and the focusable trigger. */
+export const SEARCH_TRIGGER =
+  'absolute inset-0 z-1 cursor-default rounded-pill border-none bg-transparent p-0 ' +
+  'group-data-[open=true]/search:pointer-events-none ' +
+  'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset)';
+
+/** Shortcut hint, on the empty docked field only. */
+export const SEARCH_HINT =
+  'pointer-events-none absolute end-2.5 font-body text-2xs leading-none font-medium whitespace-nowrap ' +
+  'text-fg-placeholder transition-opacity duration-(--panel-close-dur) ease-(--panel-ease) data-[visible=false]:opacity-0';
+
+/**
+ * Input. Docked it is always there; hidden, it shows in the last part of the fold, like the
+ * menu button. --search-docked (0 or 1, registered in layout.css) carries the change of
+ * sidebar state on the panel's clock, so the fold's own progress is never delayed by it.
+ */
+export const SEARCH_INPUT =
+  'm-0 h-full min-w-0 flex-1 border-none bg-transparent p-0 ps-2 pe-3 font-body text-sm font-normal text-fg ' +
+  '[outline:none] placeholder:text-fg-placeholder placeholder:opacity-100 ' +
+  '[--search-docked:1] sidebar-collapsed:[--search-docked:0] ' +
+  '[transition:--search-docked_var(--panel-close-dur)_var(--panel-ease)] ' +
+  '[opacity:calc(var(--search-docked)_+_(1_-_var(--search-docked))_*_clamp(0,calc((var(--fold)_-_0.6)_*_2.5),1))] ' +
+  'narrow:sidebar-collapsed:text-ellipsis';
 
 /** Clear button: same 24px box and place as the hint it replaces, 32px hit area. */
 export const SEARCH_CLEAR =
@@ -188,13 +219,28 @@ export const SEARCH_CLEAR =
  * slides. 36px high, the same as the search field.
  */
 export const TOP_TABS =
-  'top-tabs absolute top-1/2 left-1/2 z-1 box-border h-9 [translate:-50%_-50%] rounded-pill border ' +
+  'top-tabs absolute top-1/2 left-1/2 z-1 box-border h-9 overflow-clip [translate:var(--tabs-follow-x,calc(-50%_-_var(--search-open-w,0px)_*_var(--fold)_/_2))_-50%] rounded-pill border ' +
   'border-solid border-glass-edge bg-glass p-[3px] shadow-glass ' +
   'reduced-transparency:border-line reduced-transparency:bg-surface-2 ' +
   'sidebar-collapsed:relative sidebar-collapsed:top-auto sidebar-collapsed:left-auto sidebar-collapsed:col-3 ' +
-  'sidebar-collapsed:mx-3 sidebar-collapsed:[translate:calc(var(--sidebar-docked-width)_/_-2)_0]';
+  'sidebar-collapsed:ms-3 sidebar-collapsed:me-4 sidebar-collapsed:[translate:var(--tabs-follow-x,calc(var(--sidebar-docked-width)_/_-2_+_2px))_0] ' +
+  // Folds into the menu button with the search (--fold, see PageToolbar); also docked, where it
+  // fades out as folded as it was and where it was: in the row, the capsule and the search are
+  // centred together, so folded it sits half the open field (and the 2px of its margin) left of
+  // the axis. Docked, it is placed there by hand, so toggling the sidebar never moves it
+  '[width:calc(var(--tabs-full)_+_(var(--search-capsule-size)_-_var(--tabs-full))_*_var(--fold))]';
 
-export const TOP_TABS_LIST = 'top-tabs-list m-0 flex h-full list-none gap-0.5 p-0';
+export const TOP_TABS_LIST =
+  'top-tabs-list m-0 flex h-full list-none gap-0.5 p-0 [opacity:clamp(0,calc(1_-_var(--fold)_*_5),1)]';
+
+/**
+ * Menu button the tabs fold into while the search is open: fills the capsule and shows in the
+ * last part of the fold, as the labels leave in the first.
+ */
+export const TOP_TABS_MENU =
+  'absolute inset-0 z-2 inline-flex items-center justify-center rounded-pill border-none bg-transparent p-0 ' +
+  'text-icon-secondary [opacity:clamp(0,calc((var(--fold)_-_0.6)_*_2.5),1)] transition-[color] duration-(--duration-fast) ease-out ' +
+  'hover:text-fg focus-visible:[outline:var(--focus-ring)] focus-visible:-outline-offset-2';
 
 /**
  * Tabs: 28px high capsules, label only, regular weight; grey at rest, brighter under the
@@ -216,6 +262,7 @@ export const TOP_TABS_PILL =
   'top-tabs-pill pointer-events-none absolute top-[3px] left-0 h-7 w-0 rounded-pill bg-glass-active ' +
   '[box-shadow:var(--glass-highlight)] [transform:translateX(0)] ' +
   '[transition:transform_var(--tabs-dur)_var(--tabs-ease),width_var(--tabs-dur)_var(--tabs-ease)] ' +
+  '[opacity:clamp(0,calc(1_-_var(--fold)_*_5),1)] ' +
   'reduced-transparency:bg-surface-4 motion-reduce:[transition:none]!';
 
 /**
@@ -283,7 +330,7 @@ function rowFill(isFilled: boolean): string {
 }
 
 /**
- * Main entry: 32px row, 16px icon, 13px label. The whole row (the button) is the click
+ * Main entry: 32px row, 13px label, 16px icon when it has one. The whole row (the button) is the click
  * target. `isActive` is the page on screen; `isFilled` is the fill, which moves to the group
  * on screen when there is one.
  */
@@ -308,13 +355,11 @@ export function sidebarLinkIconClass(isActive: boolean): string {
 export const SIDEBAR_LINK_LABEL = 'min-w-0';
 
 /**
- * Library group: full-width row; the label is aligned with the parent label (row padding +
- * icon + gap).
+ * Library group: full-width row, icon then label then count.
  */
 export function sidebarSublinkClass(isCurrent: boolean): string {
   return (
-    `gap-2 min-h-(--sidebar-subrow-height) py-1 pe-(--sidebar-row-padding) ` +
-    `ps-[calc(var(--sidebar-row-padding)+var(--sidebar-icon-size)+var(--sidebar-row-gap))] font-normal ` +
+    `group/link gap-(--sidebar-row-gap) min-h-(--sidebar-subrow-height) py-1 px-(--sidebar-row-padding) font-normal ` +
     `${ROW} ${ROW_TEXT[isCurrent ? 'selected' : 'rest']} ${rowFill(isCurrent)}`
   );
 }

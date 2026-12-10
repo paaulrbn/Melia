@@ -1,8 +1,15 @@
 import { useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { Check } from 'lucide-react';
-import { AppInfo, Config, ConfigField } from '../../types';
-import { RADARR_CONFIG_FIELDS, SONARR_CONFIG_FIELDS, STREAMING_CONFIG_FIELDS } from '../../utils/constants';
+import tmdbLogo from '../../assets/tmdb-logo.svg';
+import { AppInfo, Config, ConfigField, PlayerApp } from '../../types';
+import {
+  RADARR_CONFIG_FIELDS,
+  SONARR_CONFIG_FIELDS,
+  STREAMING_CONFIG_FIELDS,
+  TMDB_CONFIG_FIELDS,
+} from '../../utils/constants';
 import { Button, Input } from '../ui';
+import { BACKDROP_OPTIONS, type BackdropChoice } from '../../hooks/useBackdrop';
 import {
   ConnectionStatus,
   SettingsGroupHead,
@@ -10,6 +17,7 @@ import {
   type ConnectionState,
 } from './SettingsGroup';
 import { RootFolderPicker, type RootFolderUnavailable } from './RootFolderPicker';
+import { PlayerPicker } from './PlayerPicker';
 import {
   GROUP,
   ROW,
@@ -55,6 +63,13 @@ interface SettingsViewProps {
   readonly sonarrError?: string | null;
   /** Opens the "Nouveautés" sheet of the installed version */
   readonly onShowChangelog?: () => void;
+  readonly backdrop: BackdropChoice;
+  readonly onSelectBackdrop: (choice: BackdropChoice) => void;
+  readonly player: string;
+  readonly players: readonly PlayerApp[] | null;
+  readonly playerError: string | null;
+  readonly onChoosePlayer: (path: string) => void;
+  readonly onChooseOtherPlayer: () => void;
 }
 
 function isSecretField(field: ConfigField): boolean {
@@ -62,7 +77,8 @@ function isSecretField(field: ConfigField): boolean {
     field.type === 'password' ||
     field.key === 'MEDIA_SERVER_PASSWORD' ||
     field.key === 'RADARR_API_KEY' ||
-    field.key === 'SONARR_API_KEY'
+    field.key === 'SONARR_API_KEY' ||
+    field.key === 'TMDB_API_KEY'
   );
 }
 
@@ -77,7 +93,7 @@ function formatConfigValue(field: ConfigField, value?: string): string {
   if (field.type === 'password' || field.key === 'MEDIA_SERVER_PASSWORD') {
     return '••••••••';
   }
-  if (field.key === 'RADARR_API_KEY' || field.key === 'SONARR_API_KEY') {
+  if (isSecretField(field)) {
     if (value.length > 8) {
       return `${value.slice(0, 4)}••••${value.slice(-4)}`;
     }
@@ -94,6 +110,7 @@ const SHORT_LABELS: Record<string, string> = {
   SONARR_BASE_URL: 'Adresse',
   SONARR_API_KEY: 'Clé API',
   SONARR_ROOT_FOLDER: 'Dossier racine',
+  TMDB_API_KEY: 'Clé API',
   MEDIA_SERVER_HOST: 'Hôte',
   MEDIA_SERVER_ROOT_PATH: 'Chemin racine',
   MEDIA_SERVER_USERNAME: 'Utilisateur',
@@ -111,6 +128,7 @@ interface ServerGroup {
 const SERVER_GROUPS: readonly ServerGroup[] = [
   { id: 'radarr', title: 'Radarr', context: 'de Radarr', fields: RADARR_CONFIG_FIELDS },
   { id: 'sonarr', title: 'Sonarr', context: 'de Sonarr', fields: SONARR_CONFIG_FIELDS },
+  { id: 'tmdb', title: 'TMDB', context: 'de TMDB', fields: TMDB_CONFIG_FIELDS },
   {
     id: 'streaming',
     title: 'Serveur de streaming',
@@ -171,6 +189,13 @@ export function SettingsView({
   radarrError,
   sonarrError,
   onShowChangelog,
+  backdrop,
+  onSelectBackdrop,
+  player,
+  players,
+  playerError,
+  onChoosePlayer,
+  onChooseOtherPlayer,
 }: Readonly<SettingsViewProps>) {
   const currentDownloadDir = downloadDir || appInfo?.default_download_dir || 'Chargement…';
   const isCustomFolder = Boolean(
@@ -192,6 +217,8 @@ export function SettingsView({
   const statuses: Record<string, ConnectionState | null> = {
     radarr: connectionState(Boolean(config.RADARR_BASE_URL && config.RADARR_API_KEY), radarrError),
     sonarr: connectionState(Boolean(config.SONARR_BASE_URL && config.SONARR_API_KEY), sonarrError),
+    // Optional key, only used to choose other posters
+    tmdb: null,
     // No check of the streaming server: only say when it is missing
     streaming: config.MEDIA_SERVER_HOST ? null : 'missing',
   };
@@ -206,7 +233,7 @@ export function SettingsView({
   };
 
   const isUpdateError = Boolean(updateStatusText?.startsWith('Erreur'));
-  const version = appInfo?.version || '0.5.1';
+  const version = appInfo?.version || '0.6.0';
 
   const serverGroups = SERVER_GROUPS.map(group => {
     const titleId = `settings-${group.id}-title`;
@@ -402,6 +429,32 @@ export function SettingsView({
 
       <SettingsSection id="settings-app" title="Application">
         <div className={GROUP}>
+          <PlayerPicker
+            value={player}
+            players={players}
+            error={playerError}
+            isMac={appInfo?.os === 'macos'}
+            onChange={onChoosePlayer}
+            onPickOther={onChooseOtherPlayer}
+          />
+          <div className={ROW.wrap}>
+            <span className={ROW_LABEL} id="settings-backdrop-label">
+              Fond animé
+            </span>
+            <div className={ROW_ACTIONS} role="group" aria-labelledby="settings-backdrop-label">
+              {BACKDROP_OPTIONS.map(option => (
+                <Button
+                  key={option.value}
+                  variant={backdrop === option.value ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={backdrop === option.value}
+                  onClick={() => onSelectBackdrop(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </div>
           <div className={ROW.wrap}>
             <div className={ROW_TEXT}>
               <span className={ROW_LABEL} id="settings-version-label">
@@ -458,6 +511,15 @@ export function SettingsView({
               </div>
             </div>
           )}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection id="settings-about" title="À propos">
+        <div className="flex items-center gap-4 px-4">
+          <img src={tmdbLogo} alt="TMDB" className="h-4 w-auto shrink-0" />
+          <span className={ROW_DETAIL}>
+            This product uses the TMDB API but is not endorsed or certified by TMDB.
+          </span>
         </div>
       </SettingsSection>
     </div>

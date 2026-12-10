@@ -379,3 +379,18 @@
     transform: none;
   }
 }
+
+/* Search capsule: one progress (0 closed, 1 open) for everything that morphs with it, animated
+   by PageToolbar; and the docked / hidden state of the search input, which fades on the
+   sidebar's clock */
+@property --fold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --search-docked {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}

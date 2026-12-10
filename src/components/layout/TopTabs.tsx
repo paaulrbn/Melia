@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { Menu } from 'lucide-react';
 import { TabType } from '../../types';
 import { PAGE_ORDER, PAGE_TITLES } from './navigation';
-import { TOP_TAB, TOP_TAB_COUNT, TOP_TABS, TOP_TABS_LIST, TOP_TABS_PILL } from './layoutClasses';
+import {
+  TOP_TAB,
+  TOP_TAB_COUNT,
+  TOP_TABS,
+  TOP_TABS_LIST,
+  TOP_TABS_MENU,
+  TOP_TABS_PILL,
+} from './layoutClasses';
+import { SearchOpenContext } from './searchState';
 
 interface TopTabsProps {
   /** Sidebar hidden: the tabs take its place in the top row. */
@@ -18,6 +27,7 @@ interface TopTabsProps {
  * Same destinations and active page as the sidebar (its movie groups stay there). Kept
  * mounted so it can fade out; hidden, it is inert, so out of the tab order and of the
  * accessibility tree. The active page is marked by a pill that slides between tabs.
+ * While the search is open, the capsule folds into a menu button that brings it back.
  */
 export function TopTabs({
   isShown,
@@ -30,7 +40,7 @@ export function TopTabs({
   const pillRef = useRef<HTMLSpanElement>(null);
   const wasShownRef = useRef(isShown);
   const hasActiveDownloads = activeDownloadCount > 0;
-
+  const { isOpen: isFolded, closeSearch } = useContext(SearchOpenContext);
   /** Puts the pill under the active tab; without `animate`, in place before the next paint. */
   const placePill = useCallback((animate: boolean) => {
     const nav = navRef.current;
@@ -86,7 +96,17 @@ export function TopTabs({
       inert={!isShown}
     >
       <span ref={pillRef} className={TOP_TABS_PILL} aria-hidden="true" />
-      <ul className={TOP_TABS_LIST}>
+      <button
+        type="button"
+        className={TOP_TABS_MENU}
+        aria-label="Afficher les onglets"
+        tabIndex={isFolded ? 0 : -1}
+        inert={!isFolded}
+        onClick={closeSearch}
+      >
+        <Menu size={16} aria-hidden="true" />
+      </button>
+      <ul className={TOP_TABS_LIST} inert={isFolded}>
         {PAGE_ORDER.map((tab, index) => {
           const isActive = tab === activeTab;
           const showsCount = tab === 'downloads' && hasActiveDownloads;

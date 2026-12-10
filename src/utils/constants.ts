@@ -12,6 +12,10 @@ export const SONARR_CONFIG_FIELDS: ConfigField[] = [
   { key: "SONARR_ROOT_FOLDER", label: "Dossier racine Sonarr", placeholder: "/tv" },
 ];
 
+export const TMDB_CONFIG_FIELDS: ConfigField[] = [
+  { key: "TMDB_API_KEY", label: "Clé API TMDB", placeholder: "Clé API ou jeton TMDB" },
+];
+
 export const STREAMING_CONFIG_FIELDS: ConfigField[] = [
   { key: "MEDIA_SERVER_HOST", label: "Hôte serveur média", placeholder: "exemple.com" },
   { key: "MEDIA_SERVER_ROOT_PATH", label: "Chemin racine serveur", placeholder: "/paul" },
@@ -30,4 +34,8 @@ export const STORAGE_KEYS = {
   LAST_SEEN_VERSION: 'melia_last_seen_version',
   SIDEBAR_COLLAPSED: 'melia_sidebar_collapsed',
   SIDEBAR_WIDTH: 'melia_sidebar_width',
+  BACKDROP: 'melia_backdrop',
+  PLAYER: 'melia_player',
+  POSTER_OVERRIDES: 'melia_poster_overrides',
+  POSTER_CHOICES: 'melia_poster_choices',
 } as const;

@@ -1,4 +1,5 @@
 import { PanelLeft } from 'lucide-react';
+import meliaLogo from '../../assets/melia-logo.png';
 import { IconButton } from '../ui';
 import { IS_MAC } from '../../hooks/useSidebar';
 import { WINDOW_BAR, WINDOW_BAR_LOGO, WINDOW_BAR_TOGGLE } from './layoutClasses';
@@ -21,7 +22,10 @@ export function WindowBar({ isSidebarCollapsed, sidebarId, onToggleSidebar }: Re
 
   return (
     <div className={WINDOW_BAR} data-tauri-drag-region="true">
-      <h1 className={WINDOW_BAR_LOGO}>Melia</h1>
+      <h1 className={WINDOW_BAR_LOGO}>
+        <img src={meliaLogo} alt="" height={14} draggable={false} />
+        melia
+      </h1>
       <IconButton
         className={WINDOW_BAR_TOGGLE}
         variant="ghost"
@@ -34,6 +38,9 @@ export function WindowBar({ isSidebarCollapsed, sidebarId, onToggleSidebar }: Re
         aria-expanded={!isSidebarCollapsed}
         aria-controls={sidebarId}
         aria-keyshortcuts={IS_MAC ? 'Meta+B' : 'Control+B'}
+        // Keeps the focus where it is: an empty search open in the header would otherwise close
+        // on the press, a beat before the click, and fold away mid-toggle
+        onMouseDown={event => event.preventDefault()}
         onClick={onToggleSidebar}
       />
     </div>

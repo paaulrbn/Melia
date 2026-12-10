@@ -1,7 +1,8 @@
 /** Width of the sidebar the user can drag it to, in px. */
-export const SIDEBAR_MIN_WIDTH = 200;
+/** Narrowest width that still fits the traffic lights, the logo, the name and the toggle. */
+export const SIDEBAR_MIN_WIDTH = 240;
 export const SIDEBAR_MAX_WIDTH = 360;
-export const SIDEBAR_DEFAULT_WIDTH = 232;
+export const SIDEBAR_DEFAULT_WIDTH = 240;
 /** One press of an arrow key on the resize handle; with Shift, a bigger step. */
 export const SIDEBAR_KEY_STEP = 8;
 export const SIDEBAR_KEY_STEP_LARGE = 40;

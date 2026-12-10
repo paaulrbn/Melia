@@ -140,6 +140,10 @@ interface MediaDetailLayoutProps {
   readonly title: string;
   readonly fanartUrl: string | null;
   readonly posterUrl: string | null;
+  /** Makes the poster a button (change of poster) */
+  readonly onPosterClick?: () => void;
+  /** Pointer or focus on the poster: the time to get ready for a click */
+  readonly onPosterIntent?: () => void;
   /** Line between the title and the facts (director, network); nothing when absent. */
   readonly credit?: ReactNode;
   /** The credit is on its way: its line is kept empty, so nothing moves when it arrives */
@@ -166,6 +170,8 @@ export function MediaDetailLayout({
   title,
   fanartUrl,
   posterUrl,
+  onPosterClick,
+  onPosterIntent,
   credit,
   isCreditLoading = false,
   facts,
@@ -193,7 +199,21 @@ export function MediaDetailLayout({
         )}
 
         <div className={DETAIL_HERO_INNER}>
-          {posterUrl && <Poster className={DETAIL_POSTER} src={posterUrl} />}
+          {posterUrl &&
+            (onPosterClick ? (
+              <button
+                type="button"
+                className="block flex-none cursor-pointer rounded-[12px] bg-transparent p-0 [border:none] detail-narrow:hidden"
+                onClick={onPosterClick}
+                onPointerEnter={onPosterIntent}
+                onFocus={onPosterIntent}
+                aria-label="Changer l’affiche"
+              >
+                <Poster className={DETAIL_POSTER} src={posterUrl} data-poster-anchor="" />
+              </button>
+            ) : (
+              <Poster className={DETAIL_POSTER} src={posterUrl} />
+            ))}
           <div className={DETAIL_INTRO}>
             <h2 className={DETAIL_TITLE} id={MEDIA_DETAIL_HEADING_ID} tabIndex={-1}>
               {title}

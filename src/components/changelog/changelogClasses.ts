@@ -81,19 +81,19 @@ export const ITEM_ICON_CURRENT = `${ITEM_ICON} text-accent-text`;
 export const ITEM_ICON_OLDER = `${ITEM_ICON} text-icon-tertiary`;
 
 // Earlier versions: folded, quieter
-export const OLDER = 'group [border-top:1px_solid_rgb(255_255_255/0.08)] pt-4';
+export const OLDER = '[border-top:1px_solid_rgb(255_255_255/0.08)] pt-4';
 
 export const OLDER_SUMMARY =
-  '-ml-1 inline-flex min-h-7 cursor-pointer [list-style:none] items-center gap-1.5 rounded-sm px-1 font-body text-sm ' +
+  '-ml-1 inline-flex min-h-7 cursor-pointer appearance-none items-center border-0 bg-transparent gap-1.5 rounded-sm px-1 font-body text-sm ' +
   'font-medium text-fg-secondary select-none transition-[color] duration-(--duration-quick) ease-out ' +
-  'hover:text-fg hover:duration-(--duration-micro) [&::-webkit-details-marker]:hidden ' +
+  'hover:text-fg hover:duration-(--duration-micro) ' +
   'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset)';
 
 export const OLDER_CHEVRON =
   'text-icon-tertiary transition-[transform] duration-(--duration-quick) ease-smooth-out ' +
-  'group-open:[transform:rotate(180deg)] motion-reduce:transition-none';
+  'data-[open=true]:[transform:rotate(180deg)] motion-reduce:transition-none';
 
-export const OLDER_LIST = 'mt-4 flex flex-col gap-6';
+export const OLDER_LIST = 'flex flex-col gap-6';
 
 export const RELEASE = 'flex flex-col gap-4';
 
@@ -102,11 +102,11 @@ export const RELEASE_TITLE =
 
 export const RELEASE_DATE = 'text-xs font-normal text-fg-tertiary';
 
-// One primary capsule, right-aligned like a macOS sheet; the button sits 16 px from the bottom and
+// "Versions précédentes" on the left, the primary capsule on the right; the button sits 16 px from the bottom and
 // the right edge (concentric)
 export const FOOTER =
-  `relative flex shrink-0 justify-end p-4 pl-8 max-[640px]:pl-6 ${HAIRLINE_BEFORE} before:top-0`;
+  `relative flex shrink-0 items-center justify-between gap-4 p-4 pl-8 max-[640px]:pl-6 ${HAIRLINE_BEFORE} before:top-0`;
 
 // The close button and "Continuer" are capsules 32 px high (the small button size)
 export const CLOSE_BUTTON = 'rounded-[16px]! text-icon-secondary!';
-export const PRIMARY_BUTTON = 'min-w-[132px] rounded-[16px]!';
+export const PRIMARY_BUTTON = 'ml-auto min-w-[132px] rounded-[16px]!';

@@ -6,7 +6,7 @@ import { STORAGE_KEYS } from '../utils/constants';
  * Config keys stored in the OS keychain (macOS Keychain, Windows Credential Manager), never in localStorage.
  * All of them live in ONE keychain entry (one JSON object): macOS asks for access entry by entry.
  */
-export const SECRET_KEYS = ['RADARR_API_KEY', 'SONARR_API_KEY', 'MEDIA_SERVER_PASSWORD'] as const;
+export const SECRET_KEYS = ['RADARR_API_KEY', 'SONARR_API_KEY', 'TMDB_API_KEY', 'MEDIA_SERVER_PASSWORD'] as const;
 
 function isSecretKey(key: string): boolean {
   return (SECRET_KEYS as readonly string[]).includes(key);

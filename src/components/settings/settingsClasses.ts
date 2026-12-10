@@ -31,5 +31,18 @@ export const ROW_VALUE =
   'text-fg-secondary select-text data-empty:text-fg-tertiary';
 export const ROW_ACTIONS = 'ms-auto flex flex-wrap items-center justify-end gap-2';
 export const ROW_INPUT = 'ms-auto max-w-96 flex-[1_1_16rem]';
+/** Glass capsule with a transparent native select over it, which takes clicks and keyboard */
+export const PICKER =
+  'relative box-border flex h-9 items-center gap-2 rounded-pill bg-glass ps-3 pe-2.5 text-sm text-fg ' +
+  '[box-shadow:inset_0_0_0_1px_var(--glass-edge),var(--glass-highlight)] ' +
+  'transition-[background-color] duration-(--duration-quick) ease-out ' +
+  'not-data-disabled:hover:bg-glass-hover not-data-disabled:hover:duration-(--duration-micro) ' +
+  'has-focus-visible:[outline:var(--focus-ring)] has-focus-visible:outline-offset-(--focus-ring-offset) ' +
+  'data-disabled:text-fg-tertiary';
+export const PICKER_VALUE = 'min-w-0 flex-1 overflow-hidden font-medium text-ellipsis whitespace-nowrap';
+export const PICKER_SELECT =
+  'absolute inset-0 m-0 size-full cursor-pointer rounded-[inherit] border-none border-current bg-transparent p-0 ' +
+  'text-transparent opacity-0 [font:inherit] macos:[-webkit-appearance:none] macos:appearance-none disabled:cursor-default';
+
 /** Note under a field, on its own line */
 export const ROW_NOTE = 'm-0 flex-[1_0_100%] text-sm leading-[1.4] text-pretty text-fg-tertiary';

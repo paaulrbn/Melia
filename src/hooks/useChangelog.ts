@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { STORAGE_KEYS } from '../utils/constants';
-import { LATEST_CHANGELOG } from '../data/changelog';
+import { LATEST_CHANGELOG, OLDER_CHANGELOGS } from '../data/changelog';
 
 export function useChangelog(appVersion?: string | null) {
   const [isOpen, setIsOpen] = useState(false);
@@ -31,6 +31,7 @@ export function useChangelog(appVersion?: string | null) {
     version: appVersion ? appVersion.replace(/^v/, '').trim() : LATEST_CHANGELOG.version,
     groups: LATEST_CHANGELOG.groups,
     date: LATEST_CHANGELOG.date,
+    olderReleases: OLDER_CHANGELOGS,
     openChangelog,
     closeChangelog,
   };

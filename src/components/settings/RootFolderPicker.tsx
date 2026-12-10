@@ -5,20 +5,7 @@ import { fetchRadarrRootFolders } from '../../services/radarr';
 import { fetchSonarrRootFolders } from '../../services/sonarr';
 import { defaultRootFolder, rootFolderOptions } from '../../utils/rootFolders';
 import { Input } from '../ui';
-import { ROW_INPUT, ROW_NOTE } from './settingsClasses';
-
-// Glass capsule with a transparent native select over it, which takes clicks and keyboard
-const PICKER =
-  'relative box-border flex h-9 items-center gap-2 rounded-pill bg-glass ps-3 pe-2.5 text-sm text-fg ' +
-  '[box-shadow:inset_0_0_0_1px_var(--glass-edge),var(--glass-highlight)] ' +
-  'transition-[background-color] duration-(--duration-quick) ease-out ' +
-  'not-data-disabled:hover:bg-glass-hover not-data-disabled:hover:duration-(--duration-micro) ' +
-  'has-focus-visible:[outline:var(--focus-ring)] has-focus-visible:outline-offset-(--focus-ring-offset) ' +
-  'data-disabled:text-fg-tertiary';
-const PICKER_VALUE = 'min-w-0 flex-1 overflow-hidden font-medium text-ellipsis whitespace-nowrap';
-const PICKER_SELECT =
-  'absolute inset-0 m-0 size-full cursor-pointer rounded-[inherit] border-none border-current bg-transparent p-0 ' +
-  'text-transparent opacity-0 [-webkit-appearance:none] [font:inherit] appearance-none disabled:cursor-default';
+import { PICKER, PICKER_SELECT, PICKER_VALUE, ROW_INPUT, ROW_NOTE } from './settingsClasses';
 
 type Server = 'radarr' | 'sonarr';
 

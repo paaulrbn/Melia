@@ -17,7 +17,7 @@ const ROOT =
 export function StatusBanner({ title, detail, onRetry, onDismiss }: Readonly<StatusBannerProps>) {
   return (
     <div className={ROOT} role="alert">
-      <AlertTriangle size={18} className="shrink-0 text-accent" />
+      <AlertTriangle size={18} className="shrink-0 text-danger" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium text-fg">{title}</span>
         {detail && (

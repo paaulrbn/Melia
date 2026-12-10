@@ -8,9 +8,11 @@ import { useSearch } from './hooks/useSearch';
 import { useUpdater } from './hooks/useUpdater';
 import { useChangelog } from './hooks/useChangelog';
 import { useScrollSpy } from './hooks/useScrollSpy';
-import { useBackForward } from './hooks/useBackForward';
+import { useBackdrop } from './hooks/useBackdrop';
+import { AnimatedBackdrop } from './components/backgrounds/AnimatedBackdrop';import { useBackForward } from './hooks/useBackForward';
 import { isEditableTarget, useSidebar } from './hooks/useSidebar';
-import { playVideo } from './services/player';
+import { usePlayer } from './hooks/usePlayer';
+import { dismissOverlay } from './utils/overlays';
 import { MovieGroupKey, movieGroupHeadingId, movieGroupSectionId } from './utils/movieGroups';
 import {
   SeriesGroupKey,
@@ -303,6 +305,8 @@ function App() {
   }, [downloadsManager.activeCount, moviesManager.radarrQueue, seriesManager.sonarrQueue]);
 
   const sidebar = useSidebar();
+  const { backdrop, setBackdrop } = useBackdrop();
+  const playerManager = usePlayer();
 
   // Detail page: shown in the content area in place of the list, which stays mounted (and
   // scrolled where it was) underneath. A library movie or series, or one found by the
@@ -449,6 +453,7 @@ function App() {
 
   // One path for every "back": header button, Escape, mouse button, trackpad swipe
   const goBack = useCallback(() => {
+    if (dismissOverlay()) return;
     if (!openPage) return;
     closeDetail(true);
     forwardPageRef.current = { page: openPage, from: detailFrom };
@@ -527,6 +532,7 @@ function App() {
   const appRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   useBackForward({
+    interceptBack: dismissOverlay,
     onBack: source => {
       goBack();
       // Trackpad swipe: the page already slid out under the fingers, no fade-out left
@@ -780,6 +786,13 @@ function App() {
           onDismiss={configManager.dismissKeychainWarning}
         />
       )}
+      {playerManager.playError && (
+        <StatusBanner
+          title="Lecture impossible"
+          detail={playerManager.playError}
+          onDismiss={playerManager.clearPlayError}
+        />
+      )}
       {(moviesManager.actionError || seriesManager.actionError) && (
         <StatusBanner
           title="L'action a échoué"
@@ -846,7 +859,7 @@ function App() {
             onBack={() => closeDetail(true)}
             onDownload={m => downloadsManager.handleDownloadMovie(m, configManager.config)}
             onCancelDownload={downloadsManager.handleCancelDownload}
-            onPlay={playVideo}
+            onPlay={playerManager.play}
             onDeleteDownload={downloadsManager.handleDeleteDownload}
             onDeleteServerMovie={moviesManager.handleDeleteServerMovie}
             onCancelServerQueue={moviesManager.handleCancelQueueItem}
@@ -869,7 +882,7 @@ function App() {
             notices={notices}
             // After a deletion: back to the list, nothing to reopen
             onBack={() => closeDetail(true)}
-            onPlay={playVideo}
+            onPlay={playerManager.play}
             onDownloadEpisode={(s, ep) =>
               downloadsManager.handleDownloadEpisode(s, ep, configManager.config)
             }
@@ -949,6 +962,7 @@ function App() {
         data-page={isDetailOpen ? '2' : '1'}
         ref={contentRef}
       >
+        <AnimatedBackdrop choice={backdrop} isHidden={isDetailOpen} />
         <div className={`${PAGE} ${PAGE_LIST}`} data-page-id="1" ref={listPaneRef} inert={isDetailOpen}>
           {/* Page name for screen readers only: on screen, the sidebar or the tabs show it */}
           <h2 className="sr-only" id={PAGE_HEADING_ID} tabIndex={-1}>
@@ -1005,7 +1019,7 @@ function App() {
               series={seriesManager.series}
               onPause={downloadsManager.handleCancelDownload}
               onResume={handleResumeDownload}
-              onPlay={playVideo}
+              onPlay={playerManager.play}
               onDelete={downloadsManager.handleDeleteDownload}
               onCancelServerQueue={handleCancelServerQueueItem}
               onSelectMovie={openMovieDetailFromDownloads}
@@ -1047,6 +1061,13 @@ function App() {
               radarrError={moviesManager.loadError}
               sonarrError={seriesManager.loadError}
               onShowChangelog={changelogManager.openChangelog}
+              backdrop={backdrop}
+              onSelectBackdrop={setBackdrop}
+              player={playerManager.player}
+              players={playerManager.players}
+              playerError={playerManager.playerError}
+              onChoosePlayer={path => void playerManager.choosePlayer(path)}
+              onChooseOtherPlayer={() => void playerManager.chooseOtherPlayer()}
             />
           </div>
         </div>
@@ -1089,6 +1110,7 @@ function App() {
         version={changelogManager.version}
         groups={changelogManager.groups}
         date={changelogManager.date}
+        olderReleases={changelogManager.olderReleases}
         onClose={changelogManager.closeChangelog}
       />
     </div>

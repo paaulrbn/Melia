@@ -22,6 +22,7 @@ export interface SeriesStatistics {
 export interface Series {
   id: number;
   tvdbId: number;
+  tmdbId?: number;
   title: string;
   year: number;
   overview: string;
@@ -38,6 +39,7 @@ export interface Series {
 
 export interface LookupSeries {
   tvdbId: number;
+  tmdbId?: number;
   title: string;
   year: number;
   overview: string;

@@ -67,6 +67,15 @@ function isResizing(element: HTMLElement): boolean {
   return element.dataset.sidebarFollow === 'resize';
 }
 
+/**
+ * Box of a follower. The search's width is the field's, its slot has none while the sidebar
+ * is hidden (the field overflows it).
+ */
+function followerBoxOf(element: HTMLElement): Box {
+  const field = isResizing(element) ? element.firstElementChild : null;
+  return boxOf(field instanceof HTMLElement ? field : element);
+}
+
 /** Posters and section titles of the libraries: they move when the grids change columns. */
 const CARD_SELECTOR = '.movie-card';
 const TITLE_SELECTOR = '.category-title';
@@ -87,7 +96,7 @@ function takeSnapshot(): Snapshot {
   const followers = new Map<HTMLElement, Box>();
   document
     .querySelectorAll<HTMLElement>(FOLLOW_SELECTOR)
-    .forEach(element => followers.set(element, boxOf(element)));
+    .forEach(element => followers.set(element, followerBoxOf(element)));
   const cards = new Map<HTMLElement, Box>();
   document.querySelectorAll<HTMLElement>(`${CARD_SELECTOR}, ${TITLE_SELECTOR}`).forEach(element => {
     if (isNearScreen(element)) cards.set(element, boxOf(element));
@@ -139,6 +148,24 @@ const GRID_SELECTOR = '.movie-grid';
 /** Top tabs, fading out as the sidebar comes back, and the room kept before the search. */
 const TOP_TABS_SELECTOR = '.top-tabs';
 const TABS_GAP = 8;
+/** Written on the tabs while they follow the search: their x translation, in px. */
+const TABS_FOLLOW_VAR = '--tabs-follow-x';
+
+/** Tabs folded into the menu button: it leaves with the search, not in place. */
+function isFolded(tabs: HTMLElement): boolean {
+  return Number.parseFloat(getComputedStyle(tabs).getPropertyValue('--fold')) > 0.5;
+}
+
+/**
+ * Keeps the folded tabs the same distance before the search's left edge. The translation is
+ * taken from the layout place (offsets ignore transforms), so it is never fed back into itself.
+ */
+function followSearch(tabs: HTMLElement, searchLeft: number, gap: number): void {
+  const parent = tabs.offsetParent;
+  const parentLeft = parent ? parent.getBoundingClientRect().left + parent.clientLeft : 0;
+  const target = searchLeft - gap - tabs.offsetWidth;
+  tabs.style.setProperty(TABS_FOLLOW_VAR, `${target - parentLeft - tabs.offsetLeft}px`);
+}
 
 /** Cuts the tabs short just before the search, so the two are never drawn over each other. */
 function clipTabs(tabs: HTMLElement, searchLeft: number): void {
@@ -173,6 +200,7 @@ function releaseSearch(): void {
   }
   movedSearch = null;
   clippedTabs?.style.removeProperty('clip-path');
+  clippedTabs?.style.removeProperty(TABS_FOLLOW_VAR);
   clippedTabs = null;
 }
 
@@ -209,7 +237,7 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
 
   // ...then the reads: followers in the start layout
   const starts = followers.map(element => {
-    const start = boxOf(element);
+    const start = followerBoxOf(element);
     const old = before.followers.get(element)!;
     const resizes = isResizing(element) && !near(old.width, start.width);
     const holdsRight = resizes && getComputedStyle(element).justifySelf === 'end';
@@ -221,7 +249,7 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
   // resize, then only slide with the content: no poster changes size during the slide.
   releaseGrids();
   app.style.setProperty(DOCKED_WIDTH_VAR, `${to}px`);
-  const finals = starts.map(({ element }) => boxOf(element));
+  const finals = starts.map(({ element }) => followerBoxOf(element));
   const grids = Array.from(document.querySelectorAll<HTMLElement>(GRID_SELECTOR));
   const finalColumns = grids.map(grid => getComputedStyle(grid).gridTemplateColumns);
   app.style.setProperty(DOCKED_WIDTH_VAR, `${from}px`);
@@ -297,6 +325,11 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
   const search = starts[searchIndex];
   const tabs = isOpening ? app.querySelector<HTMLElement>(TOP_TABS_SELECTOR) : null;
 
+  const followsSearch = !!tabs && !!search && isFolded(tabs);
+  const tabsGap = followsSearch
+    ? search.old.left - (tabs.getBoundingClientRect().right)
+    : 0;
+
   // Where the search belongs at this point, less where the layout has it right now
   let applied = 0;
   const placeSearch = (eased: number) => {
@@ -314,7 +347,10 @@ function slide(app: HTMLElement, { before, from, to }: Job, isOpening: boolean):
     const finalEdge = holdsRight ? final.right : final.left;
     applied = oldEdge + (finalEdge - oldEdge) * eased - layoutEdge;
     element.style.translate = `${applied}px 0`;
-    if (tabs && field) clipTabs(tabs, field.getBoundingClientRect().left);
+    if (!tabs || !field) return;
+    const searchLeft = field.getBoundingClientRect().left;
+    if (followsSearch) followSearch(tabs, searchLeft, tabsGap);
+    else clipTabs(tabs, searchLeft);
   };
 
   const tick = (now: number) => {

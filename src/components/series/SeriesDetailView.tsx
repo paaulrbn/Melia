@@ -1,7 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CloudDownload, Info, Loader2, Play, Trash2 } from 'lucide-react';
 import type { Config, DownloadInfo, Episode, Series, UnifiedQueueItem } from '../../types';
-import { getImageUrl, getStreamUrl } from '../../utils/media';
+import { usePosterOverrides } from '../../hooks/usePosterOverrides';
+import { loadPosterChoices } from '../../services/posterChoices';
+import { getImageUrl, getOriginalImageUrl, getStreamUrl, tmdbPathOf } from '../../utils/media';
+import { getPosterOverride, setPosterOverride } from '../../utils/posterOverrides';
+import { PosterPicker } from '../media/PosterPicker';
 import {
   formatEpisodeCount,
   formatEpisodeTag,
@@ -104,6 +108,8 @@ export function SeriesDetailView({
   const panelId = `${idPrefix}-episodes`;
   const [selectedSeason, setSelectedSeason] = useState<number | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showPosterPicker, setShowPosterPicker] = useState(false);
+  usePosterOverrides();
   const [deleteLocalEpisodeId, setDeleteLocalEpisodeId] = useState<string | null>(null);
   const [deleteServerTarget, setDeleteServerTarget] = useState<ServerEpisodeDeleteTarget | null>(null);
   // Cancellations wait for a confirmation, as everywhere else in the app
@@ -346,6 +352,12 @@ export function SeriesDetailView({
       title={series.title}
       fanartUrl={getImageUrl(series, 'fanart')}
       posterUrl={getImageUrl(series, 'poster')}
+      onPosterClick={series.tmdbId ? () => setShowPosterPicker(true) : undefined}
+      onPosterIntent={
+        series.tmdbId && config['TMDB_API_KEY']
+          ? () => void loadPosterChoices('tv', series.tmdbId!).catch(() => undefined)
+          : undefined
+      }
       credit={series.network || undefined}
       facts={
         <>
@@ -402,6 +414,21 @@ export function SeriesDetailView({
         </section>
       }
     >
+      {series.tmdbId && (
+        <PosterPicker
+          isOpen={showPosterPicker}
+          kind="tv"
+          tmdbId={series.tmdbId}
+          title={series.title}
+          originalUrl={getOriginalImageUrl(series, 'poster')}
+          originalPath={tmdbPathOf(getOriginalImageUrl(series, 'poster'))}
+          selectedPath={getPosterOverride(series.tmdbId, 'tv')}
+          hasKey={Boolean(config['TMDB_API_KEY'])}
+          onSelect={path => setPosterOverride(series.tmdbId!, path, 'tv')}
+          onClose={() => setShowPosterPicker(false)}
+        />
+      )}
+
       <ConfirmModal
         isOpen={showDeleteConfirm}
         title="Supprimer la série"
