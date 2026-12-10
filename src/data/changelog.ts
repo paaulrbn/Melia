@@ -1,6 +1,7 @@
 import {
   AppWindow,
   ArrowLeftRight,
+  ChevronsUpDown,
   Clapperboard,
   Download,
   FilePlus,
@@ -51,6 +52,7 @@ export const LATEST_CHANGELOG: ChangelogRelease = {
       items: [
         { icon: MonitorPlay, text: 'Un message s’affiche quand la vidéo ne peut pas être ouverte, au lieu de ne rien faire' },
         { icon: Play, text: 'Sur Mac, la vidéo s’ouvre dans VLC ou mpv quand IINA n’est pas installé' },
+        { icon: ChevronsUpDown, text: 'Sur Windows, les listes de choix sont lisibles' },
       ],
     },
   ],
