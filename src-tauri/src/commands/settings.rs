@@ -45,11 +45,26 @@ pub struct RuntimeState {
     download_dir: Arc<RwLock<Option<String>>>,
     /// Folders used before the current one: files already downloaded there stay playable and deletable.
     previous_dirs: Arc<RwLock<Vec<String>>>,
+    /// Video player chosen in the settings, `None` for the automatic choice.
+    player: Arc<RwLock<Option<PathBuf>>>,
 }
 
 impl RuntimeState {
     pub fn api_config(&self) -> ApiConfig {
         self.api.read().map(|c| c.clone()).unwrap_or_default()
+    }
+
+    pub fn player(&self) -> Option<PathBuf> {
+        self.player.read().ok().and_then(|p| p.clone())
+    }
+
+    pub fn set_player(&self, player: Option<PathBuf>) -> Result<(), String> {
+        let mut guard = self
+            .player
+            .write()
+            .map_err(|_| "Configuration indisponible".to_string())?;
+        *guard = player;
+        Ok(())
     }
 
     /// Configured download folder, or `~/Downloads/Melia` by default.

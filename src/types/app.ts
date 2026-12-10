@@ -7,6 +7,11 @@ export interface AppInfo {
   arch: string;
 }
 
+export interface PlayerApp {
+  name: string;
+  path: string;
+}
+
 export interface UpdateCheckResult {
   available: boolean;
   current_version: string;

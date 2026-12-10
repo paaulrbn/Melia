@@ -70,7 +70,7 @@ pub fn ensure_under_roots(path: &str, roots: &[PathBuf]) -> Result<PathBuf, Stri
         .ok_or_else(|| OUTSIDE_ROOT_ERROR.to_string())
 }
 
-async fn run_blocking<T, F>(task: F) -> Result<T, String>
+pub async fn run_blocking<T, F>(task: F) -> Result<T, String>
 where
     T: Send + 'static,
     F: FnOnce() -> T + Send + 'static,
