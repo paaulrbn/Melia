@@ -42,7 +42,7 @@ export const PICKER =
 export const PICKER_VALUE = 'min-w-0 flex-1 overflow-hidden font-medium text-ellipsis whitespace-nowrap';
 export const PICKER_SELECT =
   'absolute inset-0 m-0 size-full cursor-pointer rounded-[inherit] border-none border-current bg-transparent p-0 ' +
-  'text-transparent opacity-0 [-webkit-appearance:none] [font:inherit] appearance-none disabled:cursor-default';
+  'text-transparent opacity-0 [font:inherit] macos:[-webkit-appearance:none] macos:appearance-none disabled:cursor-default';
 
 /** Note under a field, on its own line */
 export const ROW_NOTE = 'm-0 flex-[1_0_100%] text-sm leading-[1.4] text-pretty text-fg-tertiary';

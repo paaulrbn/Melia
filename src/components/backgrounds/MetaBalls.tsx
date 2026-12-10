@@ -311,8 +311,7 @@ const MetaBalls = ({
     let last = 0;
     let dirty = true;
 
-    let resizePending = false;
-    const applyResize = () => {
+    const resize = () => {
       const rect = container.getBoundingClientRect();
       const s = settingsRef.current;
       const ratio = Math.max(0.5, Math.min(s.dpr ?? window.devicePixelRatio ?? 1, 2));
@@ -322,11 +321,8 @@ const MetaBalls = ({
       canvas.width = Math.max(1, Math.round(view.width * ratio));
       canvas.height = Math.max(1, Math.round(view.height * ratio));
       gl.viewport(0, 0, canvas.width, canvas.height);
-      dirty = true;
-    };
-
-    const resize = () => {
-      resizePending = true;
+      // Resizing clears the canvas: redraw before the next paint, or it shows empty
+      draw();
       start();
     };
 
@@ -573,10 +569,6 @@ const MetaBalls = ({
 
     const frame = (now: number) => {
       raf = 0;
-      if (resizePending) {
-        resizePending = false;
-        applyResize();
-      }
       if (!visible) return;
       if (last && now - last < FRAME_MS - 1) {
         raf = requestAnimationFrame(frame);

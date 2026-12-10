@@ -193,8 +193,8 @@ export const QUALITY_VALUE = 'min-w-0 overflow-hidden text-ellipsis font-semibol
 export const QUALITY_CHEVRON = 'flex-none text-fg-secondary';
 
 export const QUALITY_SELECT =
-  'absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-[inherit] border-none p-0 ' +
-  '[background:transparent] text-transparent opacity-0 [font:inherit] disabled:cursor-default';
+  'absolute inset-0 m-0 size-full cursor-pointer rounded-[inherit] border-none p-0 ' +
+  '[background:transparent] text-transparent opacity-0 [font:inherit] macos:appearance-none disabled:cursor-default';
 
 /** Option of the Add row: starts on the row's leading edge, the box centred on its first line */
 export const DETAIL_OPTION =
