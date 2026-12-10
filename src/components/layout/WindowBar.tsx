@@ -23,7 +23,7 @@ export function WindowBar({ isSidebarCollapsed, sidebarId, onToggleSidebar }: Re
   return (
     <div className={WINDOW_BAR} data-tauri-drag-region="true">
       <h1 className={WINDOW_BAR_LOGO}>
-        <img src={meliaLogo} alt="" width={28} height={14} draggable={false} />
+        <img src={meliaLogo} alt="" height={14} draggable={false} />
         melia
       </h1>
       <IconButton
