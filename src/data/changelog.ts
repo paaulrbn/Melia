@@ -11,8 +11,10 @@ import {
   LockKeyhole,
   ListVideo,
   Maximize2,
+  MonitorPlay,
   Palette,
   PanelLeft,
+  Play,
   Search,
   SearchCheck,
   Settings,
@@ -32,6 +34,7 @@ export const LATEST_CHANGELOG: ChangelogRelease = {
         { icon: Palette, text: 'Des fonds animés au choix dans les réglages, qui prennent les couleurs de l’affiche survolée' },
         { icon: Images, text: 'Choisissez une autre affiche pour chaque film et chaque série' },
         { icon: Sparkles, text: 'Une nouvelle icône' },
+        { icon: Play, text: 'Choisissez dans les réglages le lecteur qui ouvre les vidéos' },
       ],
     },
     {
@@ -41,6 +44,13 @@ export const LATEST_CHANGELOG: ChangelogRelease = {
         { icon: AppWindow, text: 'Un en-tête retravaillé' },
         { icon: KeyRound, text: 'La clé TMDB peut être incluse dans le lien de configuration' },
         { icon: LockKeyhole, text: 'Les liens de configuration sont mieux protégés' },
+      ],
+    },
+    {
+      title: 'Corrections de bugs',
+      items: [
+        { icon: MonitorPlay, text: 'Un message s’affiche quand la vidéo ne peut pas être ouverte, au lieu de ne rien faire' },
+        { icon: Play, text: 'Sur Mac, la vidéo s’ouvre dans VLC ou mpv quand IINA n’est pas installé' },
       ],
     },
   ],
