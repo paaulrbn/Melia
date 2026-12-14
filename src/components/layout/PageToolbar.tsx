@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { ChevronLeft, Search, X } from 'lucide-react';
 import { IconButton } from '../ui';
 import { IS_MAC } from '../../hooks/useSidebar';
@@ -198,7 +199,8 @@ function useSearchFold(headerRef: RefObject<HTMLElement | null>, isFolded: boole
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
+    // Applied before this frame is painted: a later render would show the old width once
+    const observer = new ResizeObserver(() => flushSync(measure));
     observer.observe(header);
     header.querySelectorAll('.topbar-lead, .top-tabs-list').forEach(element => observer.observe(element));
     return () => observer.disconnect();

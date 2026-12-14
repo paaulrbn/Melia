@@ -231,7 +231,7 @@ export const TOP_TABS =
   '[width:calc(var(--tabs-full)_+_(var(--search-capsule-size)_-_var(--tabs-full))_*_var(--fold))]';
 
 export const TOP_TABS_LIST =
-  'top-tabs-list m-0 flex h-full list-none gap-0.5 p-0 [opacity:clamp(0,calc(1_-_var(--fold)_*_5),1)]';
+  'top-tabs-list m-0 flex h-full w-max list-none gap-0.5 p-0 [opacity:clamp(0,calc(1_-_var(--fold)_*_5),1)]';
 
 /**
  * Menu button the tabs fold into while the search is open: fills the capsule and shows in the
@@ -248,14 +248,19 @@ export const TOP_TABS_MENU =
  * capsule: pill radius on both.
  */
 export const TOP_TAB =
-  'top-tab relative z-1 inline-flex h-7 items-center gap-1.5 rounded-pill border-none bg-transparent px-3 ' +
+  'top-tab relative z-1 inline-flex h-7 items-center rounded-pill border-none bg-transparent px-3 ' +
   'font-body text-xs leading-none font-normal whitespace-nowrap text-fg-secondary ' +
   'hover:text-fg aria-[current=page]:text-fg narrow:sidebar-collapsed:px-2.5 ' +
   'active:[scale:0.96] motion-reduce:active:[scale:none] ' +
   'focus-visible:[outline:var(--focus-ring)] focus-visible:outline-offset-(--focus-ring-offset)';
 
 /** Downloads in progress: a plain number after the label, so it follows hover and the current page. */
-export const TOP_TAB_COUNT = 'text-inherit tabular-nums';
+export const TOP_TAB_COUNT = 'ps-1.5 text-inherit tabular-nums';
+
+/** The count's column opens from nothing, so the tabs after it slide instead of jumping. */
+export const TOP_TAB_COUNT_SLOT =
+  'grid [grid-template-columns:0fr] data-[shown=true]:[grid-template-columns:1fr] ' +
+  '[transition:grid-template-columns_var(--duration-fast)_var(--ease-smooth-out)] motion-reduce:[transition:none]';
 
 /** Active tab's pill: TopTabs writes its offset and width, the transition carries it from tab to tab. */
 export const TOP_TABS_PILL =
