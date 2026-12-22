@@ -133,18 +133,55 @@ async function migrateLegacySecrets(stored: Config, keychain: Config): Promise<C
   return merged;
 }
 
+export interface SavedConfig {
+  config: Config;
+  /** The keychain could not be read (not the same as empty): its secrets are missing from `config`. */
+  keychainLocked: boolean;
+}
+
 /** Loads the saved config: public values from localStorage, secrets from the keychain (one read). */
-export async function loadSavedConfig(): Promise<Config> {
+export async function loadSavedConfig(): Promise<SavedConfig> {
   const stored = readStoredConfig();
 
   let keychain: Config;
   try {
     keychain = await invoke<Config>('get_secrets');
   } catch {
-    // Keychain unavailable: secrets are only what localStorage still holds
-    return stored;
+    // Secrets are only what localStorage still holds
+    return { config: stored, keychainLocked: true };
   }
 
   const secrets = await migrateLegacySecrets(stored, keychain);
-  return { ...splitConfig(stored).publicPart, ...secrets };
+  return { config: { ...splitConfig(stored).publicPart, ...secrets }, keychainLocked: false };
+}
+
+/** What the user entered, over a loaded config: an empty secret field never erases a saved secret. */
+export function mergeEnteredConfig(saved: Config, entered: Config): Config {
+  const { publicPart, secrets } = splitConfig(entered);
+  return { ...saved, ...publicPart, ...secrets };
+}
+
+export interface LockedSaveResult extends SavedConfig {
+  /** Secrets entered this session that are held in memory only. */
+  hasUnsavedSecrets: boolean;
+  storedInClear: string[];
+}
+
+/**
+ * Save after the keychain could not be read. It is read again first: writing without knowing what
+ * it holds would erase it. Still unreadable: only the public values are saved.
+ */
+export async function saveConfigWhileLocked(entered: Config): Promise<LockedSaveResult> {
+  const saved = await loadSavedConfig();
+  const config = mergeEnteredConfig(saved.config, entered);
+
+  if (!saved.keychainLocked) {
+    const storedInClear = await persistConfig(config);
+    return { config, keychainLocked: false, hasUnsavedSecrets: false, storedInClear };
+  }
+
+  const inClear = splitConfig(readStoredConfig()).secrets;
+  writeStoredConfig({ ...splitConfig(config).publicPart, ...inClear });
+  const hasUnsavedSecrets = Object.entries(splitConfig(config).secrets).some(([key, value]) => inClear[key] !== value);
+  return { config, keychainLocked: true, hasUnsavedSecrets, storedInClear: [] };
 }

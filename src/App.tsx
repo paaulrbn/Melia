@@ -779,6 +779,17 @@ function App() {
           onRetry={() => void seriesManager.loadSeries()}
         />
       )}
+      {configManager.keychainLocked && (
+        <StatusBanner
+          title="Accès au trousseau refusé"
+          detail={
+            configManager.hasUnsavedSecrets
+              ? 'Les clés saisies ne sont pas enregistrées.'
+              : 'Les clés et mots de passe ne sont pas chargés.'
+          }
+          onRetry={() => void configManager.retryKeychain()}
+        />
+      )}
       {configManager.keychainWarning && (
         <StatusBanner
           title="Trousseau indisponible"

@@ -3,7 +3,12 @@ import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link';
 import { Config } from '../types';
 import { getNativeConfig } from '../services/system';
 import { decryptConfigPayload } from '../services/crypto';
-import { loadSavedConfig, persistConfig } from '../services/secrets';
+import {
+  loadSavedConfig,
+  mergeEnteredConfig,
+  persistConfig,
+  saveConfigWhileLocked,
+} from '../services/secrets';
 import { syncApiConfig } from '../services/runtime';
 
 export function useConfig() {
@@ -20,6 +25,10 @@ export function useConfig() {
         : null
     );
   };
+
+  // The keychain refused to be read: saving must not overwrite what it holds
+  const [keychainLocked, setKeychainLocked] = useState(false);
+  const [hasUnsavedSecrets, setHasUnsavedSecrets] = useState(false);
 
   // Deep link prompt state
   const [showConfigPrompt, setShowConfigPrompt] = useState(false);
@@ -56,6 +65,9 @@ export function useConfig() {
     try {
       const parsedConfig = await decryptConfigPayload(configPayload, configPassword);
       warnIfStoredInClear(await persistConfig(parsedConfig));
+      // An import replaces everything, so there is nothing left to protect
+      setKeychainLocked(false);
+      setHasUnsavedSecrets(false);
       setConfig(parsedConfig);
       setEditingConfig(parsedConfig);
       setShowConfigPrompt(false);
@@ -76,7 +88,9 @@ export function useConfig() {
   const loadConfig = useCallback(async () => {
     let conf: Config = {};
     try {
-      conf = await loadSavedConfig();
+      const saved = await loadSavedConfig();
+      conf = saved.config;
+      setKeychainLocked(saved.keychainLocked);
     } catch (_e) {
       // ignore
     }
@@ -125,12 +139,36 @@ export function useConfig() {
     void syncApiConfig(config);
   }, [config]);
 
+  const saveLocked = async (entered: Config) => {
+    const result = await saveConfigWhileLocked(entered);
+    setKeychainLocked(result.keychainLocked);
+    setHasUnsavedSecrets(result.hasUnsavedSecrets);
+    warnIfStoredInClear(result.storedInClear);
+    setConfig(result.config);
+    // Keeps what may have been typed since
+    setEditingConfig(typed => mergeEnteredConfig(result.config, typed));
+  };
+
+  const retryKeychain = async () => {
+    // Secrets saved while locked are still only in memory: save them rather than reload over them
+    if (hasUnsavedSecrets) {
+      await saveLocked(config);
+      return;
+    }
+    const saved = await loadSavedConfig();
+    if (saved.keychainLocked) return;
+    setKeychainLocked(false);
+    setConfig(saved.config);
+    setEditingConfig(typed => (isEditingConfig ? mergeEnteredConfig(saved.config, typed) : saved.config));
+  };
+
   const saveConfig = () => {
     const newConfig = { ...config, ...editingConfig };
     setConfig(newConfig);
     // Pushed right away: callers reload the libraries in the same handler, before effects run
     void syncApiConfig(newConfig);
-    void persistConfig(newConfig).then(warnIfStoredInClear);
+    if (keychainLocked) void saveLocked(newConfig);
+    else void persistConfig(newConfig).then(warnIfStoredInClear);
     setConfigSaved(true);
     setIsEditingConfig(false);
     setTimeout(() => setConfigSaved(false), 2000);
@@ -155,6 +193,9 @@ export function useConfig() {
     configSaved,
     keychainWarning,
     dismissKeychainWarning: () => setKeychainWarning(null),
+    keychainLocked,
+    hasUnsavedSecrets,
+    retryKeychain,
     startEditing,
     cancelEditing,
     saveConfig,
