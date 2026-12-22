@@ -13,6 +13,7 @@ import {
   MEDIA_GRID,
   MEDIA_SKELETON,
 } from '../media/mediaListClasses';
+import { SearchFailed } from '../media/SearchFailed';
 import { SeriesCard } from './SeriesCard';
 
 const SKELETON_CARDS = 10;
@@ -21,6 +22,8 @@ interface SeriesViewProps {
   readonly searchQuery: string;
   readonly searchResults: LookupSeries[];
   readonly isSearching: boolean;
+  readonly hasSearchFailed: boolean;
+  readonly onRetrySearch: () => void;
   readonly series: Series[];
   /** Sections of the library (mine, on the server, waiting), also listed in the sidebar */
   readonly seriesGroups: readonly SeriesLibraryGroup[];
@@ -44,6 +47,8 @@ export function SeriesView({
   searchQuery,
   searchResults,
   isSearching,
+  hasSearchFailed,
+  onRetrySearch,
   series,
   seriesGroups,
   downloads,
@@ -84,7 +89,17 @@ export function SeriesView({
     return map;
   }, [sonarrQueue]);
 
+  const renderNotConfigured = () => (
+    <div className={EMPTY_STATE}>
+      <p>Sonarr n'est pas configuré.</p>
+      <Button variant="secondary" leftIcon={<Settings size={16} />} onClick={onOpenSettings}>
+        Ouvrir les paramètres
+      </Button>
+    </div>
+  );
+
   const renderSearchContent = () => {
+    if (isConfigLoaded && !isConfigured) return renderNotConfigured();
     if (isSearching) {
       return (
         <div className={LOADING_STATE}>
@@ -92,6 +107,7 @@ export function SeriesView({
         </div>
       );
     }
+    if (hasSearchFailed) return <SearchFailed onRetry={onRetrySearch} />;
     if (searchResults.length === 0) {
       return (
         <div className={LOADING_STATE}>
@@ -123,16 +139,7 @@ export function SeriesView({
   };
 
   const renderLibraryContent = () => {
-    if (isConfigLoaded && !isConfigured) {
-      return (
-        <div className={EMPTY_STATE}>
-          <p>Sonarr n'est pas configuré.</p>
-          <Button variant="secondary" leftIcon={<Settings size={16} />} onClick={onOpenSettings}>
-            Ouvrir les paramètres
-          </Button>
-        </div>
-      );
-    }
+    if (isConfigLoaded && !isConfigured) return renderNotConfigured();
     if (series.length === 0) {
       // The StatusBanner above already explains a failed load
       if (hasLoadError) return null;

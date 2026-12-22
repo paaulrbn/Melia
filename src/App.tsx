@@ -984,6 +984,8 @@ function App() {
               searchQuery={searchManager.searchQuery}
               searchResults={searchManager.searchResults}
               isSearching={searchManager.isSearching}
+              hasSearchFailed={searchManager.hasSearchFailed}
+              onRetrySearch={searchManager.retrySearch}
               movies={moviesManager.movies}
               movieGroups={moviesManager.movieGroups}
               downloads={downloadsManager.downloads}
@@ -1004,6 +1006,8 @@ function App() {
               searchQuery={searchManager.seriesSearchQuery}
               searchResults={searchManager.seriesSearchResults}
               isSearching={searchManager.isSeriesSearching}
+              hasSearchFailed={searchManager.hasSeriesSearchFailed}
+              onRetrySearch={searchManager.retrySeriesSearch}
               series={seriesManager.series}
               seriesGroups={seriesGroups}
               downloads={downloadsManager.downloads}
