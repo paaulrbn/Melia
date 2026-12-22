@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DownloadInfo } from '../types';
+import type { DownloadInfo, Series } from '../types';
 import { syncScannedEpisodesWithDisk, type ScannedLocalEpisode } from './downloads';
 
 let scanned: ScannedLocalEpisode[] = [];
@@ -45,5 +45,57 @@ describe('syncScannedEpisodesWithDisk', () => {
   it('treats an unknown file as complete', async () => {
     scan();
     expect(await sync()).toMatchObject({ status: 'completed', progress: 100 });
+  });
+});
+
+describe('scanned series', () => {
+  const series = (id: number, title: string, year: number) => ({ id, title, year }) as Series;
+  const who = [series(1, 'Doctor Who', 1963), series(2, 'Doctor Who (2005)', 2005)];
+
+  async function scanFolder(folder: string, allSeries: Series[], existing: DownloadInfo[] = [], episode = 1) {
+    scanned = [
+      {
+        series_folder: folder,
+        season_number: 1,
+        episode_number: episode,
+        title: null,
+        file_path: `/new/${folder}/e.mkv`,
+        file_size: 1,
+      },
+    ];
+    const known = Object.fromEntries(existing.map(entry => [entry.id, entry]));
+    return Object.values(await syncScannedEpisodesWithDisk(allSeries, '/new', known))[0];
+  }
+
+  it.each([
+    ['Star Wars - Andor (2022)', series(3, 'Star Wars: Andor', 2022)],
+    ['What If..._ (2021)', series(4, 'What If...?', 2021)],
+  ])('recognizes the folder %s', async (folder, show) => {
+    expect(await scanFolder(folder, [show])).toMatchObject({ seriesId: show.id, title: show.title });
+  });
+
+  it('attaches a folder to the series of its year only', async () => {
+    expect(await scanFolder('Doctor Who (2005)', who)).toMatchObject({ seriesId: 2 });
+    const other = await scanFolder('Doctor Who (1996)', who);
+    expect(other.seriesId).toBeUndefined();
+    expect(other.title).toBe('Doctor Who (1996)');
+  });
+
+  it('never takes the entry of another series', async () => {
+    const entry: DownloadInfo = { ...saved, title: 'Doctor Who', seriesId: 1, seasonNumber: 1, episodeNumber: 1 };
+    expect(await scanFolder('Doctor Who (2005)', who, [entry])).toMatchObject({ id: 'episode-2-s1e1', mediaId: 0 });
+    expect(await scanFolder('Doctor Who (1963)', who, [entry])).toMatchObject({ id: 'episode-7', mediaId: 7 });
+  });
+
+  it('keeps four-digit episode numbers', async () => {
+    expect(await scanFolder('Doctor Who (2005)', who, [], 1234)).toMatchObject({
+      episodeNumber: 1234,
+      subTitle: 'S01E1234',
+    });
+  });
+
+  it('does not double an interrupted download before the library is loaded', async () => {
+    const entry: DownloadInfo = { ...saved, seriesId: 5, seasonNumber: 1, episodeNumber: 1 };
+    expect(await scanFolder('Dark (2017)', [], [entry])).toBeUndefined();
   });
 });

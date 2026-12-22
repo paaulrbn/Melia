@@ -205,34 +205,29 @@ pub async fn scan_local_episodes(
 ) -> Result<Vec<ScannedEpisode>, String> {
     let store = ResumeStore::for_app(&app);
     let root = state.download_root();
-    run_blocking(move || {
-        let mut results = Vec::new();
-        if !root.is_dir() {
-            return results;
-        }
+    run_blocking(move || scan_downloads(&root, &store.load())).await
+}
 
-        let identities = store.load();
-        let video_extensions = ["mkv", "mp4", "avi", "mov", "m4v", "webm", "ts"];
+const VIDEO_EXTENSIONS: [&str; 7] = ["mkv", "mp4", "avi", "mov", "m4v", "webm", "ts"];
 
-        if let Ok(entries) = std::fs::read_dir(&root) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.is_dir() {
-                    let series_folder = entry.file_name().to_string_lossy().to_string();
-                    scan_series_dir(&path, &series_folder, &video_extensions, &identities, &mut results);
-                }
+/// Every folder at the root is a series; files directly in the root are movies.
+fn scan_downloads(root: &Path, identities: &Identities) -> Vec<ScannedEpisode> {
+    let mut results = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(root) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                let series_folder = entry.file_name().to_string_lossy().to_string();
+                scan_series_dir(&path, &series_folder, identities, &mut results);
             }
         }
-
-        results
-    })
-    .await
+    }
+    results
 }
 
 fn scan_series_dir(
     dir: &std::path::Path,
     series_folder: &str,
-    video_extensions: &[&str],
     identities: &Identities,
     results: &mut Vec<ScannedEpisode>,
 ) {
@@ -240,14 +235,14 @@ fn scan_series_dir(
         for entry in entries.flatten() {
             let path = entry.path();
             if path.is_dir() {
-                scan_series_dir(&path, series_folder, video_extensions, identities, results);
+                scan_series_dir(&path, series_folder, identities, results);
             } else if path.is_file() {
                 let ext = path
                     .extension()
                     .and_then(|e| e.to_str())
                     .unwrap_or("")
                     .to_lowercase();
-                if video_extensions.contains(&ext.as_str()) {
+                if VIDEO_EXTENSIONS.contains(&ext.as_str()) {
                     let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
                     if let Some((season, episode, ep_title)) = parse_episode_info(file_name, &path) {
                         let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
@@ -284,14 +279,14 @@ fn parse_episode_info(file_name: &str, file_path: &std::path::Path) -> Option<(u
                 j += 1;
             }
             let s_digits = j - (i + 1);
-            if (1..=3).contains(&s_digits) && j < len && (chars[j] == 'E' || chars[j] == 'e') {
+            if (1..=4).contains(&s_digits) && j < len && (chars[j] == 'E' || chars[j] == 'e') {
                 let s_str: String = chars[i + 1..j].iter().collect();
                 let mut k = j + 1;
                 while k < len && chars[k].is_ascii_digit() {
                     k += 1;
                 }
                 let e_digits = k - (j + 1);
-                if (1..=3).contains(&e_digits) {
+                if (1..=4).contains(&e_digits) {
                     let e_str: String = chars[j + 1..k].iter().collect();
                     if let (Ok(s_num), Ok(e_num)) = (s_str.parse::<u32>(), e_str.parse::<u32>()) {
                         let rest: String = chars[k..].iter().collect();
@@ -333,7 +328,10 @@ fn parse_episode_info(file_name: &str, file_path: &std::path::Path) -> Option<(u
                     k += 1;
                 }
                 let e_digits = k - (i + 1);
-                if (1..=3).contains(&e_digits) {
+                // Four digits only as a word of its own, so that "e1080p" stays a resolution.
+                let standalone = (i == 0 || !chars[i - 1].is_alphanumeric())
+                    && chars.get(k).is_none_or(|c| !c.is_alphabetic());
+                if (1..=3).contains(&e_digits) || (e_digits == 4 && standalone) {
                     let e_str: String = chars[i + 1..k].iter().collect();
                     if let Ok(e_num) = e_str.parse::<u32>() {
                         return Some((s_num, e_num, None));
