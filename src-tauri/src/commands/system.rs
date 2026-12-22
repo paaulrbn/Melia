@@ -2,13 +2,14 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use tauri::AppHandle;
 
+use super::resume::{identity_key, Identities, ResumeStore};
 use super::settings::{default_download_root, RuntimeState};
 
 const OUTSIDE_ROOT_ERROR: &str = "Chemin hors du dossier de téléchargement";
 
 /// Canonicalizes the deepest existing ancestor of `path`, then re-appends the missing tail.
 /// Works for files that do not exist yet or no longer exist.
-fn canonicalize_lenient(path: &Path) -> PathBuf {
+pub(super) fn canonicalize_lenient(path: &Path) -> PathBuf {
     let mut tail = Vec::new();
     let mut current = path.to_path_buf();
     loop {
@@ -167,7 +168,8 @@ pub async fn check_file_exists(state: tauri::State<'_, RuntimeState>, path: Stri
 }
 
 #[tauri::command]
-pub async fn delete_file(state: tauri::State<'_, RuntimeState>, path: String) -> Result<(), String> {
+pub async fn delete_file(app: AppHandle, state: tauri::State<'_, RuntimeState>, path: String) -> Result<(), String> {
+    let store = ResumeStore::for_app(&app);
     let roots = state.allowed_roots();
     run_blocking(move || {
         let target = ensure_under_roots(&path, &roots)?;
@@ -176,6 +178,7 @@ pub async fn delete_file(state: tauri::State<'_, RuntimeState>, path: String) ->
         }
         if target.is_file() {
             std::fs::remove_file(&target).map_err(|e| e.to_string())?;
+            store.remove(&target);
         }
         Ok(())
     })
@@ -190,11 +193,17 @@ pub struct ScannedEpisode {
     pub title: Option<String>,
     pub file_path: String,
     pub file_size: u64,
+    /// Size of the file on the server when it was downloaded, `None` when unknown.
+    pub expected_size: Option<u64>,
 }
 
 /// Scans the configured download folder (never an arbitrary directory).
 #[tauri::command]
-pub async fn scan_local_episodes(state: tauri::State<'_, RuntimeState>) -> Result<Vec<ScannedEpisode>, String> {
+pub async fn scan_local_episodes(
+    app: AppHandle,
+    state: tauri::State<'_, RuntimeState>,
+) -> Result<Vec<ScannedEpisode>, String> {
+    let store = ResumeStore::for_app(&app);
     let root = state.download_root();
     run_blocking(move || {
         let mut results = Vec::new();
@@ -202,6 +211,7 @@ pub async fn scan_local_episodes(state: tauri::State<'_, RuntimeState>) -> Resul
             return results;
         }
 
+        let identities = store.load();
         let video_extensions = ["mkv", "mp4", "avi", "mov", "m4v", "webm", "ts"];
 
         if let Ok(entries) = std::fs::read_dir(&root) {
@@ -209,7 +219,7 @@ pub async fn scan_local_episodes(state: tauri::State<'_, RuntimeState>) -> Resul
                 let path = entry.path();
                 if path.is_dir() {
                     let series_folder = entry.file_name().to_string_lossy().to_string();
-                    scan_series_dir(&path, &series_folder, &video_extensions, &mut results);
+                    scan_series_dir(&path, &series_folder, &video_extensions, &identities, &mut results);
                 }
             }
         }
@@ -223,13 +233,14 @@ fn scan_series_dir(
     dir: &std::path::Path,
     series_folder: &str,
     video_extensions: &[&str],
+    identities: &Identities,
     results: &mut Vec<ScannedEpisode>,
 ) {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let path = entry.path();
             if path.is_dir() {
-                scan_series_dir(&path, series_folder, video_extensions, results);
+                scan_series_dir(&path, series_folder, video_extensions, identities, results);
             } else if path.is_file() {
                 let ext = path
                     .extension()
@@ -240,6 +251,7 @@ fn scan_series_dir(
                     let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
                     if let Some((season, episode, ep_title)) = parse_episode_info(file_name, &path) {
                         let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                        let expected_size = identities.get(&identity_key(&path)).and_then(|i| i.size);
                         results.push(ScannedEpisode {
                             series_folder: series_folder.to_string(),
                             season_number: season,
@@ -247,6 +259,7 @@ fn scan_series_dir(
                             title: ep_title,
                             file_path: path.to_string_lossy().to_string(),
                             file_size: size,
+                            expected_size,
                         });
                     }
                 }

@@ -5,6 +5,7 @@ pub mod paths;
 pub mod player;
 pub mod proxy;
 pub mod radarr;
+pub mod resume;
 pub mod secrets;
 pub mod settings;
 pub mod sonarr;

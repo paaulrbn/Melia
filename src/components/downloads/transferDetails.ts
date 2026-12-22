@@ -37,7 +37,12 @@ export function describeLocalDownload(download: DownloadInfo): TransferView {
     case 'paused':
       return { status: 'En pause', figures: [sizes].filter(Boolean), progress: download.progress || 0, state: 'paused' };
     case 'error':
-      return { status: 'Interrompu', figures: [sizes].filter(Boolean), progress: download.progress || 0, state: 'error' };
+      return {
+        status: 'Interrompu',
+        figures: [download.error ?? '', sizes].filter(Boolean),
+        progress: download.progress || 0,
+        state: 'error',
+      };
     default: {
       // Just started, no figure yet: a moving bar instead of an empty one
       if (!sizes && !download.progress) return { status: 'Démarrage', figures: [], progress: null, state: 'active' };

@@ -16,7 +16,8 @@ function cleanSeriesFolder(name: string): string {
 
 export function computeSyncStatus(sizeOnDisk: number, expectedSize: number) {
   const isComplete = expectedSize > 0 ? sizeOnDisk >= expectedSize : true;
-  const progress = expectedSize > 0 ? Math.min(100, Math.round((sizeOnDisk / expectedSize) * 100)) : 100;
+  // Rounded down: 100 is only ever shown for a complete file
+  const progress = expectedSize > 0 ? Math.min(100, Math.floor((sizeOnDisk / expectedSize) * 100)) : 100;
   const stats = isComplete
     ? formatSize(sizeOnDisk)
     : `${formatSize(sizeOnDisk)} / ${formatSize(expectedSize || sizeOnDisk)}`;
@@ -211,6 +212,23 @@ export interface ScannedLocalEpisode {
   title: string | null;
   file_path: string;
   file_size: number;
+  /** Full size of the file when known: a smaller file on disk is incomplete. */
+  expected_size?: number | null;
+}
+
+/** What the disk says about a scanned file. Without its full size, an unfinished entry stays as it was. */
+function scannedState(
+  ep: ScannedLocalEpisode,
+  existing: DownloadInfo | undefined
+): Pick<DownloadInfo, 'progress' | 'stats' | 'status'> {
+  if (ep.expected_size) {
+    const { progress, stats, status } = computeSyncStatus(ep.file_size, ep.expected_size);
+    return { progress, stats, status };
+  }
+  if (existing?.status === 'paused' || existing?.status === 'error') {
+    return { progress: existing.progress, stats: existing.stats, status: existing.status };
+  }
+  return { progress: 100, stats: formatSize(ep.file_size), status: 'completed' };
 }
 
 /** Scans the configured download folder (the folder itself is held by Rust). */
@@ -267,9 +285,7 @@ export async function syncScannedEpisodesWithDisk(
         episodeNumber: ep.episode_number,
         title: seriesTitle,
         subTitle,
-        progress: 100,
-        stats: formatSize(ep.file_size),
-        status: 'completed',
+        ...scannedState(ep, existingByEp),
         path: ep.file_path,
       };
     }

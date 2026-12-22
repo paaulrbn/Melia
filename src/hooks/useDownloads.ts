@@ -52,6 +52,7 @@ function sanitizeSavedItem(key: string, item: DownloadInfo): { normKey: string; 
     status: item.status === 'downloading' ? 'paused' : item.status,
     stats: item.status === 'downloading' ? 'En pause' : item.stats,
   };
+  if (cleanItem.status !== 'error' || typeof cleanItem.error !== 'string') delete cleanItem.error;
 
   return { normKey, cleanItem };
 }
@@ -79,7 +80,7 @@ function insertDeduplicatedDownload(
   sanitized[normKey] = cleanItem;
 }
 
-function parseSavedDownloads(saved: string | null): Record<string, DownloadInfo> {
+export function parseSavedDownloads(saved: string | null): Record<string, DownloadInfo> {
   if (!saved) return {};
   try {
     const parsed: Record<string, DownloadInfo> = JSON.parse(saved);
@@ -146,11 +147,12 @@ async function cleanupLocalDownload(
   }
 }
 
-async function getValidExistingKeys(downloads: Record<string, DownloadInfo>): Promise<Set<string>> {
+export async function getValidExistingKeys(downloads: Record<string, DownloadInfo>): Promise<Set<string>> {
   const validKeys = new Set<string>();
   const toCheck: [string, string][] = [];
   for (const [key, info] of Object.entries(downloads)) {
-    if (info.status === 'downloading' || info.status === 'paused' || !info.path) {
+    // Only a finished download disappears with its file: the others may not have created it yet
+    if (info.status !== 'completed' || !info.path) {
       validKeys.add(key);
     } else {
       toCheck.push([key, info.path]);
@@ -186,7 +188,8 @@ function hasDownloadsChanged(prev: Record<string, DownloadInfo>, next: Record<st
       p?.path !== n.path ||
       p?.progress !== n.progress ||
       p?.stats !== n.stats ||
-      p?.sizeStr !== n.sizeStr
+      p?.sizeStr !== n.sizeStr ||
+      p?.error !== n.error
     ) {
       return true;
     }
@@ -207,7 +210,8 @@ function mergeExistingDownloads(
         const normPath = info.path.toLowerCase();
         const existingKey = pathToKey.get(normPath);
         if (existingKey) {
-          if (isBetterKey(key, existingKey)) {
+          const isKeptRunning = next[existingKey]?.status === 'downloading';
+          if (!isKeptRunning && (info.status === 'downloading' || isBetterKey(key, existingKey))) {
             delete next[existingKey];
             next[key] = info;
             pathToKey.set(normPath, key);
@@ -221,6 +225,15 @@ function mergeExistingDownloads(
   }
 
   return next;
+}
+
+/** An entry completed by what was found on disk. */
+function overlayDiskInfo(current: DownloadInfo | undefined, info: DownloadInfo, id: string): DownloadInfo {
+  const merged: DownloadInfo = { ...current, ...info, id };
+  // A partial file says nothing new about an interrupted download: keep it, with its reason
+  if (current?.status === 'error' && info.status === 'paused') merged.status = 'error';
+  if (merged.status !== 'error') delete merged.error;
+  return merged;
 }
 
 function mergeUpdatedItem(
@@ -237,30 +250,21 @@ function mergeUpdatedItem(
     const normPath = newInfo.path.toLowerCase();
     const existingKey = pathToKey.get(normPath);
     if (existingKey) {
+      const current = next[existingKey];
+      if (current?.status === 'downloading') return;
       if (isBetterKey(key, existingKey)) {
         delete next[existingKey];
-        next[key] = {
-          ...next[existingKey],
-          ...newInfo,
-          id: key,
-        };
+        next[key] = overlayDiskInfo(current, newInfo, key);
         pathToKey.set(normPath, key);
       } else {
-        next[existingKey] = {
-          ...next[existingKey],
-          ...newInfo,
-          id: existingKey,
-        };
+        next[existingKey] = overlayDiskInfo(current, newInfo, existingKey);
       }
       return;
     }
     pathToKey.set(normPath, key);
   }
 
-  next[key] = {
-    ...next[key],
-    ...newInfo,
-  };
+  next[key] = overlayDiskInfo(next[key], newInfo, key);
 }
 
 function mergeUpdatedDownloads(
@@ -273,7 +277,7 @@ function mergeUpdatedDownloads(
   }
 }
 
-function computeNextSyncedDownloads(
+export function computeNextSyncedDownloads(
   prev: Record<string, DownloadInfo>,
   updated: Record<string, DownloadInfo>,
   validExistingKeys: Set<string>
@@ -282,6 +286,75 @@ function computeNextSyncedDownloads(
   const next = mergeExistingDownloads(prev, validExistingKeys, pathToKey);
   mergeUpdatedDownloads(next, updated, pathToKey);
   return hasDownloadsChanged(prev, next) ? next : prev;
+}
+
+/**
+ * Applies a progress event. It never finishes a download (only the end of the command does), and
+ * an event arriving late cannot restart one that was paused or finished.
+ */
+export function applyDownloadProgress(
+  prev: Record<string, DownloadInfo>,
+  payload: ProgressPayload
+): Record<string, DownloadInfo> {
+  const current = prev[payload.id];
+  if (!payload.total || current?.status !== 'downloading') return prev;
+
+  const percent = payload.downloaded >= payload.total ? 100 : Math.floor((payload.downloaded / payload.total) * 100);
+  const sizeStr = `${formatSize(payload.downloaded)} / ${formatSize(payload.total)}`;
+  const speed = payload.speed ? formatSpeed(payload.speed) : current.speed;
+  let timeRemaining = current.timeRemaining;
+  if (percent >= 100) timeRemaining = undefined;
+  else if (payload.speed && payload.speed > 0) {
+    timeRemaining = formatTime((payload.total - payload.downloaded) / payload.speed);
+  }
+
+  return {
+    ...prev,
+    [payload.id]: {
+      ...current,
+      progress: percent,
+      sizeStr,
+      speed,
+      timeRemaining,
+      stats: [sizeStr, speed, timeRemaining].filter(Boolean).join('   •   '),
+    },
+  };
+}
+
+export function applyDownloadComplete(
+  prev: Record<string, DownloadInfo>,
+  key: string,
+  savedPath: string
+): Record<string, DownloadInfo> {
+  const completed: DownloadInfo = {
+    ...prev[key],
+    status: 'completed',
+    path: savedPath,
+    progress: 100,
+    // The total size alone, once the last progress figures no longer apply
+    stats: prev[key]?.sizeStr?.split(' / ')[1] ?? '',
+    speed: undefined,
+    timeRemaining: undefined,
+  };
+  delete completed.error;
+  return { ...prev, [key]: completed };
+}
+
+/** A download stopped by a pause, or interrupted: `reason` says why in that second case. */
+export function applyDownloadStop(
+  prev: Record<string, DownloadInfo>,
+  key: string,
+  isPaused: boolean,
+  reason?: string
+): Record<string, DownloadInfo> {
+  const stopped: DownloadInfo = {
+    ...prev[key],
+    status: isPaused ? 'paused' : 'error',
+    stats: isPaused ? 'En pause' : 'Erreur',
+    speed: undefined,
+    error: isPaused ? undefined : reason,
+  };
+  return { ...prev, [key]: stopped };
 }
 
 export function useDownloads() {
@@ -332,52 +405,7 @@ export function useDownloads() {
   useEffect(() => {
     const unlistenPromise = listen<ProgressPayload>('download_progress', event => {
       const payload = event.payload;
-      if (payload.total) {
-        const percent = Math.round((payload.downloaded / payload.total) * 100);
-        const speedStr = payload.speed ? formatSpeed(payload.speed) : '';
-        const sizeStr = `${formatSize(payload.downloaded)} / ${formatSize(payload.total)}`;
-
-        let timeRemainingStr = '';
-        if (payload.speed && payload.speed > 0) {
-          const remainingSeconds = (payload.total - payload.downloaded) / payload.speed;
-          timeRemainingStr = formatTime(remainingSeconds);
-        }
-
-        setDownloads(prev => {
-          if (cancelledIdsRef.current.has(payload.id) || !prev[payload.id]) {
-            return prev;
-          }
-          const current = prev[payload.id];
-          const activeSpeed = speedStr || current?.speed;
-          const activeTimeRemaining = timeRemainingStr || current?.timeRemaining;
-          const speedAndTime = [activeSpeed, activeTimeRemaining].filter(Boolean).join('   •   ');
-          const stats = speedAndTime ? `${sizeStr}   •   ${speedAndTime}` : sizeStr;
-
-          const parsedPayloadNum = Number(payload.id.replace(/^[a-z]+-/, ''));
-          const validPayloadMediaId = !Number.isNaN(parsedPayloadNum) && parsedPayloadNum > 0 ? parsedPayloadNum : undefined;
-          const validCurrentMediaId = typeof current?.mediaId === 'number' && !Number.isNaN(current.mediaId) && current.mediaId > 0
-            ? current.mediaId
-            : undefined;
-
-          return {
-            ...prev,
-            [payload.id]: {
-              ...current,
-              id: payload.id,
-              mediaType: current?.mediaType || (payload.id.startsWith('episode-') ? 'episode' : 'movie'),
-              mediaId: validCurrentMediaId || validPayloadMediaId || 0,
-              title: current?.title || 'Fichier',
-              subTitle: current?.subTitle,
-              progress: percent,
-              sizeStr,
-              speed: activeSpeed,
-              timeRemaining: percent >= 100 ? undefined : activeTimeRemaining,
-              stats,
-              status: percent >= 100 ? 'completed' : 'downloading',
-            },
-          };
-        });
-      }
+      setDownloads(prev => (cancelledIdsRef.current.has(payload.id) ? prev : applyDownloadProgress(prev, payload)));
     });
 
     return () => {
@@ -395,16 +423,7 @@ export function useDownloads() {
       });
       return;
     }
-    setDownloads(prev => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        status: 'completed',
-        path: savedPath,
-        progress: 100,
-        speed: undefined,
-      },
-    }));
+    setDownloads(prev => applyDownloadComplete(prev, key, savedPath));
   };
 
   /** Returns true when the download really failed (not paused, cancelled or already running). */
@@ -422,15 +441,8 @@ export function useDownloads() {
       return false;
     }
     const isPaused = code === 'PAUSED';
-    setDownloads(prev => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        status: isPaused ? 'paused' : 'error',
-        stats: isPaused ? 'En pause' : 'Erreur',
-        speed: undefined,
-      },
-    }));
+    const reason = error instanceof DownloadError ? error.message : undefined;
+    setDownloads(prev => applyDownloadStop(prev, key, isPaused, reason));
     return !isPaused;
   };
 
