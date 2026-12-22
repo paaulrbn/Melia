@@ -319,14 +319,6 @@ export function useMovies({
         qualityProfileId: selectedQuality,
       });
 
-      if (createdMovie?.id) {
-        try {
-          await triggerRadarrMovieSearch(createdMovie.id);
-        } catch {
-          // Ignore if search trigger fails
-        }
-      }
-
       if (autoDownload && createdMovie?.id) {
         updateAutoDownloadIds(ids => new Set(ids).add(createdMovie.id));
         // Starts it right away when Radarr already has the file
