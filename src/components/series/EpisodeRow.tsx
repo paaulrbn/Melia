@@ -3,6 +3,7 @@ import { CloudDownload, Download, HardDrive, Loader2, Pause, Play, Trash2, X } f
 import type { DownloadInfo, Episode, Series, UnifiedQueueItem } from '../../types';
 import { getEpisodeDownloadRelativePath } from '../../services/downloads';
 import { formatDuration, formatSize } from '../../utils/formatters';
+import type { EpisodeSearchState } from '../../utils/searchFollow';
 import { describeEpisodeAbsence, getEpisodeAbsence } from '../../utils/series';
 import { DL_STATUS_ICON } from '../downloads/downloadClasses';
 import { DownloadAction, DownloadRow } from '../downloads/DownloadRow';
@@ -10,7 +11,7 @@ import { describeLocalDownload, describeServerItem, type TransferView } from '..
 import {
   EPISODE_INDEX_NUMBER,
   EPISODE_INDEX_PLAY,
-  EPISODE_LAUNCHED,
+  EPISODE_SEARCHING,
   episodeIndexClasses,
 } from '../media/mediaDetailClasses';
 
@@ -26,13 +27,14 @@ interface EpisodeRowProps {
   readonly series: Series;
   readonly download?: DownloadInfo;
   readonly queueItem?: UnifiedQueueItem;
-  /** Search just sent to Sonarr: "Téléchargement lancé" for a few seconds */
-  readonly justSearched: boolean;
-  readonly isSearching: boolean;
+  readonly searchState?: EpisodeSearchState;
+  /** Search being sent to the server */
+  readonly isSending: boolean;
   readonly onPlay: (episode: Episode) => void;
   readonly onDownload: (series: Series, episode: Episode) => void;
   readonly onPause: (id: string) => void;
   readonly onDelete: (id: string, deleteFromDisk: boolean, fallbackFilename?: string) => void;
+  /** Missing when the episode is part of a season download, cancelled as a whole */
   readonly onCancelServerQueue?: (item: UnifiedQueueItem) => void;
   readonly onSearch: (episodeId: number) => void;
   /** Asks for a confirmation before the local file goes */
@@ -51,8 +53,8 @@ export function EpisodeRow({
   series,
   download,
   queueItem,
-  justSearched,
-  isSearching,
+  searchState,
+  isSending,
   onPlay,
   onDownload,
   onPause,
@@ -88,7 +90,7 @@ export function EpisodeRow({
       status = 'Sur cet ordinateur';
       statusIcon = <HardDrive className={DL_STATUS_ICON} size={14} aria-hidden="true" />;
     } else if (absence) {
-      status = describeEpisodeAbsence(absence, episode.airDateUtc);
+      status = searchState === 'not-found' ? 'Introuvable' : describeEpisodeAbsence(absence, episode.airDateUtc);
     }
     figures = [
       episode.runtime ? formatDuration(episode.runtime) : '',
@@ -169,11 +171,11 @@ export function EpisodeRow({
         destructive
       />
     );
-  } else if (justSearched) {
+  } else if (searchState === 'searching') {
     actions = (
-      <span className={EPISODE_LAUNCHED} role="status">
+      <span className={EPISODE_SEARCHING} role="status">
         <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-        Téléchargement lancé
+        Recherche en cours
       </span>
     );
   } else {
@@ -181,14 +183,14 @@ export function EpisodeRow({
       <DownloadAction
         label="Télécharger cet épisode sur le serveur"
         icon={
-          isSearching ? (
+          isSending ? (
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
           ) : (
             <CloudDownload size={16} aria-hidden="true" />
           )
         }
         onClick={() => onSearch(episode.id)}
-        busy={isSearching}
+        busy={isSending}
       />
     );
   }

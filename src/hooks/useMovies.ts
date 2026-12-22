@@ -4,8 +4,10 @@ import { STORAGE_KEYS } from '../utils/constants';
 import { normalizeRootFolder } from '../utils/formatters';
 import { groupMovies } from '../utils/movieGroups';
 import { getImageUrl } from '../utils/media';
+import { cancelledAutoDownloads, runAutoDownloads } from '../utils/autoDownload';
 import { useAdaptivePolling } from './useAdaptivePolling';
 import { usePreloadImages } from './usePreloadImages';
+import { useRefreshOnReturn } from './useRefreshOnReturn';
 import {
   fetchRadarrMovies,
   fetchRadarrMovie,
@@ -21,7 +23,6 @@ import {
 interface UseMoviesProps {
   config: Config;
   downloads: Record<string, DownloadInfo>;
-  onMoviesFetched?: (movies: Movie[]) => void;
   /** Resolves to false when the download could not start, so the movie stays queued for a retry. */
   onAutoDownloadReady?: (movie: Movie) => Promise<boolean> | void;
 }
@@ -51,7 +52,6 @@ function parseRadarrErrorMessage(raw: unknown): string {
 export function useMovies({
   config,
   downloads,
-  onMoviesFetched,
   onAutoDownloadReady,
 }: UseMoviesProps) {
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -60,10 +60,6 @@ export function useMovies({
   // Tells an empty library apart from one that is still loading
   const [hasLoaded, setHasLoaded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  // Keep a ref to onMoviesFetched to avoid effect re-runs on render
-  const onMoviesFetchedRef = useRef(onMoviesFetched);
-  onMoviesFetchedRef.current = onMoviesFetched;
 
   const onAutoDownloadReadyRef = useRef(onAutoDownloadReady);
   onAutoDownloadReadyRef.current = onAutoDownloadReady;
@@ -111,31 +107,38 @@ export function useMovies({
     }
   }, []);
 
-  // Check if any movie marked for auto-download is now available with a file
-  const checkAutoDownloads = useCallback((moviesList: Movie[]) => {
-    if (autoDownloadIdsRef.current.size === 0) return;
-
-    for (const movie of moviesList) {
-      if (!autoDownloadIdsRef.current.has(movie.id) || !movie.hasFile || !movie.movieFile) continue;
-
-      // The id leaves the pending list while the download runs (no double start), and comes back
-      // if the download fails, so the next library refresh retries it.
+  const forgetAutoDownload = useCallback(
+    (movieId: number) => {
+      if (!autoDownloadIdsRef.current.has(movieId)) return;
       updateAutoDownloadIds(ids => {
         const next = new Set(ids);
-        next.delete(movie.id);
+        next.delete(movieId);
         return next;
       });
-      void Promise.resolve(onAutoDownloadReadyRef.current?.(movie))
-        .then(started => {
-          if (started === false) {
-            updateAutoDownloadIds(ids => new Set(ids).add(movie.id));
-          }
-        })
-        .catch(() => {
-          updateAutoDownloadIds(ids => new Set(ids).add(movie.id));
-        });
-    }
-  }, [updateAutoDownloadIds]);
+    },
+    [updateAutoDownloadIds]
+  );
+
+  const downloadsRef = useRef(downloads);
+
+  // A cancelled download must not start again at the next refresh
+  useEffect(() => {
+    cancelledAutoDownloads(downloadsRef.current, downloads, autoDownloadIdsRef.current).forEach(forgetAutoDownload);
+    downloadsRef.current = downloads;
+  }, [downloads, forgetAutoDownload]);
+
+  const autoDownloadsInFlightRef = useRef<Set<number>>(new Set());
+
+  // Check if any movie marked for auto-download is now available with a file
+  const checkAutoDownloads = useCallback((moviesList: Movie[]) => {
+    runAutoDownloads(moviesList, {
+      pending: autoDownloadIdsRef.current,
+      inFlight: autoDownloadsInFlightRef.current,
+      isDownloading: id => downloadsRef.current[`movie-${id}`]?.status === 'downloading',
+      download: movie => onAutoDownloadReadyRef.current?.(movie),
+      forget: forgetAutoDownload,
+    });
+  }, [forgetAutoDownload]);
 
   // Fetch movies from Radarr
   const loadMovies = useCallback(async (cfg?: Config) => {
@@ -148,7 +151,6 @@ export function useMovies({
       setMovies(allMovies);
       setHasLoaded(true);
       setLoadError(null);
-      onMoviesFetchedRef.current?.(allMovies);
       checkAutoDownloads(allMovies);
     } catch (e: unknown) {
       setLoadError(readErrorMessage(e));
@@ -162,35 +164,8 @@ export function useMovies({
     }
   }, [radarrUrl, radarrKey, loadMovies]);
 
-  // Library refresh on window focus / visibility and relaxed periodic check (5 min)
-  useEffect(() => {
-    if (!radarrUrl || !radarrKey) return;
-
-    const handleFocus = () => {
-      void loadMovies();
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void loadMovies();
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadMovies();
-      }
-    }, 300000);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [radarrUrl, radarrKey, loadMovies]);
+  const refreshLibrary = useCallback(() => void loadMovies(), [loadMovies]);
+  useRefreshOnReturn(refreshLibrary, Boolean(radarrUrl && radarrKey));
 
   // Adaptive Radarr queue polling
   const pollQueue = useCallback(async (): Promise<boolean> => {
@@ -311,20 +286,10 @@ export function useMovies({
         qualityProfileId: selectedQuality,
       });
 
-      if (createdMovie?.id) {
-        try {
-          await triggerRadarrMovieSearch(createdMovie.id);
-        } catch {
-          // Ignore if search trigger fails
-        }
-      }
-
       if (autoDownload && createdMovie?.id) {
-        if (createdMovie.hasFile && createdMovie.movieFile) {
-          onAutoDownloadReadyRef.current?.(createdMovie);
-        } else {
-          updateAutoDownloadIds(ids => new Set(ids).add(createdMovie.id));
-        }
+        updateAutoDownloadIds(ids => new Set(ids).add(createdMovie.id));
+        // Starts it right away when Radarr already has the file
+        checkAutoDownloads([createdMovie]);
       }
 
       await loadMovies();
@@ -361,6 +326,7 @@ export function useMovies({
 
     try {
       await deleteRadarrMovie(movieId);
+      forgetAutoDownload(movieId);
       setSelectedMovie(null);
       await loadMovies();
     } catch (e: unknown) {

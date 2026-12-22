@@ -262,6 +262,9 @@ export const EPISODES_PANEL = 'flex min-w-0 flex-col gap-4';
 export const EPISODES_BAR =
   'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 [--detail-control-height:36px]';
 
+/** Buttons that act on the whole season */
+export const EPISODES_SEASON_ACTIONS = 'flex flex-wrap items-center gap-2';
+
 export const EPISODES_SEASON_DOWNLOAD = 'flex-none disabled:cursor-default';
 
 /** Another season: the list comes back with a short fade, not a jump */
@@ -272,8 +275,8 @@ export const EPISODES_PLACEHOLDER = 'h-21';
 
 export const EPISODES_EMPTY = 'm-0 py-6 text-sm leading-[1.5] text-fg-secondary';
 
-/** "Téléchargement lancé" in the place of the actions, for a few seconds */
-export const EPISODE_LAUNCHED = 'inline-flex items-center gap-2 px-2 text-sm whitespace-nowrap text-fg-secondary';
+/** "Recherche en cours" in the place of the actions, until the episode is in the queue */
+export const EPISODE_SEARCHING = 'inline-flex items-center gap-2 px-2 text-sm whitespace-nowrap text-fg-secondary';
 
 /**
  * Number in the poster column. A playable row shows a play icon in its place under the pointer

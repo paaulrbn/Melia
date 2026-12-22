@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { Series } from '../../types';
 import { getImageUrl } from '../../utils/media';
@@ -35,6 +35,8 @@ interface SeriesGroupProps {
    *  their own bars when it is open); null while waiting, undefined when nothing moves */
   readonly progress?: number | null;
   readonly state?: TransferState;
+  /** Buttons that act on the whole group, before the chevron */
+  readonly actions?: ReactNode;
   /** Open on first render (something in progress) */
   readonly defaultOpen: boolean;
 }
@@ -54,6 +56,7 @@ export function SeriesGroup({
   summary,
   progress,
   state = 'active',
+  actions,
   defaultOpen,
 }: Readonly<SeriesGroupProps>) {
   const [open, setOpen] = useState(defaultOpen);
@@ -100,6 +103,7 @@ export function SeriesGroup({
           )}
         </div>
         <div className={DL_ACTIONS}>
+          {actions}
           <button
             type="button"
             className={DL_ACTION}

@@ -9,6 +9,8 @@ export function useSearch(config: Config) {
   const [movieSearchQuery, setMovieSearchQuery] = useState('');
   const [movieSearchResults, setMovieSearchResults] = useState<LookupMovie[]>([]);
   const [isMovieSearching, setIsMovieSearching] = useState(false);
+  // The server did not answer: not the same as an answer without results
+  const [hasMovieSearchFailed, setHasMovieSearchFailed] = useState(false);
   const movieTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const movieRequestIdRef = useRef(0);
   // Key of the search running or shown: same key, same results, no new request
@@ -18,6 +20,7 @@ export function useSearch(config: Config) {
   const [seriesSearchQuery, setSeriesSearchQuery] = useState('');
   const [seriesSearchResults, setSeriesSearchResults] = useState<LookupSeries[]>([]);
   const [isSeriesSearching, setIsSeriesSearching] = useState(false);
+  const [hasSeriesSearchFailed, setHasSeriesSearchFailed] = useState(false);
   const seriesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seriesRequestIdRef = useRef(0);
   const seriesKeyRef = useRef('');
@@ -31,6 +34,7 @@ export function useSearch(config: Config) {
       movieKeyRef.current = key;
       if (movieTimer.current) clearTimeout(movieTimer.current);
       const requestId = ++movieRequestIdRef.current;
+      setHasMovieSearchFailed(false);
 
       if (!term.trim()) {
         setMovieSearchResults([]);
@@ -44,6 +48,8 @@ export function useSearch(config: Config) {
         const apiKey = config['RADARR_API_KEY'];
         if (!baseUrl || !apiKey) {
           if (requestId === movieRequestIdRef.current) {
+            setMovieSearchResults([]);
+            setHasMovieSearchFailed(true);
             setIsMovieSearching(false);
           }
           return;
@@ -55,9 +61,9 @@ export function useSearch(config: Config) {
             setMovieSearchResults(data);
           }
         } catch {
-          // Ignore search error gracefully to reset results
           if (requestId === movieRequestIdRef.current) {
             setMovieSearchResults([]);
+            setHasMovieSearchFailed(true);
           }
         } finally {
           if (requestId === movieRequestIdRef.current) {
@@ -69,12 +75,18 @@ export function useSearch(config: Config) {
     [config]
   );
 
+  const retryMovieSearch = useCallback(() => {
+    movieKeyRef.current = '';
+    handleMovieSearch(movieSearchQuery);
+  }, [handleMovieSearch, movieSearchQuery]);
+
   const clearMovieSearch = useCallback(() => {
     movieKeyRef.current = '';
     movieRequestIdRef.current++;
     if (movieTimer.current) clearTimeout(movieTimer.current);
     setMovieSearchQuery('');
     setMovieSearchResults([]);
+    setHasMovieSearchFailed(false);
     setIsMovieSearching(false);
   }, []);
 
@@ -86,6 +98,7 @@ export function useSearch(config: Config) {
       seriesKeyRef.current = key;
       if (seriesTimer.current) clearTimeout(seriesTimer.current);
       const requestId = ++seriesRequestIdRef.current;
+      setHasSeriesSearchFailed(false);
 
       if (!term.trim()) {
         setSeriesSearchResults([]);
@@ -99,6 +112,8 @@ export function useSearch(config: Config) {
         const apiKey = config['SONARR_API_KEY'];
         if (!baseUrl || !apiKey) {
           if (requestId === seriesRequestIdRef.current) {
+            setSeriesSearchResults([]);
+            setHasSeriesSearchFailed(true);
             setIsSeriesSearching(false);
           }
           return;
@@ -110,9 +125,9 @@ export function useSearch(config: Config) {
             setSeriesSearchResults(data);
           }
         } catch {
-          // Ignore search error gracefully to reset results
           if (requestId === seriesRequestIdRef.current) {
             setSeriesSearchResults([]);
+            setHasSeriesSearchFailed(true);
           }
         } finally {
           if (requestId === seriesRequestIdRef.current) {
@@ -124,12 +139,18 @@ export function useSearch(config: Config) {
     [config]
   );
 
+  const retrySeriesSearch = useCallback(() => {
+    seriesKeyRef.current = '';
+    handleSeriesSearch(seriesSearchQuery);
+  }, [handleSeriesSearch, seriesSearchQuery]);
+
   const clearSeriesSearch = useCallback(() => {
     seriesKeyRef.current = '';
     seriesRequestIdRef.current++;
     if (seriesTimer.current) clearTimeout(seriesTimer.current);
     setSeriesSearchQuery('');
     setSeriesSearchResults([]);
+    setHasSeriesSearchFailed(false);
     setIsSeriesSearching(false);
   }, []);
 
@@ -138,13 +159,17 @@ export function useSearch(config: Config) {
     searchQuery: movieSearchQuery,
     searchResults: movieSearchResults,
     isSearching: isMovieSearching,
+    hasSearchFailed: hasMovieSearchFailed,
     handleSearch: handleMovieSearch,
+    retrySearch: retryMovieSearch,
     clearSearch: clearMovieSearch,
     // Series
     seriesSearchQuery,
     seriesSearchResults,
     isSeriesSearching,
+    hasSeriesSearchFailed,
     handleSeriesSearch,
+    retrySeriesSearch,
     clearSeriesSearch,
   };
 }

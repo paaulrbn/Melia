@@ -2,9 +2,11 @@ import {
   AppWindow,
   ArrowLeftRight,
   ChevronsUpDown,
+  CircleAlert,
   Clapperboard,
   Download,
   FilePlus,
+  FolderSync,
   Hash,
   Images,
   KeyRound,
@@ -27,6 +29,28 @@ import {
 import { ChangelogRelease } from '../types';
 
 export const LATEST_CHANGELOG: ChangelogRelease = {
+  version: '0.6.1',
+  groups: [
+    {
+      title: 'Améliorations',
+      items: [
+        { icon: CircleAlert, text: 'Quand un téléchargement s’interrompt, la raison est affichée' },
+        { icon: FolderSync, text: 'Un téléchargement en pause reprend où il en était, même après un changement de dossier' },
+      ],
+    },
+    {
+      title: 'Corrections de bugs',
+      items: [
+        { icon: ListVideo, text: '« Télécharger la saison » fonctionne aussi pour les saisons qui n’étaient pas suivies' },
+        { icon: Clapperboard, text: 'Un téléchargement automatique n’est plus oublié quand Melia est fermé' },
+        { icon: Play, text: 'Les films dont le titre contient des points de suspension peuvent être recherchés et lus' },
+        { icon: ShieldCheck, text: 'Plusieurs petites corrections et une sécurité renforcée' },
+      ],
+    },
+  ],
+};
+
+const RELEASE_0_6_0: ChangelogRelease = {
   version: '0.6.0',
   groups: [
     {
@@ -107,4 +131,4 @@ const RELEASE_0_5_1: ChangelogRelease = {
   ],
 };
 
-export const OLDER_CHANGELOGS: readonly ChangelogRelease[] = [RELEASE_0_5_1, RELEASE_0_5_0];
+export const OLDER_CHANGELOGS: readonly ChangelogRelease[] = [RELEASE_0_6_0, RELEASE_0_5_1, RELEASE_0_5_0];

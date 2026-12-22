@@ -1,22 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { DownloadInfo, Episode, Movie, Series } from '../types';
 import { formatSize } from '../utils/formatters';
+import { bareTitle, findSeriesByName, sameTitle, splitTitleYear } from '../utils/seriesMatch';
 import { invokeSynced } from './runtime';
-
-const YEAR_END_REGEX = /\((\d{4})\)$/;
-
-function cleanSeriesFolder(name: string): string {
-  const trimmed = name.trim();
-  const match = YEAR_END_REGEX.exec(trimmed);
-  if (match) {
-    return trimmed.slice(0, match.index).trim();
-  }
-  return trimmed;
-}
 
 export function computeSyncStatus(sizeOnDisk: number, expectedSize: number) {
   const isComplete = expectedSize > 0 ? sizeOnDisk >= expectedSize : true;
-  const progress = expectedSize > 0 ? Math.min(100, Math.round((sizeOnDisk / expectedSize) * 100)) : 100;
+  // Rounded down: 100 is only ever shown for a complete file
+  const progress = expectedSize > 0 ? Math.min(100, Math.floor((sizeOnDisk / expectedSize) * 100)) : 100;
   const stats = isComplete
     ? formatSize(sizeOnDisk)
     : `${formatSize(sizeOnDisk)} / ${formatSize(expectedSize || sizeOnDisk)}`;
@@ -84,13 +75,15 @@ function toDownloadError(raw: unknown): DownloadError {
   return new DownloadError('FAILED', typeof raw === 'string' ? raw : (raw as Error)?.message || 'Erreur inconnue');
 }
 
+/** `resumePath`: partial file to continue, which Rust uses only if it can. */
 export async function startDownload(
   url: string,
   filename: string,
-  id: string
+  id: string,
+  resumePath: string | null = null
 ): Promise<string> {
   try {
-    return await invokeSynced<string>('download_video', { url, filename, id });
+    return await invokeSynced<string>('download_video', { url, filename, id, resumePath });
   } catch (e: unknown) {
     throw toDownloadError(e);
   }
@@ -211,6 +204,35 @@ export interface ScannedLocalEpisode {
   title: string | null;
   file_path: string;
   file_size: number;
+  /** Full size of the file when known: a smaller file on disk is incomplete. */
+  expected_size?: number | null;
+}
+
+/** What the disk says about a scanned file. Without its full size, an unfinished entry stays as it was. */
+function scannedState(
+  ep: ScannedLocalEpisode,
+  existing: DownloadInfo | undefined
+): Pick<DownloadInfo, 'progress' | 'stats' | 'status'> {
+  if (ep.expected_size) {
+    const { progress, stats, status } = computeSyncStatus(ep.file_size, ep.expected_size);
+    return { progress, stats, status };
+  }
+  if (existing?.status === 'paused' || existing?.status === 'error') {
+    return { progress: existing.progress, stats: existing.stats, status: existing.status };
+  }
+  return { progress: 100, stats: formatSize(ep.file_size), status: 'completed' };
+}
+
+/**
+ * Name of a folder that no series claims. The year stays when the name alone would mix it
+ * up with another series of the library or of the disk.
+ */
+function unmatchedTitle(folder: string, folders: string[], allSeries: Series[]): string {
+  const bare = bareTitle(folder);
+  const isShared =
+    allSeries.some(s => sameTitle(bareTitle(s.title), bare)) ||
+    folders.some(other => other !== folder && sameTitle(bareTitle(other), bare));
+  return isShared ? folder : splitTitleYear(folder).base;
 }
 
 /** Scans the configured download folder (the folder itself is held by Rust). */
@@ -227,29 +249,41 @@ export async function syncScannedEpisodesWithDisk(
   try {
     const scanned = await scanLocalEpisodes();
     const updated: Record<string, DownloadInfo> = {};
+    const folders = Array.from(new Set(scanned.map(ep => ep.series_folder)));
 
     for (const ep of scanned) {
-      const cleanFolder = cleanSeriesFolder(ep.series_folder).toLowerCase();
-      const matchedSeries = allSeries.find(s => {
-        const sTitleClean = s.title.trim().toLowerCase();
-        return sTitleClean === cleanFolder || s.title.toLowerCase() === ep.series_folder.toLowerCase();
-      });
-
+      const matchedSeries = findSeriesByName(ep.series_folder, allSeries);
       const sStr = String(ep.season_number).padStart(2, '0');
       const eStr = String(ep.episode_number).padStart(2, '0');
-      const seriesTitle = matchedSeries?.title || cleanSeriesFolder(ep.series_folder);
       const seriesId = matchedSeries?.id;
 
       // Look for an existing download item that represents this exact file
       const existingByPath = Object.values(existingDownloads).find(
         d => d.path?.toLowerCase() === ep.file_path.toLowerCase()
       );
-      const existingByEp = existingByPath || Object.values(existingDownloads).find(
+      const seriesTitle =
+        matchedSeries?.title ??
+        (existingByPath?.seriesId ? existingByPath.title : unmatchedTitle(ep.series_folder, folders, allSeries));
+      const sameEpisode = Object.values(existingDownloads).filter(
         d => d.mediaType === 'episode' &&
-             ((seriesId && d.seriesId === seriesId) || d.title.trim().toLowerCase() === seriesTitle.trim().toLowerCase()) &&
              (d.seasonNumber ?? 0) === ep.season_number &&
              (d.episodeNumber ?? 0) === ep.episode_number
       );
+      // Library not loaded yet: an interrupted download of a same-named series already stands
+      // for this episode, and the next pass will tell whether it is the same one
+      if (
+        !existingByPath &&
+        allSeries.length === 0 &&
+        sameEpisode.some(
+          d => d.seriesId && (d.status === 'paused' || d.status === 'error') && sameTitle(d.title, seriesTitle)
+        )
+      ) {
+        continue;
+      }
+      const existingByEp = existingByPath || sameEpisode.find(d => {
+        if (d.seriesId) return d.seriesId === seriesId;
+        return seriesId ? findSeriesByName(d.title, allSeries)?.id === seriesId : sameTitle(d.title, seriesTitle);
+      });
 
       const key = existingByEp?.id || (seriesId
         ? `episode-${seriesId}-s${ep.season_number}e${ep.episode_number}`
@@ -267,9 +301,7 @@ export async function syncScannedEpisodesWithDisk(
         episodeNumber: ep.episode_number,
         title: seriesTitle,
         subTitle,
-        progress: 100,
-        stats: formatSize(ep.file_size),
-        status: 'completed',
+        ...scannedState(ep, existingByEp),
         path: ep.file_path,
       };
     }

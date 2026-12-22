@@ -20,6 +20,8 @@ const DISMISS =
 interface UpdateBannerProps {
   readonly updateVersion: string | null;
   readonly isInstalling: boolean;
+  /** Why the last installation failed. */
+  readonly error: string | null;
   readonly onInstall: () => void;
   readonly onDismiss: () => void;
 }
@@ -27,17 +29,28 @@ interface UpdateBannerProps {
 export function UpdateBanner({
   updateVersion,
   isInstalling,
+  error,
   onInstall,
   onDismiss,
 }: Readonly<UpdateBannerProps>) {
   if (!updateVersion) return null;
 
+  let label = 'Installer';
+  if (isInstalling) label = 'Installation…';
+  else if (error) label = 'Réessayer';
+
   return (
     <div className={ISLAND}>
       <span className="size-1.5 shrink-0 rounded-[50%] bg-accent" />
-      <span className="font-body text-xs font-normal text-fg-secondary">v{updateVersion} disponible</span>
+      {error ? (
+        <span className="font-body text-xs font-normal text-danger" role="alert" title={error}>
+          L’installation a échoué
+        </span>
+      ) : (
+        <span className="font-body text-xs font-normal text-fg-secondary">v{updateVersion} disponible</span>
+      )}
       <button className={CTA} onClick={onInstall} disabled={isInstalling}>
-        {isInstalling ? 'Installation…' : 'Installer'}
+        {label}
       </button>
       <IconButton
         icon={<X size={12} />}

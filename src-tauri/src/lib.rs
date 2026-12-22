@@ -13,7 +13,19 @@ pub fn run() {
     let http_client = build_client();
     let runtime = RuntimeState::default();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // Must stay the first plugin: a second launch exits there, after handing its link over.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }));
+
+    builder
         .plugin(tauri_plugin_deep_link::init())
         .setup({
             let http_client = http_client.clone();

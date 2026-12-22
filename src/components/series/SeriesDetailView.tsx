@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CloudDownload, Info, Loader2, Play, Trash2 } from 'lucide-react';
+import { CloudDownload, Info, Loader2, Play, Trash2, X } from 'lucide-react';
 import type { Config, DownloadInfo, Episode, Series, UnifiedQueueItem } from '../../types';
 import { usePosterOverrides } from '../../hooks/usePosterOverrides';
 import { loadPosterChoices } from '../../services/posterChoices';
@@ -10,10 +10,13 @@ import {
   formatEpisodeCount,
   formatEpisodeTag,
   formatSeasonCount,
+  getEpisodeAbsence,
   getSeasonNumbers,
   getSeriesStatusText,
   sortEpisodes,
 } from '../../utils/series';
+import type { EpisodeSearchState } from '../../utils/searchFollow';
+import { describeSharedDownload, findOnlySharedDownload, groupSharedDownloads } from '../../utils/sharedDownloads';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DL_LIST, DL_SLOT, DL_SLOT_INNER } from '../downloads/downloadClasses';
 import { MediaDetailLayout } from '../media/MediaDetailLayout';
@@ -33,6 +36,7 @@ import {
   EPISODES_FADE,
   EPISODES_PANEL,
   EPISODES_PLACEHOLDER,
+  EPISODES_SEASON_ACTIONS,
   EPISODES_SEASON_DOWNLOAD,
   quietButton,
 } from '../media/mediaDetailClasses';
@@ -51,6 +55,7 @@ interface SeriesDetailViewProps {
   readonly isLoadingEpisodes: boolean;
   readonly downloads: Record<string, DownloadInfo>;
   readonly sonarrQueue: UnifiedQueueItem[];
+  readonly episodeSearches: Readonly<Record<number, EpisodeSearchState>>;
   readonly config: Config;
   /** Status banners of the series screen (server unreachable, failed action). */
   readonly notices?: ReactNode;
@@ -63,12 +68,10 @@ interface SeriesDetailViewProps {
   readonly onDeleteSeries: (seriesId: number) => void;
   readonly onDeleteEpisodeFile: (seriesId: number, episodeFileId: number) => Promise<void> | void;
   readonly onCancelServerQueue: (queueItem: UnifiedQueueItem) => void;
-  readonly onSearchEpisode: (episodeId: number) => Promise<void> | void;
-  readonly onSearchSeason: (seriesId: number, seasonNumber: number) => Promise<void> | void;
+  /** Both resolve to false when the server did not take the search. */
+  readonly onSearchEpisode: (episodeId: number) => Promise<boolean>;
+  readonly onSearchSeason: (seriesId: number, seasonNumber: number, episodeIds: readonly number[]) => Promise<boolean>;
 }
-
-/** How long "Téléchargement lancé" stays on an episode */
-const JUST_SEARCHED_MS = 4000;
 
 /** How long the episode list keeps the height it had before a season change (fade + margin) */
 const SEASON_HEIGHT_HOLD_MS = 400;
@@ -91,6 +94,7 @@ export function SeriesDetailView({
   isLoadingEpisodes,
   downloads,
   sonarrQueue,
+  episodeSearches,
   config,
   notices,
   onBack,
@@ -122,9 +126,8 @@ export function SeriesDetailView({
     readonly item: UnifiedQueueItem;
     readonly label: string;
   } | null>(null);
-  const [searchingEpisodeIds, setSearchingEpisodeIds] = useState<Set<number>>(new Set());
-  const [justSearchedEpisodeIds, setJustSearchedEpisodeIds] = useState<Set<number>>(new Set());
-  const [isSeasonSearching, setIsSeasonSearching] = useState(false);
+  const [sendingEpisodeIds, setSendingEpisodeIds] = useState<Set<number>>(new Set());
+  const [isSendingSeason, setIsSendingSeason] = useState(false);
 
   const seasons = useMemo(() => getSeasonNumbers(series.seasons), [series.seasons]);
   const activeSeason = selectedSeason !== null && seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
@@ -176,6 +179,26 @@ export function SeriesDetailView({
     () => seasonEpisodes.filter(ep => !ep.hasFile && !queueByEpisodeId.has(ep.id)).map(ep => ep.id),
     [seasonEpisodes, queueByEpisodeId]
   );
+  // Nothing can be found for an episode that has not aired
+  const searchableEpisodeIds = useMemo(
+    () =>
+      seasonEpisodes
+        .filter(ep => {
+          const absence = getEpisodeAbsence(ep, queueByEpisodeId.has(ep.id));
+          return absence !== null && absence !== 'upcoming';
+        })
+        .map(ep => ep.id),
+    [seasonEpisodes, queueByEpisodeId]
+  );
+  const isSeasonSearching =
+    isSendingSeason ||
+    (searchableEpisodeIds.length > 0 && searchableEpisodeIds.every(id => episodeSearches[id] === 'searching'));
+
+  const sharedDownloads = useMemo(() => groupSharedDownloads(sonarrQueue), [sonarrQueue]);
+  const seasonDownload = findOnlySharedDownload(
+    seasonEpisodes.flatMap(ep => queueByEpisodeId.get(ep.id) ?? []),
+    sharedDownloads
+  );
 
   const isLoadingEpisodesNow = isLoadingEpisodes && episodes.length === 0;
 
@@ -188,24 +211,12 @@ export function SeriesDetailView({
     [episodes, downloads]
   );
 
-  const flagJustSearched = (ids: number[]) => {
-    setJustSearchedEpisodeIds(prev => new Set([...prev, ...ids]));
-    setTimeout(() => {
-      setJustSearchedEpisodeIds(prev => {
-        const next = new Set(prev);
-        ids.forEach(id => next.delete(id));
-        return next;
-      });
-    }, JUST_SEARCHED_MS);
-  };
-
   const handleSearchEpisode = async (episodeId: number) => {
-    setSearchingEpisodeIds(prev => new Set(prev).add(episodeId));
+    setSendingEpisodeIds(prev => new Set(prev).add(episodeId));
     try {
       await onSearchEpisode(episodeId);
-      flagJustSearched([episodeId]);
     } finally {
-      setSearchingEpisodeIds(prev => {
+      setSendingEpisodeIds(prev => {
         const next = new Set(prev);
         next.delete(episodeId);
         return next;
@@ -215,13 +226,17 @@ export function SeriesDetailView({
 
   const handleSearchSeason = async () => {
     if (missingSeasonEpisodeIds.length === 0) return;
-    setIsSeasonSearching(true);
+    setIsSendingSeason(true);
     try {
-      await onSearchSeason(series.id, activeSeason);
-      flagJustSearched(missingSeasonEpisodeIds);
+      await onSearchSeason(series.id, activeSeason, searchableEpisodeIds);
     } finally {
-      setIsSeasonSearching(false);
+      setIsSendingSeason(false);
     }
+  };
+
+  const askCancelServer = (item: UnifiedQueueItem, label: string) => {
+    const shared = item.downloadId ? sharedDownloads.get(item.downloadId) : undefined;
+    setCancelServerTarget({ item, label: shared ? describeSharedDownload(shared) : label });
   };
 
   const handlePlayEpisode = (episode: Episode) => {
@@ -323,15 +338,19 @@ export function SeriesDetailView({
                 series={series}
                 download={downloads[playableKey(episode)]}
                 queueItem={queueByEpisodeId.get(episode.id)}
-                justSearched={justSearchedEpisodeIds.has(episode.id)}
-                isSearching={searchingEpisodeIds.has(episode.id)}
+                searchState={episodeSearches[episode.id]}
+                isSending={sendingEpisodeIds.has(episode.id)}
                 onPlay={handlePlayEpisode}
                 onDownload={onDownloadEpisode}
                 onPause={onCancelDownload}
                 onDelete={(id, _deleteFromDisk, filename) =>
                   setCancelLocalTarget({ id, filename, label: episodeLabel(episode) })
                 }
-                onCancelServerQueue={item => setCancelServerTarget({ item, label: episodeLabel(episode) })}
+                onCancelServerQueue={
+                  seasonDownload?.some(item => item.mediaId === episode.id)
+                    ? undefined
+                    : item => askCancelServer(item, episodeLabel(episode))
+                }
                 onSearch={handleSearchEpisode}
                 onAskDeleteLocal={setDeleteLocalEpisodeId}
                 onAskDeleteServer={setDeleteServerTarget}
@@ -385,23 +404,36 @@ export function SeriesDetailView({
               idPrefix={idPrefix}
               panelId={panelId}
             />
-            {missingSeasonEpisodeIds.length > 0 && (
-              <button
-                type="button"
-                className={`${quietButton('text')} ${EPISODES_SEASON_DOWNLOAD}`}
-                onClick={handleSearchSeason}
-                disabled={isSeasonSearching}
-                aria-busy={isSeasonSearching}
-                title={`Télécharger les ${missingSeasonEpisodeIds.length} épisodes manquants de la saison ${activeSeason}`}
-              >
-                {isSeasonSearching ? (
-                  <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <CloudDownload size={18} aria-hidden="true" />
-                )}
-                {isSeasonSearching ? 'Téléchargement…' : 'Télécharger la saison'}
-              </button>
-            )}
+            <div className={EPISODES_SEASON_ACTIONS}>
+              {missingSeasonEpisodeIds.length > 0 && (
+                <button
+                  type="button"
+                  className={`${quietButton('text')} ${EPISODES_SEASON_DOWNLOAD}`}
+                  onClick={handleSearchSeason}
+                  disabled={isSeasonSearching}
+                  aria-busy={isSeasonSearching}
+                  title={`Télécharger les ${missingSeasonEpisodeIds.length} épisodes manquants de la saison ${activeSeason}`}
+                >
+                  {isSeasonSearching ? (
+                    <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CloudDownload size={18} aria-hidden="true" />
+                  )}
+                  {isSeasonSearching ? 'Recherche…' : 'Télécharger la saison'}
+                </button>
+              )}
+              {seasonDownload && (
+                <button
+                  type="button"
+                  className={`${quietButton('text')} ${EPISODES_SEASON_DOWNLOAD}`}
+                  onClick={() => askCancelServer(seasonDownload[0], '')}
+                  title={`Annuler le téléchargement sur le serveur (${describeSharedDownload(seasonDownload)})`}
+                >
+                  <X size={18} aria-hidden="true" />
+                  Annuler le téléchargement
+                </button>
+              )}
+            </div>
           </div>
           <div
             ref={panelRef}

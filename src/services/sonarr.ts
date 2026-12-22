@@ -8,6 +8,7 @@ import {
   UnifiedQueueItem,
 } from '../types';
 import { normalizeRootFolder } from '../utils/formatters';
+import type { SearchCommandState } from '../utils/searchFollow';
 import { invokeSynced } from './runtime';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -87,19 +88,48 @@ export async function addSonarrSeries(params: AddSeriesParams): Promise<Series> 
   return JSON.parse(await sonarrRequest('POST', '/api/v3/series', payload));
 }
 
-export async function triggerSonarrEpisodeSearch(episodeIds: number[]): Promise<void> {
-  await sonarrRequest('POST', '/api/v3/command', {
-    name: 'EpisodeSearch',
-    episodeIds,
-  });
+/** Resolves to the id of the command, to follow it. */
+async function sendSonarrCommand(command: Record<string, unknown>): Promise<number> {
+  const created: { id: number } = JSON.parse(await sonarrRequest('POST', '/api/v3/command', command));
+  return created.id;
 }
 
-export async function triggerSonarrSeasonSearch(seriesId: number, seasonNumber: number): Promise<void> {
-  await sonarrRequest('POST', '/api/v3/command', {
-    name: 'SeasonSearch',
-    seriesId,
-    seasonNumber,
-  });
+export async function fetchSonarrCommandState(commandId: number): Promise<SearchCommandState> {
+  const { status }: { status?: string } = JSON.parse(await sonarrRequest('GET', `/api/v3/command/${commandId}`));
+  if (status === 'completed') return 'done';
+  return status === 'queued' || status === 'started' ? 'running' : 'failed';
+}
+
+export async function triggerSonarrEpisodeSearch(episodeIds: number[]): Promise<number> {
+  return sendSonarrCommand({ name: 'EpisodeSearch', episodeIds });
+}
+
+/** Sonarr's season search skips unmonitored episodes, and series are added with every season off. */
+async function monitorSonarrSeason(seriesId: number, seasonNumber: number): Promise<void> {
+  const series = await fetchSonarrSeriesDetail(seriesId);
+  const season = series.seasons?.find(item => item.seasonNumber === seasonNumber);
+  if (!series.monitored || !season?.monitored) {
+    await sonarrRequest('PUT', `/api/v3/series/${seriesId}`, {
+      ...series,
+      monitored: true,
+      seasons: series.seasons?.map(item =>
+        item.seasonNumber === seasonNumber ? { ...item, monitored: true } : item
+      ),
+    });
+  }
+
+  const episodes = await fetchSonarrEpisodes(seriesId);
+  const episodeIds = episodes
+    .filter(episode => episode.seasonNumber === seasonNumber && !episode.monitored)
+    .map(episode => episode.id);
+  if (episodeIds.length > 0) {
+    await sonarrRequest('PUT', '/api/v3/episode/monitor', { episodeIds, monitored: true });
+  }
+}
+
+export async function triggerSonarrSeasonSearch(seriesId: number, seasonNumber: number): Promise<number> {
+  await monitorSonarrSeason(seriesId, seasonNumber);
+  return sendSonarrCommand({ name: 'SeasonSearch', seriesId, seasonNumber });
 }
 
 export async function deleteSonarrSeries(seriesId: number): Promise<void> {
@@ -125,13 +155,14 @@ interface SonarrQueueApiRecord {
   timeleft?: string;
   status?: string;
   trackedDownloadStatus?: string;
+  downloadId?: string;
   episode?: { id?: number; seasonNumber?: number; episodeNumber?: number; title?: string };
   series?: { id?: number; title?: string };
 }
 
 export async function fetchSonarrQueue(): Promise<UnifiedQueueItem[]> {
   const data: { records?: SonarrQueueApiRecord[] } | null = JSON.parse(
-    await sonarrRequest('GET', '/api/v3/queue?includeSeries=true&includeEpisode=true')
+    await sonarrRequest('GET', '/api/v3/queue?page=1&pageSize=1000&includeSeries=true&includeEpisode=true')
   );
 
   const items: UnifiedQueueItem[] = [];
@@ -173,6 +204,7 @@ export async function fetchSonarrQueue(): Promise<UnifiedQueueItem[]> {
         status: record.status,
         trackedDownloadStatus: record.trackedDownloadStatus,
         queueId: typeof record.id === 'number' ? record.id : undefined,
+        downloadId: record.downloadId || undefined,
       });
     });
   }

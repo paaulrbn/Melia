@@ -17,6 +17,8 @@ export interface DownloadInfo {
   stats: string;
   status: DownloadStatus;
   path?: string;
+  /** Why the download was interrupted, in French (status `error` only). */
+  error?: string;
 }
 
 export interface ProgressPayload {
@@ -41,4 +43,6 @@ export interface UnifiedQueueItem {
   status?: string;
   trackedDownloadStatus?: string;
   queueId?: number;
+  /** Same for every episode of a season pack */
+  downloadId?: string;
 }

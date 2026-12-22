@@ -12,6 +12,7 @@ import {
   MEDIA_GRID,
   MEDIA_SKELETON,
 } from '../media/mediaListClasses';
+import { SearchFailed } from '../media/SearchFailed';
 import { MovieCard } from './MovieCard';
 
 const SKELETON_CARDS = 10;
@@ -20,6 +21,8 @@ interface MoviesViewProps {
   readonly searchQuery: string;
   readonly searchResults: LookupMovie[];
   readonly isSearching: boolean;
+  readonly hasSearchFailed: boolean;
+  readonly onRetrySearch: () => void;
   readonly movies: Movie[];
   readonly movieGroups: MovieGroup[];
   readonly downloads: Record<string, DownloadInfo>;
@@ -40,6 +43,8 @@ export function MoviesView({
   searchQuery,
   searchResults,
   isSearching,
+  hasSearchFailed,
+  onRetrySearch,
   movies,
   movieGroups,
   downloads,
@@ -55,7 +60,17 @@ export function MoviesView({
 }: Readonly<MoviesViewProps>) {
   const isSearchActive = searchQuery.trim().length > 0;
 
+  const renderNotConfigured = () => (
+    <div className={EMPTY_STATE}>
+      <p>Radarr n'est pas configuré.</p>
+      <Button variant="secondary" leftIcon={<Settings size={16} />} onClick={onOpenSettings}>
+        Ouvrir les paramètres
+      </Button>
+    </div>
+  );
+
   const renderSearchContent = () => {
+    if (isConfigLoaded && !isConfigured) return renderNotConfigured();
     if (isSearching) {
       return (
         <div className={LOADING_STATE}>
@@ -63,6 +78,7 @@ export function MoviesView({
         </div>
       );
     }
+    if (hasSearchFailed) return <SearchFailed onRetry={onRetrySearch} />;
     if (searchResults.length === 0) {
       return (
         <div className={LOADING_STATE}>
@@ -94,16 +110,7 @@ export function MoviesView({
   };
 
   const renderLibraryContent = () => {
-    if (isConfigLoaded && !isConfigured) {
-      return (
-        <div className={EMPTY_STATE}>
-          <p>Radarr n'est pas configuré.</p>
-          <Button variant="secondary" leftIcon={<Settings size={16} />} onClick={onOpenSettings}>
-            Ouvrir les paramètres
-          </Button>
-        </div>
-      );
-    }
+    if (isConfigLoaded && !isConfigured) return renderNotConfigured();
     if (movies.length === 0) {
       // The StatusBanner above already explains a failed load
       if (hasLoadError) return null;

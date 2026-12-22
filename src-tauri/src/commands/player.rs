@@ -251,7 +251,7 @@ mod tests {
         } else {
             std::fs::write(&fake, b"").unwrap();
         }
-        assert!(validate_player(&fake, &[], &[root.clone()]).is_err());
+        assert!(validate_player(&fake, &[], std::slice::from_ref(&root)).is_err());
         assert!(validate_player(&fake, &[], &[]).is_ok());
         let _ = std::fs::remove_dir_all(&root);
     }

@@ -5,6 +5,7 @@ import { PAGE_ORDER, PAGE_TITLES } from './navigation';
 import {
   TOP_TAB,
   TOP_TAB_COUNT,
+  TOP_TAB_COUNT_SLOT,
   TOP_TABS,
   TOP_TABS_LIST,
   TOP_TABS_MENU,
@@ -40,6 +41,9 @@ export function TopTabs({
   const pillRef = useRef<HTMLSpanElement>(null);
   const wasShownRef = useRef(isShown);
   const hasActiveDownloads = activeDownloadCount > 0;
+  // Kept while the count closes
+  const lastCount = useRef(activeDownloadCount);
+  if (hasActiveDownloads) lastCount.current = activeDownloadCount;
   const { isOpen: isFolded, closeSearch } = useContext(SearchOpenContext);
   /** Puts the pill under the active tab; without `animate`, in place before the next paint. */
   const placePill = useCallback((animate: boolean) => {
@@ -123,9 +127,11 @@ export function TopTabs({
                 onClick={() => onSelectTab(tab)}
               >
                 <span>{PAGE_TITLES[tab]}</span>
-                {showsCount && (
-                  <span className={TOP_TAB_COUNT} aria-hidden="true">
-                    {activeDownloadCount}
+                {tab === 'downloads' && (
+                  <span className={TOP_TAB_COUNT_SLOT} data-shown={showsCount} aria-hidden="true">
+                    <span className="min-w-0 overflow-clip">
+                      <span className={TOP_TAB_COUNT}>{lastCount.current}</span>
+                    </span>
                   </span>
                 )}
               </button>
