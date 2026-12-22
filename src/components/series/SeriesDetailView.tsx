@@ -10,10 +10,12 @@ import {
   formatEpisodeCount,
   formatEpisodeTag,
   formatSeasonCount,
+  getEpisodeAbsence,
   getSeasonNumbers,
   getSeriesStatusText,
   sortEpisodes,
 } from '../../utils/series';
+import type { EpisodeSearchState } from '../../utils/searchFollow';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DL_LIST, DL_SLOT, DL_SLOT_INNER } from '../downloads/downloadClasses';
 import { MediaDetailLayout } from '../media/MediaDetailLayout';
@@ -51,6 +53,7 @@ interface SeriesDetailViewProps {
   readonly isLoadingEpisodes: boolean;
   readonly downloads: Record<string, DownloadInfo>;
   readonly sonarrQueue: UnifiedQueueItem[];
+  readonly episodeSearches: Readonly<Record<number, EpisodeSearchState>>;
   readonly config: Config;
   /** Status banners of the series screen (server unreachable, failed action). */
   readonly notices?: ReactNode;
@@ -65,11 +68,8 @@ interface SeriesDetailViewProps {
   readonly onCancelServerQueue: (queueItem: UnifiedQueueItem) => void;
   /** Both resolve to false when the server did not take the search. */
   readonly onSearchEpisode: (episodeId: number) => Promise<boolean>;
-  readonly onSearchSeason: (seriesId: number, seasonNumber: number) => Promise<boolean>;
+  readonly onSearchSeason: (seriesId: number, seasonNumber: number, episodeIds: readonly number[]) => Promise<boolean>;
 }
-
-/** How long "Téléchargement lancé" stays on an episode */
-const JUST_SEARCHED_MS = 4000;
 
 /** How long the episode list keeps the height it had before a season change (fade + margin) */
 const SEASON_HEIGHT_HOLD_MS = 400;
@@ -92,6 +92,7 @@ export function SeriesDetailView({
   isLoadingEpisodes,
   downloads,
   sonarrQueue,
+  episodeSearches,
   config,
   notices,
   onBack,
@@ -123,9 +124,8 @@ export function SeriesDetailView({
     readonly item: UnifiedQueueItem;
     readonly label: string;
   } | null>(null);
-  const [searchingEpisodeIds, setSearchingEpisodeIds] = useState<Set<number>>(new Set());
-  const [justSearchedEpisodeIds, setJustSearchedEpisodeIds] = useState<Set<number>>(new Set());
-  const [isSeasonSearching, setIsSeasonSearching] = useState(false);
+  const [sendingEpisodeIds, setSendingEpisodeIds] = useState<Set<number>>(new Set());
+  const [isSendingSeason, setIsSendingSeason] = useState(false);
 
   const seasons = useMemo(() => getSeasonNumbers(series.seasons), [series.seasons]);
   const activeSeason = selectedSeason !== null && seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
@@ -177,6 +177,20 @@ export function SeriesDetailView({
     () => seasonEpisodes.filter(ep => !ep.hasFile && !queueByEpisodeId.has(ep.id)).map(ep => ep.id),
     [seasonEpisodes, queueByEpisodeId]
   );
+  // Nothing can be found for an episode that has not aired
+  const searchableEpisodeIds = useMemo(
+    () =>
+      seasonEpisodes
+        .filter(ep => {
+          const absence = getEpisodeAbsence(ep, queueByEpisodeId.has(ep.id));
+          return absence !== null && absence !== 'upcoming';
+        })
+        .map(ep => ep.id),
+    [seasonEpisodes, queueByEpisodeId]
+  );
+  const isSeasonSearching =
+    isSendingSeason ||
+    (searchableEpisodeIds.length > 0 && searchableEpisodeIds.every(id => episodeSearches[id] === 'searching'));
 
   const isLoadingEpisodesNow = isLoadingEpisodes && episodes.length === 0;
 
@@ -189,23 +203,12 @@ export function SeriesDetailView({
     [episodes, downloads]
   );
 
-  const flagJustSearched = (ids: number[]) => {
-    setJustSearchedEpisodeIds(prev => new Set([...prev, ...ids]));
-    setTimeout(() => {
-      setJustSearchedEpisodeIds(prev => {
-        const next = new Set(prev);
-        ids.forEach(id => next.delete(id));
-        return next;
-      });
-    }, JUST_SEARCHED_MS);
-  };
-
   const handleSearchEpisode = async (episodeId: number) => {
-    setSearchingEpisodeIds(prev => new Set(prev).add(episodeId));
+    setSendingEpisodeIds(prev => new Set(prev).add(episodeId));
     try {
-      if (await onSearchEpisode(episodeId)) flagJustSearched([episodeId]);
+      await onSearchEpisode(episodeId);
     } finally {
-      setSearchingEpisodeIds(prev => {
+      setSendingEpisodeIds(prev => {
         const next = new Set(prev);
         next.delete(episodeId);
         return next;
@@ -215,11 +218,11 @@ export function SeriesDetailView({
 
   const handleSearchSeason = async () => {
     if (missingSeasonEpisodeIds.length === 0) return;
-    setIsSeasonSearching(true);
+    setIsSendingSeason(true);
     try {
-      if (await onSearchSeason(series.id, activeSeason)) flagJustSearched(missingSeasonEpisodeIds);
+      await onSearchSeason(series.id, activeSeason, searchableEpisodeIds);
     } finally {
-      setIsSeasonSearching(false);
+      setIsSendingSeason(false);
     }
   };
 
@@ -322,8 +325,8 @@ export function SeriesDetailView({
                 series={series}
                 download={downloads[playableKey(episode)]}
                 queueItem={queueByEpisodeId.get(episode.id)}
-                justSearched={justSearchedEpisodeIds.has(episode.id)}
-                isSearching={searchingEpisodeIds.has(episode.id)}
+                searchState={episodeSearches[episode.id]}
+                isSending={sendingEpisodeIds.has(episode.id)}
                 onPlay={handlePlayEpisode}
                 onDownload={onDownloadEpisode}
                 onPause={onCancelDownload}
@@ -398,7 +401,7 @@ export function SeriesDetailView({
                 ) : (
                   <CloudDownload size={18} aria-hidden="true" />
                 )}
-                {isSeasonSearching ? 'Téléchargement…' : 'Télécharger la saison'}
+                {isSeasonSearching ? 'Recherche…' : 'Télécharger la saison'}
               </button>
             )}
           </div>

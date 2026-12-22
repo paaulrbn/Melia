@@ -272,8 +272,8 @@ export const EPISODES_PLACEHOLDER = 'h-21';
 
 export const EPISODES_EMPTY = 'm-0 py-6 text-sm leading-[1.5] text-fg-secondary';
 
-/** "Téléchargement lancé" in the place of the actions, for a few seconds */
-export const EPISODE_LAUNCHED = 'inline-flex items-center gap-2 px-2 text-sm whitespace-nowrap text-fg-secondary';
+/** "Recherche en cours" in the place of the actions, until the episode is in the queue */
+export const EPISODE_SEARCHING = 'inline-flex items-center gap-2 px-2 text-sm whitespace-nowrap text-fg-secondary';
 
 /**
  * Number in the poster column. A playable row shows a play icon in its place under the pointer

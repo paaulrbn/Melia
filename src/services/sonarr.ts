@@ -8,6 +8,7 @@ import {
   UnifiedQueueItem,
 } from '../types';
 import { normalizeRootFolder } from '../utils/formatters';
+import type { SearchCommandState } from '../utils/searchFollow';
 import { invokeSynced } from './runtime';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -87,11 +88,20 @@ export async function addSonarrSeries(params: AddSeriesParams): Promise<Series> 
   return JSON.parse(await sonarrRequest('POST', '/api/v3/series', payload));
 }
 
-export async function triggerSonarrEpisodeSearch(episodeIds: number[]): Promise<void> {
-  await sonarrRequest('POST', '/api/v3/command', {
-    name: 'EpisodeSearch',
-    episodeIds,
-  });
+/** Resolves to the id of the command, to follow it. */
+async function sendSonarrCommand(command: Record<string, unknown>): Promise<number> {
+  const created: { id: number } = JSON.parse(await sonarrRequest('POST', '/api/v3/command', command));
+  return created.id;
+}
+
+export async function fetchSonarrCommandState(commandId: number): Promise<SearchCommandState> {
+  const { status }: { status?: string } = JSON.parse(await sonarrRequest('GET', `/api/v3/command/${commandId}`));
+  if (status === 'completed') return 'done';
+  return status === 'queued' || status === 'started' ? 'running' : 'failed';
+}
+
+export async function triggerSonarrEpisodeSearch(episodeIds: number[]): Promise<number> {
+  return sendSonarrCommand({ name: 'EpisodeSearch', episodeIds });
 }
 
 /** Sonarr's season search skips unmonitored episodes, and series are added with every season off. */
@@ -117,13 +127,9 @@ async function monitorSonarrSeason(seriesId: number, seasonNumber: number): Prom
   }
 }
 
-export async function triggerSonarrSeasonSearch(seriesId: number, seasonNumber: number): Promise<void> {
+export async function triggerSonarrSeasonSearch(seriesId: number, seasonNumber: number): Promise<number> {
   await monitorSonarrSeason(seriesId, seasonNumber);
-  await sonarrRequest('POST', '/api/v3/command', {
-    name: 'SeasonSearch',
-    seriesId,
-    seasonNumber,
-  });
+  return sendSonarrCommand({ name: 'SeasonSearch', seriesId, seasonNumber });
 }
 
 export async function deleteSonarrSeries(seriesId: number): Promise<void> {

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Config, DownloadInfo, Episode, LookupSeries, QualityProfile, Series, UnifiedQueueItem } from '../types';
 import { normalizeRootFolder } from '../utils/formatters';
 import { getImageUrl } from '../utils/media';
+import { followSearch, type EpisodeSearchState } from '../utils/searchFollow';
 import { useAdaptivePolling } from './useAdaptivePolling';
 import { usePreloadImages } from './usePreloadImages';
 import { useRefreshOnReturn } from './useRefreshOnReturn';
@@ -19,6 +20,7 @@ import {
   deleteSonarrEpisodeFile,
   deleteSonarrQueueItem,
   fetchSonarrQueue,
+  fetchSonarrCommandState,
 } from '../services/sonarr';
 
 interface UseSeriesProps {
@@ -106,6 +108,8 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
   // Sonarr real-time queue
   const [sonarrQueue, setSonarrQueue] = useState<UnifiedQueueItem[]>([]);
   const prevQueueKeysRef = useRef<Set<string>>(new Set());
+  const queuedEpisodeIdsRef = useRef<Set<number>>(new Set());
+  const [episodeSearches, setEpisodeSearches] = useState<Record<number, EpisodeSearchState>>({});
 
   // Add series state
   const [addingSeries, setAddingSeries] = useState<LookupSeries | null>(null);
@@ -225,6 +229,12 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     try {
       const queueList = await fetchSonarrQueue();
       setSonarrQueue(queueList);
+      const queuedIds = new Set(queueList.map(item => item.mediaId));
+      queuedEpisodeIdsRef.current = queuedIds;
+      setEpisodeSearches(prev => {
+        const left = Object.entries(prev).filter(([id]) => !queuedIds.has(Number(id)));
+        return left.length === Object.keys(prev).length ? prev : Object.fromEntries(left);
+      });
       setLoadError(null);
 
       const currentKeys = new Set(queueList.map(item => item.id));
@@ -409,31 +419,59 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     return episodesCache[selectedSeries.id] || [];
   }, [selectedSeries, episodesCache]);
 
+  const pollQueueRef = useRef(pollQueue);
+  pollQueueRef.current = pollQueue;
+
+  const setSearchState = useCallback((episodeIds: readonly number[], state: EpisodeSearchState | null) => {
+    setEpisodeSearches(prev => {
+      const next = { ...prev };
+      episodeIds.forEach(id => {
+        if (state) next[id] = state;
+        else delete next[id];
+      });
+      return next;
+    });
+  }, []);
+
+  /** Shows the episodes as searched until they are in the queue, or the server gave up. */
+  const followEpisodes = useCallback(
+    async (commandId: number, episodeIds: readonly number[]) => {
+      setSearchState(episodeIds, 'searching');
+      const { outcome, missing } = await followSearch({
+        episodeIds,
+        readState: () => fetchSonarrCommandState(commandId),
+        readQueued: async () => {
+          await pollQueueRef.current();
+          return queuedEpisodeIdsRef.current;
+        },
+        isPaused: () => document.visibilityState === 'hidden',
+      });
+      setSearchState(missing, outcome === 'done' ? 'not-found' : null);
+      if (outcome === 'failed') setActionError('La recherche a échoué sur le serveur');
+    },
+    [setSearchState]
+  );
+
   const handleSearchEpisode = useCallback(
     async (episodeId: number): Promise<boolean> => {
       if (!sonarrUrl || !sonarrKey) return false;
       try {
-        await triggerSonarrEpisodeSearch([episodeId]);
-        setTimeout(() => {
-          pollQueue();
-        }, 1500);
+        void followEpisodes(await triggerSonarrEpisodeSearch([episodeId]), [episodeId]);
         return true;
       } catch (e: unknown) {
         setActionError(`Recherche impossible : ${readErrorMessage(e)}`);
         return false;
       }
     },
-    [sonarrUrl, sonarrKey, pollQueue]
+    [sonarrUrl, sonarrKey, followEpisodes]
   );
 
+  /** `episodeIds`: the episodes of the season this search is for. */
   const handleSearchSeason = useCallback(
-    async (seriesId: number, seasonNumber: number): Promise<boolean> => {
+    async (seriesId: number, seasonNumber: number, episodeIds: readonly number[]): Promise<boolean> => {
       if (!sonarrUrl || !sonarrKey) return false;
       try {
-        await triggerSonarrSeasonSearch(seriesId, seasonNumber);
-        setTimeout(() => {
-          pollQueue();
-        }, 1500);
+        void followEpisodes(await triggerSonarrSeasonSearch(seriesId, seasonNumber), episodeIds);
         return true;
       } catch (e: unknown) {
         setActionError(`Recherche impossible : ${readErrorMessage(e)}`);
@@ -443,7 +481,7 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
         void loadSeriesEpisodes(seriesId, true);
       }
     },
-    [sonarrUrl, sonarrKey, pollQueue, loadSeriesEpisodes]
+    [sonarrUrl, sonarrKey, followEpisodes, loadSeriesEpisodes]
   );
 
   return {
@@ -456,6 +494,7 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
     episodesCache,
     isLoadingEpisodes,
     sonarrQueue,
+    episodeSearches,
     addingSeries,
     qualityProfiles,
     selectedQuality,

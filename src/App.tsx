@@ -887,6 +887,7 @@ function App() {
             isLoadingEpisodes={seriesManager.isLoadingEpisodes}
             downloads={downloadsManager.downloads}
             sonarrQueue={seriesManager.sonarrQueue}
+            episodeSearches={seriesManager.episodeSearches}
             config={configManager.config}
             notices={notices}
             // After a deletion: back to the list, nothing to reopen
