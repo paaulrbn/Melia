@@ -9,6 +9,7 @@ use axum::Router;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use reqwest::Client;
 
+use super::http::has_dot_segment;
 use super::settings::RuntimeState;
 
 /// Headers forwarded from the player to the media server (Range is required for seeking).
@@ -111,7 +112,7 @@ async fn handle(State(state): State<ProxyState>, request: Request) -> Response<B
     let Some(upstream_path) = strip_token(request.uri().path(), &state.token) else {
         return error_response(StatusCode::NOT_FOUND);
     };
-    if upstream_path.contains("..") || upstream_path.contains("//") {
+    if has_dot_segment(upstream_path) || upstream_path.contains("//") {
         return error_response(StatusCode::BAD_REQUEST);
     }
 
@@ -164,6 +165,27 @@ mod tests {
         assert_eq!(a.len(), 32);
         assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
         assert_ne!(a, b);
+    }
+
+    /// The media server is not configured: an accepted path stops at 503, a refused one at 400.
+    async fn status_for(path: &str) -> StatusCode {
+        let state = ProxyState {
+            client: Client::new(),
+            runtime: RuntimeState::default(),
+            token: "tok".to_string(),
+        };
+        let request = Request::builder().uri(format!("/tok{path}")).body(Body::empty()).unwrap();
+        handle(State(state), request).await.status()
+    }
+
+    #[tokio::test]
+    async fn accepts_titles_with_dots_and_refuses_traversal() {
+        for path in ["/films/Once%20Upon%20a%20Time...%20in%20Hollywood.mkv", "/films/Wall..E.mkv"] {
+            assert_eq!(status_for(path).await, StatusCode::SERVICE_UNAVAILABLE, "{path}");
+        }
+        for path in ["/films/../secret", "/films/%2E%2e/secret", "/films/.%2e/secret", "/films//x"] {
+            assert_eq!(status_for(path).await, StatusCode::BAD_REQUEST, "{path}");
+        }
     }
 
     #[test]
