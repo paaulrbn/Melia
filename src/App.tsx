@@ -21,6 +21,7 @@ import {
   seriesGroupSectionId,
 } from './utils/seriesGroups';
 
+import { ConfirmModal } from './components/common/ConfirmModal';
 import { StatusBanner } from './components/common/StatusBanner';
 import { Sidebar } from './components/layout/Sidebar';
 import { PageToolbar, type PageToolbarSearch } from './components/layout/PageToolbar';
@@ -761,6 +762,13 @@ function App() {
     };
   }
 
+  // Installing restarts the app: with downloads running, the user confirms first
+  const [isInstallConfirmOpen, setIsInstallConfirmOpen] = useState(false);
+  const requestInstall = () => {
+    if (downloadsManager.activeCount > 0) setIsInstallConfirmOpen(true);
+    else void updater.handleInstall();
+  };
+
   // Shown at the top of whichever page is visible, the detail page included (Radarr's
   // for a movie page, Sonarr's for a series page, whichever page it was opened from)
   const statusBanners = (
@@ -1056,7 +1064,7 @@ function App() {
               isInstalling={updater.isInstalling}
               updateStatusText={updater.updateStatusText}
               onManualCheckUpdate={updater.handleManualCheck}
-              onInstallUpdate={updater.handleInstall}
+              onInstallUpdate={requestInstall}
               config={configManager.config}
               editingConfig={configManager.editingConfig}
               setEditingConfig={configManager.setEditingConfig}
@@ -1101,8 +1109,27 @@ function App() {
       <UpdateBanner
         updateVersion={updater.updateVersion}
         isInstalling={updater.isInstalling}
-        onInstall={updater.handleInstall}
+        error={updater.installError}
+        onInstall={requestInstall}
         onDismiss={updater.dismissUpdate}
+      />
+
+      <ConfirmModal
+        isOpen={isInstallConfirmOpen}
+        title="Installer la mise à jour"
+        message={
+          <>
+            Melia va redémarrer. Les téléchargements en cours seront mis en pause et vous pourrez les reprendre.
+          </>
+        }
+        confirmLabel="Installer maintenant"
+        cancelLabel="Plus tard"
+        variant="primary"
+        onConfirm={() => {
+          setIsInstallConfirmOpen(false);
+          void updater.handleInstall();
+        }}
+        onClose={() => setIsInstallConfirmOpen(false)}
       />
 
       <ConfigImportModal

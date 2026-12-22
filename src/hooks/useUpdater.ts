@@ -6,6 +6,7 @@ export function useUpdater() {
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [updateVersion, setUpdateVersion] = useState<string | null>(null);
   const [isInstalling, setIsInstalling] = useState(false);
+  const [installError, setInstallError] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatusText, setUpdateStatusText] = useState<string | null>(null);
 
@@ -59,21 +60,25 @@ export function useUpdater() {
 
   const handleInstall = async () => {
     setIsInstalling(true);
+    setInstallError(null);
     try {
       await installUpdate();
-    } catch (_e) {
+    } catch (e: unknown) {
+      setInstallError(e instanceof Error ? e.message : String(e));
       setIsInstalling(false);
     }
   };
 
   const dismissUpdate = () => {
     setUpdateVersion(null);
+    setInstallError(null);
   };
 
   return {
     appInfo,
     updateVersion,
     isInstalling,
+    installError,
     checkingUpdate,
     updateStatusText,
     handleManualCheck,
