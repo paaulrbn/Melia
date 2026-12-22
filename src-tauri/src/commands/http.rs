@@ -17,10 +17,21 @@ pub fn build_client() -> Client {
         .expect("failed to build HTTP client")
 }
 
+/// True when a segment is `.` or `..`, literally or percent-encoded. Encoded separators count too,
+/// since the server may decode them before resolving the path. Dots inside a name are fine.
+pub(crate) fn has_dot_segment(path: &str) -> bool {
+    let decoded = path
+        .to_ascii_lowercase()
+        .replace("%2e", ".")
+        .replace("%2f", "/")
+        .replace("%5c", "/");
+    decoded.split(['/', '\\']).any(|segment| segment == "." || segment == "..")
+}
+
 /// Only relative `/api/v3/...` paths are accepted: no host, no scheme, no traversal.
 fn validate_api_path(path: &str) -> Result<(), String> {
     let valid = path.starts_with("/api/v3/")
-        && !path.contains("..")
+        && !has_dot_segment(path.split('?').next().unwrap_or(path))
         && !path.contains("//")
         && !path.contains('\\')
         && !path.contains('#')
@@ -101,11 +112,30 @@ mod tests {
     }
 
     #[test]
+    fn accepts_dots_inside_titles() {
+        assert!(validate_api_path("/api/v3/movie/lookup?term=Once%20Upon%20a%20Time...%20in").is_ok());
+        assert!(validate_api_path("/api/v3/movie/lookup?term=..").is_ok());
+        assert!(!has_dot_segment("/films/Once Upon a Time... in Hollywood/..and%20justice.mkv"));
+    }
+
+    #[test]
+    fn detects_dot_segments_in_every_spelling() {
+        for path in [
+            "/a/../b", "/a/./b", "/a/..", "/a/%2e%2e/b", "/a/%2E%2E/b", "/a/.%2e/b", "/a/%2E./b",
+            "/a/%2e/b", "/a\\..\\b", "/a/..\\b", "/a/..%2fb", "/a%5C..%5Cb",
+        ] {
+            assert!(has_dot_segment(path), "{path} should be detected");
+        }
+    }
+
+    #[test]
     fn rejects_unsafe_paths() {
         for path in [
             "api/v3/movie",
             "/api/v2/movie",
             "/api/v3/../../etc",
+            "/api/v3/%2e%2e/x",
+            "/api/v3/.%2E/x?term=a",
             "//evil.example/api/v3/",
             "/api/v3/movie#x",
             "/api/v3/mo vie",

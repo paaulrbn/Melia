@@ -2,6 +2,7 @@ import { useState, useMemo, type ReactNode } from 'react';
 import { Pause, Play, Trash2, X } from 'lucide-react';
 import { DownloadInfo, Movie, Series, UnifiedQueueItem } from '../../types';
 import { getImageUrl } from '../../utils/media';
+import { resolveSeriesForEntry } from '../../utils/seriesMatch';
 import { Button, type TransferState } from '../ui';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DownloadItem } from './DownloadItem';
@@ -76,12 +77,9 @@ function sortGroupsEpisodes<T extends HasSeasonAndEpisode>(groups: { episodes: T
 }
 
 function resolveSeriesForEpisode(ep: { title?: string; seriesId?: number }, seriesList: Series[]) {
-  const epTitleNorm = (ep.title || '').trim().toLowerCase();
-  const foundSeries = seriesList.find(
-    s => (ep.seriesId && s.id === ep.seriesId) || s.title.trim().toLowerCase() === epTitleNorm
-  );
+  const foundSeries = resolveSeriesForEntry(ep, seriesList);
   const canonicalSeriesId = foundSeries?.id || ep.seriesId;
-  const key = canonicalSeriesId ? `series-${canonicalSeriesId}` : `title-${epTitleNorm}`;
+  const key = canonicalSeriesId ? `series-${canonicalSeriesId}` : `title-${(ep.title || '').trim().toLowerCase()}`;
   return { foundSeries, canonicalSeriesId, key };
 }
 

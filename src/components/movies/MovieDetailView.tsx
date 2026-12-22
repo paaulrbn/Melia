@@ -270,7 +270,7 @@ export function MovieDetailView({
     } else if (isDownloading) {
       details = [sizes, info.speed ?? ''].filter(Boolean);
     } else {
-      details = sizes ? [sizes] : [];
+      details = [info.error ?? '', sizes].filter(Boolean);
     }
 
     return (

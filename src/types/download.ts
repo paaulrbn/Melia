@@ -17,6 +17,8 @@ export interface DownloadInfo {
   stats: string;
   status: DownloadStatus;
   path?: string;
+  /** Why the download was interrupted, in French (status `error` only). */
+  error?: string;
 }
 
 export interface ProgressPayload {

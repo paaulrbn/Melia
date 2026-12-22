@@ -63,8 +63,9 @@ interface SeriesDetailViewProps {
   readonly onDeleteSeries: (seriesId: number) => void;
   readonly onDeleteEpisodeFile: (seriesId: number, episodeFileId: number) => Promise<void> | void;
   readonly onCancelServerQueue: (queueItem: UnifiedQueueItem) => void;
-  readonly onSearchEpisode: (episodeId: number) => Promise<void> | void;
-  readonly onSearchSeason: (seriesId: number, seasonNumber: number) => Promise<void> | void;
+  /** Both resolve to false when the server did not take the search. */
+  readonly onSearchEpisode: (episodeId: number) => Promise<boolean>;
+  readonly onSearchSeason: (seriesId: number, seasonNumber: number) => Promise<boolean>;
 }
 
 /** How long "Téléchargement lancé" stays on an episode */
@@ -202,8 +203,7 @@ export function SeriesDetailView({
   const handleSearchEpisode = async (episodeId: number) => {
     setSearchingEpisodeIds(prev => new Set(prev).add(episodeId));
     try {
-      await onSearchEpisode(episodeId);
-      flagJustSearched([episodeId]);
+      if (await onSearchEpisode(episodeId)) flagJustSearched([episodeId]);
     } finally {
       setSearchingEpisodeIds(prev => {
         const next = new Set(prev);
@@ -217,8 +217,7 @@ export function SeriesDetailView({
     if (missingSeasonEpisodeIds.length === 0) return;
     setIsSeasonSearching(true);
     try {
-      await onSearchSeason(series.id, activeSeason);
-      flagJustSearched(missingSeasonEpisodeIds);
+      if (await onSearchSeason(series.id, activeSeason)) flagJustSearched(missingSeasonEpisodeIds);
     } finally {
       setIsSeasonSearching(false);
     }

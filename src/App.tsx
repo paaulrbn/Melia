@@ -1,7 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { DownloadInfo, Episode, LookupMovie, LookupSeries, Movie, Series, TabType, UnifiedQueueItem } from './types';
 import { useConfig } from './hooks/useConfig';
-import { useDownloads } from './hooks/useDownloads';
+import { getResumePath, useDownloads } from './hooks/useDownloads';
+import { resolveSeriesForEntry } from './utils/seriesMatch';
 import { useMovies } from './hooks/useMovies';
 import { useSeries } from './hooks/useSeries';
 import { useSearch } from './hooks/useSearch';
@@ -21,6 +22,7 @@ import {
   seriesGroupSectionId,
 } from './utils/seriesGroups';
 
+import { ConfirmModal } from './components/common/ConfirmModal';
 import { StatusBanner } from './components/common/StatusBanner';
 import { Sidebar } from './components/layout/Sidebar';
 import { PageToolbar, type PageToolbarSearch } from './components/layout/PageToolbar';
@@ -88,14 +90,6 @@ function isRendered(element: HTMLElement): boolean {
 const EPISODE_ID_REGEX = /^episode-(\d+)$/;
 const EPISODE_SEASON_REGEX = /-s(\d+)e(\d+)/i;
 
-function resolveSeriesForResume(dl: DownloadInfo, seriesList: Series[]): Series | undefined {
-  return dl.seriesId
-    ? seriesList.find(item => item.id === dl.seriesId)
-    : seriesList.find(
-        item => item.title.trim().toLowerCase() === dl.title.trim().toLowerCase()
-      );
-}
-
 function resolveDirectEpisodeId(id: string, dl: DownloadInfo): number | undefined {
   if (typeof dl.mediaId === 'number' && !Number.isNaN(dl.mediaId) && dl.mediaId > 0) {
     return dl.mediaId;
@@ -157,17 +151,19 @@ async function resumeEpisodeDownload(
   const dl = downloadsManager.downloads[id];
   if (!dl) return;
 
-  const s = resolveSeriesForResume(dl, seriesManager.series);
+  const s = resolveSeriesForEntry(dl, seriesManager.series);
   if (!s) return;
 
   const episodes = await loadSeriesEpisodesForResume(s, seriesManager);
   const targetEp = resolveTargetEpisode(id, dl, episodes);
 
   if (targetEp) {
+    // Read before the entry is removed under its old key
+    const resumePath = getResumePath(dl);
     if (id !== `episode-${targetEp.id}`) {
       await downloadsManager.handleDeleteDownload(id, false);
     }
-    await downloadsManager.handleDownloadEpisode(s, targetEp, config);
+    await downloadsManager.handleDownloadEpisode(s, targetEp, config, resumePath);
   }
 }
 
@@ -180,17 +176,6 @@ function App() {
   const configManager = useConfig();
   const changelogManager = useChangelog(updater.appInfo?.version);
 
-  const handleMoviesFetched = useCallback(
-    (fetchedMovies: Movie[]) => {
-      const activeDir =
-        downloadsManager.downloadDir || updater.appInfo?.default_download_dir || '';
-      if (activeDir) {
-        void downloadsManager.syncWithDisk(fetchedMovies, [], activeDir);
-      }
-    },
-    [downloadsManager.downloadDir, downloadsManager.syncWithDisk, updater.appInfo?.default_download_dir]
-  );
-
   const handleAutoDownloadReady = useCallback(
     (movie: Movie) => downloadsManager.handleDownloadMovie(movie, configManager.config),
     [downloadsManager, configManager.config]
@@ -199,7 +184,6 @@ function App() {
   const moviesManager = useMovies({
     config: configManager.config,
     downloads: downloadsManager.downloads,
-    onMoviesFetched: handleMoviesFetched,
     onAutoDownloadReady: handleAutoDownloadReady,
   });
 
@@ -229,7 +213,7 @@ function App() {
           }
         }
       }
-      void downloadsManager.syncWithDisk(
+      downloadsManager.syncWithDisk(
         moviesManager.movies,
         seriesList,
         activeDir,
@@ -761,6 +745,13 @@ function App() {
     };
   }
 
+  // Installing restarts the app: with downloads running, the user confirms first
+  const [isInstallConfirmOpen, setIsInstallConfirmOpen] = useState(false);
+  const requestInstall = () => {
+    if (downloadsManager.activeCount > 0) setIsInstallConfirmOpen(true);
+    else void updater.handleInstall();
+  };
+
   // Shown at the top of whichever page is visible, the detail page included (Radarr's
   // for a movie page, Sonarr's for a series page, whichever page it was opened from)
   const statusBanners = (
@@ -779,6 +770,17 @@ function App() {
           onRetry={() => void seriesManager.loadSeries()}
         />
       )}
+      {configManager.keychainLocked && (
+        <StatusBanner
+          title="Accès au trousseau refusé"
+          detail={
+            configManager.hasUnsavedSecrets
+              ? 'Les clés saisies ne sont pas enregistrées.'
+              : 'Les clés et mots de passe ne sont pas chargés.'
+          }
+          onRetry={() => void configManager.retryKeychain()}
+        />
+      )}
       {configManager.keychainWarning && (
         <StatusBanner
           title="Trousseau indisponible"
@@ -791,6 +793,13 @@ function App() {
           title="Lecture impossible"
           detail={playerManager.playError}
           onDismiss={playerManager.clearPlayError}
+        />
+      )}
+      {downloadsManager.deleteError && (
+        <StatusBanner
+          title="Suppression impossible"
+          detail={downloadsManager.deleteError}
+          onDismiss={downloadsManager.clearDeleteError}
         />
       )}
       {(moviesManager.actionError || seriesManager.actionError) && (
@@ -975,6 +984,8 @@ function App() {
               searchQuery={searchManager.searchQuery}
               searchResults={searchManager.searchResults}
               isSearching={searchManager.isSearching}
+              hasSearchFailed={searchManager.hasSearchFailed}
+              onRetrySearch={searchManager.retrySearch}
               movies={moviesManager.movies}
               movieGroups={moviesManager.movieGroups}
               downloads={downloadsManager.downloads}
@@ -995,6 +1006,8 @@ function App() {
               searchQuery={searchManager.seriesSearchQuery}
               searchResults={searchManager.seriesSearchResults}
               isSearching={searchManager.isSeriesSearching}
+              hasSearchFailed={searchManager.hasSeriesSearchFailed}
+              onRetrySearch={searchManager.retrySeriesSearch}
               series={seriesManager.series}
               seriesGroups={seriesGroups}
               downloads={downloadsManager.downloads}
@@ -1045,7 +1058,7 @@ function App() {
               isInstalling={updater.isInstalling}
               updateStatusText={updater.updateStatusText}
               onManualCheckUpdate={updater.handleManualCheck}
-              onInstallUpdate={updater.handleInstall}
+              onInstallUpdate={requestInstall}
               config={configManager.config}
               editingConfig={configManager.editingConfig}
               setEditingConfig={configManager.setEditingConfig}
@@ -1090,8 +1103,27 @@ function App() {
       <UpdateBanner
         updateVersion={updater.updateVersion}
         isInstalling={updater.isInstalling}
-        onInstall={updater.handleInstall}
+        error={updater.installError}
+        onInstall={requestInstall}
         onDismiss={updater.dismissUpdate}
+      />
+
+      <ConfirmModal
+        isOpen={isInstallConfirmOpen}
+        title="Installer la mise à jour"
+        message={
+          <>
+            Melia va redémarrer. Les téléchargements en cours seront mis en pause et vous pourrez les reprendre.
+          </>
+        }
+        confirmLabel="Installer maintenant"
+        cancelLabel="Plus tard"
+        variant="primary"
+        onConfirm={() => {
+          setIsInstallConfirmOpen(false);
+          void updater.handleInstall();
+        }}
+        onClose={() => setIsInstallConfirmOpen(false)}
       />
 
       <ConfigImportModal
