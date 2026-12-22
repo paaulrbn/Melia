@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from '../utils/constants';
 import { normalizeRootFolder } from '../utils/formatters';
 import { groupMovies } from '../utils/movieGroups';
 import { getImageUrl } from '../utils/media';
+import { cancelledAutoDownloads, runAutoDownloads } from '../utils/autoDownload';
 import { useAdaptivePolling } from './useAdaptivePolling';
 import { usePreloadImages } from './usePreloadImages';
 import {
@@ -111,31 +112,38 @@ export function useMovies({
     }
   }, []);
 
-  // Check if any movie marked for auto-download is now available with a file
-  const checkAutoDownloads = useCallback((moviesList: Movie[]) => {
-    if (autoDownloadIdsRef.current.size === 0) return;
-
-    for (const movie of moviesList) {
-      if (!autoDownloadIdsRef.current.has(movie.id) || !movie.hasFile || !movie.movieFile) continue;
-
-      // The id leaves the pending list while the download runs (no double start), and comes back
-      // if the download fails, so the next library refresh retries it.
+  const forgetAutoDownload = useCallback(
+    (movieId: number) => {
+      if (!autoDownloadIdsRef.current.has(movieId)) return;
       updateAutoDownloadIds(ids => {
         const next = new Set(ids);
-        next.delete(movie.id);
+        next.delete(movieId);
         return next;
       });
-      void Promise.resolve(onAutoDownloadReadyRef.current?.(movie))
-        .then(started => {
-          if (started === false) {
-            updateAutoDownloadIds(ids => new Set(ids).add(movie.id));
-          }
-        })
-        .catch(() => {
-          updateAutoDownloadIds(ids => new Set(ids).add(movie.id));
-        });
-    }
-  }, [updateAutoDownloadIds]);
+    },
+    [updateAutoDownloadIds]
+  );
+
+  const downloadsRef = useRef(downloads);
+
+  // A cancelled download must not start again at the next refresh
+  useEffect(() => {
+    cancelledAutoDownloads(downloadsRef.current, downloads, autoDownloadIdsRef.current).forEach(forgetAutoDownload);
+    downloadsRef.current = downloads;
+  }, [downloads, forgetAutoDownload]);
+
+  const autoDownloadsInFlightRef = useRef<Set<number>>(new Set());
+
+  // Check if any movie marked for auto-download is now available with a file
+  const checkAutoDownloads = useCallback((moviesList: Movie[]) => {
+    runAutoDownloads(moviesList, {
+      pending: autoDownloadIdsRef.current,
+      inFlight: autoDownloadsInFlightRef.current,
+      isDownloading: id => downloadsRef.current[`movie-${id}`]?.status === 'downloading',
+      download: movie => onAutoDownloadReadyRef.current?.(movie),
+      forget: forgetAutoDownload,
+    });
+  }, [forgetAutoDownload]);
 
   // Fetch movies from Radarr
   const loadMovies = useCallback(async (cfg?: Config) => {
@@ -320,11 +328,9 @@ export function useMovies({
       }
 
       if (autoDownload && createdMovie?.id) {
-        if (createdMovie.hasFile && createdMovie.movieFile) {
-          onAutoDownloadReadyRef.current?.(createdMovie);
-        } else {
-          updateAutoDownloadIds(ids => new Set(ids).add(createdMovie.id));
-        }
+        updateAutoDownloadIds(ids => new Set(ids).add(createdMovie.id));
+        // Starts it right away when Radarr already has the file
+        checkAutoDownloads([createdMovie]);
       }
 
       await loadMovies();
@@ -361,6 +367,7 @@ export function useMovies({
 
     try {
       await deleteRadarrMovie(movieId);
+      forgetAutoDownload(movieId);
       setSelectedMovie(null);
       await loadMovies();
     } catch (e: unknown) {
