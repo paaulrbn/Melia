@@ -176,17 +176,6 @@ function App() {
   const configManager = useConfig();
   const changelogManager = useChangelog(updater.appInfo?.version);
 
-  const handleMoviesFetched = useCallback(
-    (fetchedMovies: Movie[]) => {
-      const activeDir =
-        downloadsManager.downloadDir || updater.appInfo?.default_download_dir || '';
-      if (activeDir) {
-        void downloadsManager.syncWithDisk(fetchedMovies, [], activeDir);
-      }
-    },
-    [downloadsManager.downloadDir, downloadsManager.syncWithDisk, updater.appInfo?.default_download_dir]
-  );
-
   const handleAutoDownloadReady = useCallback(
     (movie: Movie) => downloadsManager.handleDownloadMovie(movie, configManager.config),
     [downloadsManager, configManager.config]
@@ -195,7 +184,6 @@ function App() {
   const moviesManager = useMovies({
     config: configManager.config,
     downloads: downloadsManager.downloads,
-    onMoviesFetched: handleMoviesFetched,
     onAutoDownloadReady: handleAutoDownloadReady,
   });
 

@@ -4,6 +4,7 @@ import { normalizeRootFolder } from '../utils/formatters';
 import { getImageUrl } from '../utils/media';
 import { useAdaptivePolling } from './useAdaptivePolling';
 import { usePreloadImages } from './usePreloadImages';
+import { useRefreshOnReturn } from './useRefreshOnReturn';
 import {
   fetchSonarrSeries,
   fetchSonarrSeriesDetail,
@@ -252,35 +253,8 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
   // Adaptive Sonarr queue polling
   useAdaptivePolling(pollQueue, !!(sonarrUrl && sonarrKey));
 
-  // Library refresh on window focus / visibility and relaxed periodic check (5 min)
-  useEffect(() => {
-    if (!sonarrUrl || !sonarrKey) return;
-
-    const onFocus = () => {
-      void loadSeries();
-    };
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void loadSeries();
-      }
-    };
-
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadSeries();
-      }
-    }, 300000);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [sonarrUrl, sonarrKey, loadSeries]);
+  const refreshLibrary = useCallback(() => void loadSeries(), [loadSeries]);
+  useRefreshOnReturn(refreshLibrary, Boolean(sonarrUrl && sonarrKey));
 
   // Series shown on the add page right now: an addition that ends after the page changed
   // must not close or report on another series' page

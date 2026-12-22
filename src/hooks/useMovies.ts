@@ -7,6 +7,7 @@ import { getImageUrl } from '../utils/media';
 import { cancelledAutoDownloads, runAutoDownloads } from '../utils/autoDownload';
 import { useAdaptivePolling } from './useAdaptivePolling';
 import { usePreloadImages } from './usePreloadImages';
+import { useRefreshOnReturn } from './useRefreshOnReturn';
 import {
   fetchRadarrMovies,
   fetchRadarrMovie,
@@ -22,7 +23,6 @@ import {
 interface UseMoviesProps {
   config: Config;
   downloads: Record<string, DownloadInfo>;
-  onMoviesFetched?: (movies: Movie[]) => void;
   /** Resolves to false when the download could not start, so the movie stays queued for a retry. */
   onAutoDownloadReady?: (movie: Movie) => Promise<boolean> | void;
 }
@@ -52,7 +52,6 @@ function parseRadarrErrorMessage(raw: unknown): string {
 export function useMovies({
   config,
   downloads,
-  onMoviesFetched,
   onAutoDownloadReady,
 }: UseMoviesProps) {
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -61,10 +60,6 @@ export function useMovies({
   // Tells an empty library apart from one that is still loading
   const [hasLoaded, setHasLoaded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  // Keep a ref to onMoviesFetched to avoid effect re-runs on render
-  const onMoviesFetchedRef = useRef(onMoviesFetched);
-  onMoviesFetchedRef.current = onMoviesFetched;
 
   const onAutoDownloadReadyRef = useRef(onAutoDownloadReady);
   onAutoDownloadReadyRef.current = onAutoDownloadReady;
@@ -156,7 +151,6 @@ export function useMovies({
       setMovies(allMovies);
       setHasLoaded(true);
       setLoadError(null);
-      onMoviesFetchedRef.current?.(allMovies);
       checkAutoDownloads(allMovies);
     } catch (e: unknown) {
       setLoadError(readErrorMessage(e));
@@ -170,35 +164,8 @@ export function useMovies({
     }
   }, [radarrUrl, radarrKey, loadMovies]);
 
-  // Library refresh on window focus / visibility and relaxed periodic check (5 min)
-  useEffect(() => {
-    if (!radarrUrl || !radarrKey) return;
-
-    const handleFocus = () => {
-      void loadMovies();
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void loadMovies();
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadMovies();
-      }
-    }, 300000);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [radarrUrl, radarrKey, loadMovies]);
+  const refreshLibrary = useCallback(() => void loadMovies(), [loadMovies]);
+  useRefreshOnReturn(refreshLibrary, Boolean(radarrUrl && radarrKey));
 
   // Adaptive Radarr queue polling
   const pollQueue = useCallback(async (): Promise<boolean> => {
