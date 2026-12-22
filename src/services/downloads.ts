@@ -75,13 +75,15 @@ function toDownloadError(raw: unknown): DownloadError {
   return new DownloadError('FAILED', typeof raw === 'string' ? raw : (raw as Error)?.message || 'Erreur inconnue');
 }
 
+/** `resumePath`: partial file to continue, which Rust uses only if it can. */
 export async function startDownload(
   url: string,
   filename: string,
-  id: string
+  id: string,
+  resumePath: string | null = null
 ): Promise<string> {
   try {
-    return await invokeSynced<string>('download_video', { url, filename, id });
+    return await invokeSynced<string>('download_video', { url, filename, id, resumePath });
   } catch (e: unknown) {
     throw toDownloadError(e);
   }

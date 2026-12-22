@@ -18,6 +18,7 @@ use super::http::HttpState;
 use super::paths::resolve_download_path;
 use super::resume::{RemoteIdentity, ResumeStore};
 use super::settings::RuntimeState;
+use super::system::ensure_under_roots;
 
 /// Maximum silence tolerated on the connection before the download fails (partial file is kept).
 const CHUNK_TIMEOUT: Duration = Duration::from_secs(30);
@@ -199,10 +200,11 @@ impl Transfer<'_> {
     /// Error for a pause or a cancel; a cancel that asked for deletion also removes the partial file.
     async fn cancellation_error(&self) -> DownloadError {
         if self.delete_on_cancel.load(Ordering::SeqCst) {
-            if self.path.exists() {
-                let _ = tokio::fs::remove_file(self.path).await;
+            // A file that could not be removed keeps its identity: it can still be resumed.
+            match tokio::fs::remove_file(self.path).await {
+                Err(e) if e.kind() != ErrorKind::NotFound => {}
+                _ => self.store.remove(self.path),
             }
-            self.store.remove(self.path);
             DownloadError::new("CANCELLED", "Téléchargement annulé")
         } else {
             DownloadError::new("PAUSED", "Téléchargement mis en pause")
@@ -368,7 +370,21 @@ impl Transfer<'_> {
     }
 }
 
+/// Partial file to continue outside the current download folder, such as the one left there when
+/// the folder changed during a pause. Its end must be exactly where `filename` would be written.
+fn resume_target(resume_path: &str, filename: &str, roots: &[PathBuf]) -> Option<PathBuf> {
+    let relative = resolve_download_path(filename, Path::new(""));
+    let path = Path::new(resume_path);
+    let usable = relative.file_name().is_some()
+        && path.ends_with(&relative)
+        && ensure_under_roots(resume_path, roots).is_ok()
+        && path.is_file();
+    // The path as given, not the canonical one, which Windows prefixes with `\\?\`.
+    usable.then(|| path.to_path_buf())
+}
+
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn download_video(
     app: AppHandle,
     state: tauri::State<'_, DownloadState>,
@@ -377,8 +393,11 @@ pub async fn download_video(
     url: String,
     filename: String,
     id: String,
+    resume_path: Option<String>,
 ) -> Result<String, DownloadError> {
-    let file_path = resolve_download_path(&filename, &runtime.download_root());
+    let file_path = resume_path
+        .and_then(|known| resume_target(&known, &filename, &runtime.allowed_roots()))
+        .unwrap_or_else(|| resolve_download_path(&filename, &runtime.download_root()));
 
     let cancel_flag = Arc::new(AtomicBool::new(false));
     let delete_on_cancel = Arc::new(AtomicBool::new(false));

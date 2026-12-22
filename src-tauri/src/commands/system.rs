@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use tauri::AppHandle;
@@ -176,13 +177,34 @@ pub async fn delete_file(app: AppHandle, state: tauri::State<'_, RuntimeState>, 
         if roots.iter().any(|root| target == canonicalize_lenient(root)) {
             return Err(OUTSIDE_ROOT_ERROR.to_string());
         }
-        if target.is_file() {
-            std::fs::remove_file(&target).map_err(|e| e.to_string())?;
-            store.remove(&target);
-        }
-        Ok(())
+        remove_download(&target, &store)
     })
     .await?
+}
+
+/// The message is shown to the user as it is. 32 and 33 are the Windows sharing and lock
+/// violations; elsewhere these numbers mean something else.
+fn delete_message(kind: ErrorKind, os_code: Option<i32>, windows: bool, read_only: bool) -> &'static str {
+    match kind {
+        _ if windows && matches!(os_code, Some(32 | 33)) => "Fichier ouvert dans une autre application",
+        ErrorKind::ReadOnlyFilesystem => "Fichier en lecture seule",
+        ErrorKind::PermissionDenied if read_only => "Fichier en lecture seule",
+        ErrorKind::PermissionDenied => "Accès au fichier refusé",
+        _ => "Suppression du fichier impossible",
+    }
+}
+
+fn remove_download(target: &Path, store: &ResumeStore) -> Result<(), String> {
+    if !target.is_file() {
+        return Ok(());
+    }
+    std::fs::remove_file(target).map_err(|e| {
+        // Only Windows refuses to delete a file because of its own read-only attribute.
+        let read_only = cfg!(windows) && std::fs::metadata(target).is_ok_and(|m| m.permissions().readonly());
+        delete_message(e.kind(), e.raw_os_error(), cfg!(windows), read_only).to_string()
+    })?;
+    store.remove(target);
+    Ok(())
 }
 
 #[derive(serde::Serialize, Clone, Debug)]
@@ -364,6 +386,195 @@ mod tests {
     fn falls_back_to_season_folder() {
         let path = Path::new("/x/Show/Saison 03/E07.mkv");
         assert_eq!(parse_episode_info("E07.mkv", path), Some((3, 7, None)));
+    }
+
+    fn parsed_in(folder: &str, name: &str) -> Option<(u32, u32)> {
+        let path = Path::new("/x/Show").join(folder).join(name);
+        parse_episode_info(name, &path).map(|(season, episode, _)| (season, episode))
+    }
+
+    #[test]
+    fn parses_long_season_and_episode_numbers() {
+        assert_eq!(parsed_in("Season 01", "Show - S01E1001.mkv"), Some((1, 1001)));
+        assert_eq!(parsed_in("Season 2020", "Show S2020E05.mkv"), Some((2020, 5)));
+        assert_eq!(parsed_in("Season 01", "E1000.mkv"), Some((1, 1000)));
+        assert_eq!(parsed_in("Saison 2020", "Show - E1080 - Titre.mkv"), Some((2020, 1080)));
+    }
+
+    #[test]
+    fn a_resolution_is_not_an_episode_number() {
+        for name in ["Name1080.mkv", "Name1080p.mkv", "Show e1080p.mkv", "Show.E2160p.mkv"] {
+            assert_eq!(parsed_in("Season 01", name), None, "{name}");
+        }
+        assert_eq!(parsed_in("Season 01", "Name1080p E03.mkv"), Some((1, 3)));
+    }
+
+    #[test]
+    fn short_numbers_stay_accepted_inside_a_word() {
+        assert_eq!(parsed_in("Season 01", "ShowE05.mkv"), Some((1, 5)));
+        assert_eq!(parsed_in("Season 01", "E05v2.mkv"), Some((1, 5)));
+        assert_eq!(parsed_in("Season 01", "s1e2.mkv"), Some((1, 2)));
+    }
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("melia-system-{}-{name}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+
+        fn file(&self, relative: &str, size: usize) -> PathBuf {
+            let path = relative.split('/').fold(self.0.clone(), |path, part| path.join(part));
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, vec![0u8; size]).unwrap();
+            path
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// `(series, season, episode, size)` in a stable order.
+    fn summary(episodes: &[ScannedEpisode]) -> Vec<(&str, u32, u32, u64)> {
+        let mut rows: Vec<_> = episodes
+            .iter()
+            .map(|e| (e.series_folder.as_str(), e.season_number, e.episode_number, e.file_size))
+            .collect();
+        rows.sort_unstable();
+        rows
+    }
+
+    #[test]
+    fn scans_series_folders_and_their_subfolders() {
+        let dir = TempDir::new("scan");
+        dir.file("Show (2020)/Season 01/Show - S01E01 - Pilot.mkv", 10);
+        dir.file("Show (2020)/Season 01/Show - S01E02.MP4", 20);
+        dir.file("Show (2020)/Season 01/Extras/E03.m4v", 30);
+        dir.file("Other/S02E1001.webm", 40);
+
+        let episodes = scan_downloads(&dir.0, &Identities::new());
+        assert_eq!(
+            summary(&episodes),
+            [("Other", 2, 1001, 40), ("Show (2020)", 1, 1, 10), ("Show (2020)", 1, 2, 20)]
+        );
+        let pilot = episodes.iter().find(|e| e.episode_number == 1).unwrap();
+        assert_eq!(pilot.title.as_deref(), Some("Pilot"));
+        assert_eq!(pilot.expected_size, None);
+    }
+
+    #[test]
+    fn a_season_folder_names_files_without_a_season() {
+        let dir = TempDir::new("season");
+        dir.file("Show/Season 04/E1000.ts", 1);
+        dir.file("Show/Saison 05/Extrait E02.avi", 2);
+        dir.file("Show/Saison 05/E03.MOV", 3);
+
+        let episodes = scan_downloads(&dir.0, &Identities::new());
+        assert_eq!(summary(&episodes), [("Show", 4, 1000, 1), ("Show", 5, 2, 2), ("Show", 5, 3, 3)]);
+    }
+
+    #[test]
+    fn ignores_what_is_not_an_episode() {
+        let dir = TempDir::new("ignored");
+        dir.file("Movie S01E01.mkv", 1);
+        dir.file("Show/Season 01/Show - S01E01.srt", 1);
+        dir.file("Show/Season 01/Show - S01E02.mkv.part", 1);
+        dir.file("Show/Season 01/Show - S01E03.tmp", 1);
+        dir.file("Show/Season 01/behind the scenes.mkv", 1);
+        dir.file("Show/Season 01/S01E04", 1);
+
+        assert!(scan_downloads(&dir.0, &Identities::new()).is_empty());
+    }
+
+    #[test]
+    fn reports_the_size_on_the_server_when_known() {
+        let dir = TempDir::new("expected");
+        let partial = dir.file("Show/Season 01/S01E01.mkv", 5);
+        dir.file("Show/Season 01/S01E02.mkv", 5);
+        let identity = super::super::resume::RemoteIdentity {
+            size: Some(100),
+            ..Default::default()
+        };
+        let identities = Identities::from([(identity_key(&partial), identity)]);
+
+        let mut episodes = scan_downloads(&dir.0, &identities);
+        episodes.sort_by_key(|e| e.episode_number);
+        let sizes: Vec<_> = episodes.iter().map(|e| (e.file_size, e.expected_size)).collect();
+        assert_eq!(sizes, [(5, Some(100)), (5, None)]);
+    }
+
+    #[test]
+    fn a_missing_folder_has_no_episodes() {
+        let dir = TempDir::new("missing");
+        assert!(scan_downloads(&dir.0.join("nowhere"), &Identities::new()).is_empty());
+    }
+
+    #[test]
+    fn deletion_messages_are_short_french() {
+        let other = ErrorKind::Other;
+        assert_eq!(delete_message(other, Some(32), true, false), "Fichier ouvert dans une autre application");
+        assert_eq!(delete_message(other, Some(33), true, false), "Fichier ouvert dans une autre application");
+        assert_eq!(delete_message(other, Some(32), false, false), "Suppression du fichier impossible");
+        let denied = ErrorKind::PermissionDenied;
+        assert_eq!(delete_message(denied, Some(5), true, false), "Accès au fichier refusé");
+        assert_eq!(delete_message(denied, Some(5), true, true), "Fichier en lecture seule");
+        assert_eq!(delete_message(ErrorKind::ReadOnlyFilesystem, None, false, false), "Fichier en lecture seule");
+    }
+
+    #[test]
+    fn removes_a_file_and_its_record() {
+        let dir = TempDir::new("remove");
+        let file = dir.file("film.mkv", 1);
+        let store = ResumeStore::new(Some(dir.0.join("downloads.json")));
+        store.set(&file, Default::default());
+
+        assert_eq!(remove_download(&file, &store), Ok(()));
+        assert!(!file.exists());
+        assert_eq!(store.get(&file), None);
+        // Already gone: nothing to report.
+        assert_eq!(remove_download(&file, &store), Ok(()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_refused_deletion_keeps_the_record() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = TempDir::new("refused");
+        let file = dir.file("locked/film.mkv", 1);
+        let store = ResumeStore::new(Some(dir.0.join("downloads.json")));
+        store.set(&file, Default::default());
+        let folder = file.parent().unwrap();
+        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+
+        let result = remove_download(&file, &store);
+        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(result, Err("Accès au fichier refusé".to_string()));
+        assert!(store.get(&file).is_some());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_open_elsewhere_is_reported_and_kept() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = TempDir::new("open");
+        let file = dir.file("film.mkv", 1);
+        let store = ResumeStore::new(Some(dir.0.join("downloads.json")));
+        store.set(&file, Default::default());
+        // No sharing at all, as a player holding the file would do.
+        let handle = std::fs::OpenOptions::new().read(true).share_mode(0).open(&file).unwrap();
+
+        let result = remove_download(&file, &store);
+        drop(handle);
+        assert_eq!(result, Err("Fichier ouvert dans une autre application".to_string()));
+        assert!(store.get(&file).is_some());
     }
 
     #[test]

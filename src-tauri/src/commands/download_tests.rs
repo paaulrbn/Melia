@@ -265,6 +265,81 @@ async fn cancelling_with_deletion_removes_the_file_and_its_record() {
     assert_eq!(fixture.store.get(&fixture.path), None);
 }
 
+#[tokio::test]
+async fn a_failed_deletion_keeps_the_record() {
+    let fixture = Fixture::new("undeletable", ServerFile::new(0, 1, "\"v1\"")).await;
+    // A folder in place of the file: removing it as a file fails on every system.
+    std::fs::create_dir(&fixture.path).unwrap();
+    let identity = RemoteIdentity {
+        size: Some(10),
+        ..Default::default()
+    };
+    fixture.store.set(&fixture.path, identity.clone());
+
+    assert_eq!(code(fixture.download_from(&fixture.url, true).await).0, "CANCELLED");
+    assert_eq!(fixture.store.get(&fixture.path), Some(identity));
+}
+
+/// An old and a current download folder, plus one that is not allowed.
+struct Folders {
+    base: PathBuf,
+    roots: Vec<PathBuf>,
+}
+
+impl Folders {
+    fn new(name: &str) -> Self {
+        let base = std::env::temp_dir().join(format!("melia-folders-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let roots = vec![base.join("new"), base.join("old")];
+        Self { base, roots }
+    }
+
+    fn file(&self, folder: &str, filename: &str) -> String {
+        let path = resolve_download_path(filename, &self.base.join(folder));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, b"partial").unwrap();
+        path.to_string_lossy().into_owned()
+    }
+}
+
+impl Drop for Folders {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.base);
+    }
+}
+
+const EPISODE: &str = "Show: Part 2/Season 01/Show - S01E01.mkv";
+
+#[test]
+fn continues_the_partial_file_of_an_old_folder() {
+    let folders = Folders::new("old");
+    let partial = folders.file("old", EPISODE);
+    let target = resume_target(&partial, EPISODE, &folders.roots).unwrap();
+    // Returned as given: no canonical form reaches the webview.
+    assert_eq!(target.to_str(), Some(partial.as_str()));
+}
+
+#[test]
+fn ignores_a_partial_file_that_cannot_be_trusted() {
+    let folders = Folders::new("refused");
+    let elsewhere = folders.file("elsewhere", EPISODE);
+    assert_eq!(resume_target(&elsewhere, EPISODE, &folders.roots), None);
+
+    let absent = resolve_download_path(EPISODE, &folders.roots[1]);
+    assert_eq!(resume_target(&absent.to_string_lossy(), EPISODE, &folders.roots), None);
+    std::fs::create_dir_all(&absent).unwrap();
+    assert_eq!(resume_target(&absent.to_string_lossy(), EPISODE, &folders.roots), None);
+
+    let other = folders.file("old", "Show: Part 2/Season 01/Show - S01E02.mkv");
+    assert_eq!(resume_target(&other, EPISODE, &folders.roots), None);
+    // Same file name, but not in the folders of that episode.
+    let flat = folders.file("old", "Show - S01E01.mkv");
+    assert_eq!(resume_target(&flat, EPISODE, &folders.roots), None);
+    assert_eq!(resume_target(&flat, "..", &folders.roots), None);
+    assert_eq!(resume_target("", EPISODE, &folders.roots), None);
+}
+
 #[test]
 fn failure_messages_are_short_french() {
     assert_eq!(disk_message(ErrorKind::StorageFull), "Disque plein");

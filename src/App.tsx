@@ -1,7 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { DownloadInfo, Episode, LookupMovie, LookupSeries, Movie, Series, TabType, UnifiedQueueItem } from './types';
 import { useConfig } from './hooks/useConfig';
-import { useDownloads } from './hooks/useDownloads';
+import { getResumePath, useDownloads } from './hooks/useDownloads';
+import { resolveSeriesForEntry } from './utils/seriesMatch';
 import { useMovies } from './hooks/useMovies';
 import { useSeries } from './hooks/useSeries';
 import { useSearch } from './hooks/useSearch';
@@ -89,14 +90,6 @@ function isRendered(element: HTMLElement): boolean {
 const EPISODE_ID_REGEX = /^episode-(\d+)$/;
 const EPISODE_SEASON_REGEX = /-s(\d+)e(\d+)/i;
 
-function resolveSeriesForResume(dl: DownloadInfo, seriesList: Series[]): Series | undefined {
-  return dl.seriesId
-    ? seriesList.find(item => item.id === dl.seriesId)
-    : seriesList.find(
-        item => item.title.trim().toLowerCase() === dl.title.trim().toLowerCase()
-      );
-}
-
 function resolveDirectEpisodeId(id: string, dl: DownloadInfo): number | undefined {
   if (typeof dl.mediaId === 'number' && !Number.isNaN(dl.mediaId) && dl.mediaId > 0) {
     return dl.mediaId;
@@ -158,17 +151,19 @@ async function resumeEpisodeDownload(
   const dl = downloadsManager.downloads[id];
   if (!dl) return;
 
-  const s = resolveSeriesForResume(dl, seriesManager.series);
+  const s = resolveSeriesForEntry(dl, seriesManager.series);
   if (!s) return;
 
   const episodes = await loadSeriesEpisodesForResume(s, seriesManager);
   const targetEp = resolveTargetEpisode(id, dl, episodes);
 
   if (targetEp) {
+    // Read before the entry is removed under its old key
+    const resumePath = getResumePath(dl);
     if (id !== `episode-${targetEp.id}`) {
       await downloadsManager.handleDeleteDownload(id, false);
     }
-    await downloadsManager.handleDownloadEpisode(s, targetEp, config);
+    await downloadsManager.handleDownloadEpisode(s, targetEp, config, resumePath);
   }
 }
 
@@ -230,7 +225,7 @@ function App() {
           }
         }
       }
-      void downloadsManager.syncWithDisk(
+      downloadsManager.syncWithDisk(
         moviesManager.movies,
         seriesList,
         activeDir,
@@ -810,6 +805,13 @@ function App() {
           title="Lecture impossible"
           detail={playerManager.playError}
           onDismiss={playerManager.clearPlayError}
+        />
+      )}
+      {downloadsManager.deleteError && (
+        <StatusBanner
+          title="Suppression impossible"
+          detail={downloadsManager.deleteError}
+          onDismiss={downloadsManager.clearDeleteError}
         />
       )}
       {(moviesManager.actionError || seriesManager.actionError) && (
