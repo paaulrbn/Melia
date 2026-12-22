@@ -109,7 +109,7 @@ interface RadarrQueueApiRecord {
 }
 
 export async function fetchRadarrQueue(): Promise<Record<number, QueueRecord>> {
-  const data: { records?: RadarrQueueApiRecord[] } | null = JSON.parse(await radarrRequest('GET', '/api/v3/queue'));
+  const data: { records?: RadarrQueueApiRecord[] } | null = JSON.parse(await radarrRequest('GET', '/api/v3/queue?page=1&pageSize=1000'));
 
   const queueMap: Record<number, QueueRecord> = {};
   if (data && Array.isArray(data.records)) {

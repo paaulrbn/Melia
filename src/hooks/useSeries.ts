@@ -96,7 +96,11 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
 
   // Lazy-loaded episodes cache: seriesId -> Episode[]
   const [episodesCache, setEpisodesCache] = useState<Record<number, Episode[]>>({});
-  const [isLoadingEpisodes, setIsLoadingEpisodes] = useState(false);
+  // One entry per request in flight: a late answer for a series never ends another's loading
+  const [loadingSeriesIds, setLoadingSeriesIds] = useState<number[]>([]);
+  const isLoadingEpisodes = selectedSeries !== null && loadingSeriesIds.includes(selectedSeries.id);
+  // Latest request per series: an older answer must not overwrite a newer one
+  const episodeRequestsRef = useRef<Map<number, number>>(new Map());
 
   // Sonarr real-time queue
   const [sonarrQueue, setSonarrQueue] = useState<UnifiedQueueItem[]>([]);
@@ -137,7 +141,9 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
 
     if (!sonarrUrl || !sonarrKey) return [];
 
-    setIsLoadingEpisodes(true);
+    const request = (episodeRequestsRef.current.get(seriesId) ?? 0) + 1;
+    episodeRequestsRef.current.set(seriesId, request);
+    setLoadingSeriesIds(prev => [...prev, seriesId]);
     try {
       const [episodes, files] = await Promise.all([
         fetchSonarrEpisodes(seriesId),
@@ -150,13 +156,18 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
         episodeFile: ep.episodeFileId ? filesMap.get(ep.episodeFileId) : undefined,
       }));
 
-      setEpisodesCache(prev => ({ ...prev, [seriesId]: enrichedEpisodes }));
+      if (episodeRequestsRef.current.get(seriesId) === request) {
+        setEpisodesCache(prev => ({ ...prev, [seriesId]: enrichedEpisodes }));
+      }
       return enrichedEpisodes;
     } catch {
-      // Failed to load episodes from Sonarr; return empty array
+      // Failed to load episodes from Sonarr; the cache is kept
       return [];
     } finally {
-      setIsLoadingEpisodes(false);
+      setLoadingSeriesIds(prev => {
+        const index = prev.indexOf(seriesId);
+        return index === -1 ? prev : prev.filter((_, i) => i !== index);
+      });
     }
   }, [sonarrUrl, sonarrKey, episodesCache]);
 
@@ -191,7 +202,8 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
   const selectSeries = useCallback(async (s: Series | null) => {
     setSelectedSeries(s);
     if (s) {
-      await loadSeriesEpisodes(s.id);
+      // The cache is on screen at once; the server is asked again, it may have changed since
+      await loadSeriesEpisodes(s.id, true);
       // Also, refresh series detail in background to update stats
       if (sonarrUrl && sonarrKey) {
         try {
@@ -424,33 +436,40 @@ export function useSeries({ config, downloads }: UseSeriesProps) {
   }, [selectedSeries, episodesCache]);
 
   const handleSearchEpisode = useCallback(
-    async (episodeId: number) => {
-      if (!sonarrUrl || !sonarrKey) return;
+    async (episodeId: number): Promise<boolean> => {
+      if (!sonarrUrl || !sonarrKey) return false;
       try {
         await triggerSonarrEpisodeSearch([episodeId]);
         setTimeout(() => {
           pollQueue();
         }, 1500);
+        return true;
       } catch (e: unknown) {
         setActionError(`Recherche impossible : ${readErrorMessage(e)}`);
+        return false;
       }
     },
     [sonarrUrl, sonarrKey, pollQueue]
   );
 
   const handleSearchSeason = useCallback(
-    async (seriesId: number, seasonNumber: number) => {
-      if (!sonarrUrl || !sonarrKey) return;
+    async (seriesId: number, seasonNumber: number): Promise<boolean> => {
+      if (!sonarrUrl || !sonarrKey) return false;
       try {
         await triggerSonarrSeasonSearch(seriesId, seasonNumber);
         setTimeout(() => {
           pollQueue();
         }, 1500);
+        return true;
       } catch (e: unknown) {
         setActionError(`Recherche impossible : ${readErrorMessage(e)}`);
+        return false;
+      } finally {
+        // Monitoring may have changed, even when the search then failed
+        void loadSeriesEpisodes(seriesId, true);
       }
     },
-    [sonarrUrl, sonarrKey, pollQueue]
+    [sonarrUrl, sonarrKey, pollQueue, loadSeriesEpisodes]
   );
 
   return {

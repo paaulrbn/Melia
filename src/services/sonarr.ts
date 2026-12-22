@@ -94,7 +94,31 @@ export async function triggerSonarrEpisodeSearch(episodeIds: number[]): Promise<
   });
 }
 
+/** Sonarr's season search skips unmonitored episodes, and series are added with every season off. */
+async function monitorSonarrSeason(seriesId: number, seasonNumber: number): Promise<void> {
+  const series = await fetchSonarrSeriesDetail(seriesId);
+  const season = series.seasons?.find(item => item.seasonNumber === seasonNumber);
+  if (!series.monitored || !season?.monitored) {
+    await sonarrRequest('PUT', `/api/v3/series/${seriesId}`, {
+      ...series,
+      monitored: true,
+      seasons: series.seasons?.map(item =>
+        item.seasonNumber === seasonNumber ? { ...item, monitored: true } : item
+      ),
+    });
+  }
+
+  const episodes = await fetchSonarrEpisodes(seriesId);
+  const episodeIds = episodes
+    .filter(episode => episode.seasonNumber === seasonNumber && !episode.monitored)
+    .map(episode => episode.id);
+  if (episodeIds.length > 0) {
+    await sonarrRequest('PUT', '/api/v3/episode/monitor', { episodeIds, monitored: true });
+  }
+}
+
 export async function triggerSonarrSeasonSearch(seriesId: number, seasonNumber: number): Promise<void> {
+  await monitorSonarrSeason(seriesId, seasonNumber);
   await sonarrRequest('POST', '/api/v3/command', {
     name: 'SeasonSearch',
     seriesId,
@@ -131,7 +155,7 @@ interface SonarrQueueApiRecord {
 
 export async function fetchSonarrQueue(): Promise<UnifiedQueueItem[]> {
   const data: { records?: SonarrQueueApiRecord[] } | null = JSON.parse(
-    await sonarrRequest('GET', '/api/v3/queue?includeSeries=true&includeEpisode=true')
+    await sonarrRequest('GET', '/api/v3/queue?page=1&pageSize=1000&includeSeries=true&includeEpisode=true')
   );
 
   const items: UnifiedQueueItem[] = [];
