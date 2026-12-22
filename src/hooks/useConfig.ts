@@ -4,6 +4,7 @@ import { Config } from '../types';
 import { getNativeConfig } from '../services/system';
 import { decryptConfigPayload } from '../services/crypto';
 import {
+  keepTmdbKey,
   loadSavedConfig,
   mergeEnteredConfig,
   persistConfig,
@@ -63,7 +64,8 @@ export function useConfig() {
   const handleDecrypt = async () => {
     if (!configPayload || !configPassword) return;
     try {
-      const parsedConfig = await decryptConfigPayload(configPayload, configPassword);
+      const decrypted = await decryptConfigPayload(configPayload, configPassword);
+      const parsedConfig = await keepTmdbKey(decrypted, config, keychainLocked);
       warnIfStoredInClear(await persistConfig(parsedConfig));
       // An import replaces everything, so there is nothing left to protect
       setKeychainLocked(false);

@@ -161,6 +161,17 @@ export function mergeEnteredConfig(saved: Config, entered: Config): Config {
   return { ...saved, ...publicPart, ...secrets };
 }
 
+/**
+ * An import without a TMDB key keeps the current one. That key only: every other value is
+ * replaced, so an old password is never sent to a new server.
+ */
+export async function keepTmdbKey(imported: Config, current: Config, keychainLocked: boolean): Promise<Config> {
+  if (imported.TMDB_API_KEY) return imported;
+  // Refused at launch, the keychain may answer now; else only what is in memory can be kept
+  const known = keychainLocked ? mergeEnteredConfig((await loadSavedConfig()).config, current) : current;
+  return known.TMDB_API_KEY ? { ...imported, TMDB_API_KEY: known.TMDB_API_KEY } : imported;
+}
+
 export interface LockedSaveResult extends SavedConfig {
   /** Secrets entered this session that are held in memory only. */
   hasUnsavedSecrets: boolean;
