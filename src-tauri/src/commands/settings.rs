@@ -54,6 +54,12 @@ impl RuntimeState {
         self.api.read().map(|c| c.clone()).unwrap_or_default()
     }
 
+    pub fn set_api_config(&self, config: ApiConfig) -> Result<(), String> {
+        let mut guard = self.api.write().map_err(|_| "Configuration indisponible".to_string())?;
+        *guard = config;
+        Ok(())
+    }
+
     pub fn player(&self) -> Option<PathBuf> {
         self.player.read().ok().and_then(|p| p.clone())
     }
@@ -110,12 +116,7 @@ pub fn default_download_root() -> PathBuf {
 
 #[tauri::command]
 pub fn set_api_config(state: tauri::State<RuntimeState>, config: ApiConfig) -> Result<(), String> {
-    let mut guard = state
-        .api
-        .write()
-        .map_err(|_| "Configuration indisponible".to_string())?;
-    *guard = config;
-    Ok(())
+    state.set_api_config(config)
 }
 
 #[tauri::command]
