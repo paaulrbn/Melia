@@ -43,4 +43,6 @@ export interface UnifiedQueueItem {
   status?: string;
   trackedDownloadStatus?: string;
   queueId?: number;
+  /** Same for every episode of a season pack */
+  downloadId?: string;
 }

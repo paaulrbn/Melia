@@ -262,6 +262,9 @@ export const EPISODES_PANEL = 'flex min-w-0 flex-col gap-4';
 export const EPISODES_BAR =
   'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 [--detail-control-height:36px]';
 
+/** Buttons that act on the whole season */
+export const EPISODES_SEASON_ACTIONS = 'flex flex-wrap items-center gap-2';
+
 export const EPISODES_SEASON_DOWNLOAD = 'flex-none disabled:cursor-default';
 
 /** Another season: the list comes back with a short fade, not a jump */

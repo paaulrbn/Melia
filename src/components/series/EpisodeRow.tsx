@@ -34,6 +34,7 @@ interface EpisodeRowProps {
   readonly onDownload: (series: Series, episode: Episode) => void;
   readonly onPause: (id: string) => void;
   readonly onDelete: (id: string, deleteFromDisk: boolean, fallbackFilename?: string) => void;
+  /** Missing when the episode is part of a season download, cancelled as a whole */
   readonly onCancelServerQueue?: (item: UnifiedQueueItem) => void;
   readonly onSearch: (episodeId: number) => void;
   /** Asks for a confirmation before the local file goes */

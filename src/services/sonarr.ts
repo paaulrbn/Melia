@@ -155,6 +155,7 @@ interface SonarrQueueApiRecord {
   timeleft?: string;
   status?: string;
   trackedDownloadStatus?: string;
+  downloadId?: string;
   episode?: { id?: number; seasonNumber?: number; episodeNumber?: number; title?: string };
   series?: { id?: number; title?: string };
 }
@@ -203,6 +204,7 @@ export async function fetchSonarrQueue(): Promise<UnifiedQueueItem[]> {
         status: record.status,
         trackedDownloadStatus: record.trackedDownloadStatus,
         queueId: typeof record.id === 'number' ? record.id : undefined,
+        downloadId: record.downloadId || undefined,
       });
     });
   }

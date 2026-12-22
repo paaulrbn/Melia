@@ -3,6 +3,7 @@ import { Pause, Play, Trash2, X } from 'lucide-react';
 import { DownloadInfo, Movie, Series, UnifiedQueueItem } from '../../types';
 import { getImageUrl } from '../../utils/media';
 import { resolveSeriesForEntry } from '../../utils/seriesMatch';
+import { describeSharedDownload, findOnlySharedDownload, groupSharedDownloads } from '../../utils/sharedDownloads';
 import { Button, type TransferState } from '../ui';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DownloadItem } from './DownloadItem';
@@ -175,6 +176,8 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
     () => serverQueueList.filter(item => item.mediaType === 'movie'),
     [serverQueueList]
   );
+
+  const sharedDownloads = useMemo(() => groupSharedDownloads(serverQueueList), [serverQueueList]);
 
   const serverSeriesGroups = useMemo(() => {
     const episodes = serverQueueList.filter(item => item.mediaType === 'episode');
@@ -359,7 +362,7 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
     };
   };
 
-  const renderServerEpisode = (ep: UnifiedQueueItem): PresenceItem => {
+  const renderServerEpisode = (ep: UnifiedQueueItem, hasOwnCancel: boolean): PresenceItem => {
     const { label } = describeEpisode(ep);
     const view = describeServerItem(ep);
     return {
@@ -372,7 +375,7 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
           details={view.figures}
           progress={view.progress}
           state={view.state}
-          actions={renderServerEpisodeActions(ep)}
+          actions={hasOwnCancel ? renderServerEpisodeActions(ep) : undefined}
         />
       ),
     };
@@ -494,6 +497,7 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
         };
       }
 
+      const shared = findOnlySharedDownload(group.episodes, sharedDownloads);
       return {
         key,
         node: (
@@ -501,7 +505,8 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
             seriesTitle={group.seriesTitle}
             seriesObj={group.seriesObj}
             onSelectSeries={onSelectSeries}
-            episodes={group.episodes.map(renderServerEpisode)}
+            episodes={group.episodes.map(ep => renderServerEpisode(ep, !shared?.some(item => item.id === ep.id)))}
+            actions={shared && renderServerEpisodeActions(shared[0])}
             summary={describeGroupSummary(group.episodes.length)}
             progress={serverGroupProgress(group.episodes)}
             defaultOpen
@@ -510,6 +515,13 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
       };
     }),
   ];
+
+  const serverCancelShared = serverCancelTarget?.downloadId
+    ? sharedDownloads.get(serverCancelTarget.downloadId)
+    : undefined;
+  const serverCancelDetail = serverCancelShared
+    ? describeSharedDownload(serverCancelShared)
+    : serverCancelTarget?.subTitle;
 
   return (
     <div className="mx-auto flex max-w-(--view-narrow-width) flex-col gap-8">
@@ -579,7 +591,7 @@ export function DownloadsView(props: Readonly<DownloadsViewProps>) {
               Voulez-vous vraiment annuler le téléchargement de{' '}
               <strong>
                 {serverCancelTarget.title}
-                {serverCancelTarget.subTitle ? ` (${serverCancelTarget.subTitle})` : ''}
+                {serverCancelDetail ? ` (${serverCancelDetail})` : ''}
               </strong>{' '}
               sur le serveur&nbsp;?
             </>

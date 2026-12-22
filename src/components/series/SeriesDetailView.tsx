@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CloudDownload, Info, Loader2, Play, Trash2 } from 'lucide-react';
+import { CloudDownload, Info, Loader2, Play, Trash2, X } from 'lucide-react';
 import type { Config, DownloadInfo, Episode, Series, UnifiedQueueItem } from '../../types';
 import { usePosterOverrides } from '../../hooks/usePosterOverrides';
 import { loadPosterChoices } from '../../services/posterChoices';
@@ -16,6 +16,7 @@ import {
   sortEpisodes,
 } from '../../utils/series';
 import type { EpisodeSearchState } from '../../utils/searchFollow';
+import { describeSharedDownload, findOnlySharedDownload, groupSharedDownloads } from '../../utils/sharedDownloads';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { DL_LIST, DL_SLOT, DL_SLOT_INNER } from '../downloads/downloadClasses';
 import { MediaDetailLayout } from '../media/MediaDetailLayout';
@@ -35,6 +36,7 @@ import {
   EPISODES_FADE,
   EPISODES_PANEL,
   EPISODES_PLACEHOLDER,
+  EPISODES_SEASON_ACTIONS,
   EPISODES_SEASON_DOWNLOAD,
   quietButton,
 } from '../media/mediaDetailClasses';
@@ -192,6 +194,12 @@ export function SeriesDetailView({
     isSendingSeason ||
     (searchableEpisodeIds.length > 0 && searchableEpisodeIds.every(id => episodeSearches[id] === 'searching'));
 
+  const sharedDownloads = useMemo(() => groupSharedDownloads(sonarrQueue), [sonarrQueue]);
+  const seasonDownload = findOnlySharedDownload(
+    seasonEpisodes.flatMap(ep => queueByEpisodeId.get(ep.id) ?? []),
+    sharedDownloads
+  );
+
   const isLoadingEpisodesNow = isLoadingEpisodes && episodes.length === 0;
 
   const firstPlayableEpisode = useMemo(
@@ -224,6 +232,11 @@ export function SeriesDetailView({
     } finally {
       setIsSendingSeason(false);
     }
+  };
+
+  const askCancelServer = (item: UnifiedQueueItem, label: string) => {
+    const shared = item.downloadId ? sharedDownloads.get(item.downloadId) : undefined;
+    setCancelServerTarget({ item, label: shared ? describeSharedDownload(shared) : label });
   };
 
   const handlePlayEpisode = (episode: Episode) => {
@@ -333,7 +346,11 @@ export function SeriesDetailView({
                 onDelete={(id, _deleteFromDisk, filename) =>
                   setCancelLocalTarget({ id, filename, label: episodeLabel(episode) })
                 }
-                onCancelServerQueue={item => setCancelServerTarget({ item, label: episodeLabel(episode) })}
+                onCancelServerQueue={
+                  seasonDownload?.some(item => item.mediaId === episode.id)
+                    ? undefined
+                    : item => askCancelServer(item, episodeLabel(episode))
+                }
                 onSearch={handleSearchEpisode}
                 onAskDeleteLocal={setDeleteLocalEpisodeId}
                 onAskDeleteServer={setDeleteServerTarget}
@@ -387,23 +404,36 @@ export function SeriesDetailView({
               idPrefix={idPrefix}
               panelId={panelId}
             />
-            {missingSeasonEpisodeIds.length > 0 && (
-              <button
-                type="button"
-                className={`${quietButton('text')} ${EPISODES_SEASON_DOWNLOAD}`}
-                onClick={handleSearchSeason}
-                disabled={isSeasonSearching}
-                aria-busy={isSeasonSearching}
-                title={`Télécharger les ${missingSeasonEpisodeIds.length} épisodes manquants de la saison ${activeSeason}`}
-              >
-                {isSeasonSearching ? (
-                  <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <CloudDownload size={18} aria-hidden="true" />
-                )}
-                {isSeasonSearching ? 'Recherche…' : 'Télécharger la saison'}
-              </button>
-            )}
+            <div className={EPISODES_SEASON_ACTIONS}>
+              {missingSeasonEpisodeIds.length > 0 && (
+                <button
+                  type="button"
+                  className={`${quietButton('text')} ${EPISODES_SEASON_DOWNLOAD}`}
+                  onClick={handleSearchSeason}
+                  disabled={isSeasonSearching}
+                  aria-busy={isSeasonSearching}
+                  title={`Télécharger les ${missingSeasonEpisodeIds.length} épisodes manquants de la saison ${activeSeason}`}
+                >
+                  {isSeasonSearching ? (
+                    <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CloudDownload size={18} aria-hidden="true" />
+                  )}
+                  {isSeasonSearching ? 'Recherche…' : 'Télécharger la saison'}
+                </button>
+              )}
+              {seasonDownload && (
+                <button
+                  type="button"
+                  className={`${quietButton('text')} ${EPISODES_SEASON_DOWNLOAD}`}
+                  onClick={() => askCancelServer(seasonDownload[0], '')}
+                  title={`Annuler le téléchargement sur le serveur (${describeSharedDownload(seasonDownload)})`}
+                >
+                  <X size={18} aria-hidden="true" />
+                  Annuler le téléchargement
+                </button>
+              )}
+            </div>
           </div>
           <div
             ref={panelRef}
